@@ -1,0 +1,73 @@
+export const CALL_STATUS = Object.freeze({
+  INITIATED: 'INITIATED',
+  RINGING: 'RINGING',
+  ANSWERED: 'ANSWERED',
+  COMPLETED: 'COMPLETED',
+  BUSY: 'BUSY',
+  NO_ANSWER: 'NO_ANSWER',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+});
+
+export const CALL_STATUS_LIST = Object.freeze(Object.values(CALL_STATUS));
+
+export const TERMINAL_CALL_STATUSES = Object.freeze([
+  CALL_STATUS.COMPLETED,
+  CALL_STATUS.BUSY,
+  CALL_STATUS.NO_ANSWER,
+  CALL_STATUS.FAILED,
+  CALL_STATUS.CANCELLED,
+]);
+
+export const CALL_STATUS_RANK = Object.freeze({
+  [CALL_STATUS.INITIATED]: 1,
+  [CALL_STATUS.RINGING]: 2,
+  [CALL_STATUS.ANSWERED]: 3,
+  [CALL_STATUS.COMPLETED]: 4,
+  [CALL_STATUS.BUSY]: 4,
+  [CALL_STATUS.NO_ANSWER]: 4,
+  [CALL_STATUS.FAILED]: 4,
+  [CALL_STATUS.CANCELLED]: 4,
+});
+
+export const CALL_DIRECTION = Object.freeze({
+  OUTBOUND: 'OUTBOUND',
+  INBOUND: 'INBOUND',
+});
+
+export const CALL_DIRECTION_LIST = Object.freeze(Object.values(CALL_DIRECTION));
+
+export const CALL_OUTCOME = Object.freeze({
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  CALLBACK_REQUESTED: 'CALLBACK_REQUESTED',
+  NO_ANSWER: 'NO_ANSWER',
+  BUSY: 'BUSY',
+  WRONG_NUMBER: 'WRONG_NUMBER',
+  CONVERTED: 'CONVERTED',
+  OTHER: 'OTHER',
+});
+
+export const CALL_OUTCOME_LIST = Object.freeze(Object.values(CALL_OUTCOME));
+
+export const TELEPHONY_PROVIDERS = Object.freeze({
+  MOCK: 'MOCK',
+  EXOTEL: 'EXOTEL',
+});
+
+export const TELEPHONY_PROVIDER_LIST = Object.freeze(
+  Object.values(TELEPHONY_PROVIDERS)
+);
+
+export const RECORDING_STATUS = Object.freeze({
+  NOT_REQUESTED: 'NOT_REQUESTED',
+  PENDING: 'PENDING',
+  AVAILABLE: 'AVAILABLE',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+  DELETED: 'DELETED',
+});
+
+export const RECORDING_STATUS_LIST = Object.freeze(
+  Object.values(RECORDING_STATUS)
+);

@@ -1,0 +1,20 @@
+export const ROLES = Object.freeze({
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  BRANCH_MANAGER: 'BRANCH_MANAGER',
+  TEAM_LEADER: 'TEAM_LEADER',
+  TELECALLER: 'TELECALLER',
+  EMPLOYEE: 'EMPLOYEE',
+});
+
+export const ROLE_LIST = Object.freeze(Object.values(ROLES));
+
+export const SELF_REGISTER_ROLES = Object.freeze([
+  ROLES.EMPLOYEE,
+  ROLES.TELECALLER,
+]);
+
+export const PRIVILEGED_ROLES = Object.freeze([
+  ROLES.SUPER_ADMIN,
+  ROLES.BRANCH_MANAGER,
+  ROLES.TEAM_LEADER,
+]);

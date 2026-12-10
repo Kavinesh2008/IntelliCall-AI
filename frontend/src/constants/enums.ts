@@ -1,0 +1,171 @@
+export const ROLES = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  BRANCH_MANAGER: 'BRANCH_MANAGER',
+  TEAM_LEADER: 'TEAM_LEADER',
+  TELECALLER: 'TELECALLER',
+  EMPLOYEE: 'EMPLOYEE',
+} as const;
+
+export type UserRole = (typeof ROLES)[keyof typeof ROLES];
+
+export const SELF_REGISTER_ROLES = [ROLES.EMPLOYEE, ROLES.TELECALLER] as const;
+
+export const ACCOUNT_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
+export type AccountStatus = (typeof ACCOUNT_STATUS)[keyof typeof ACCOUNT_STATUS];
+
+export const ORGANIZATION_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
+export type OrganizationStatus = (typeof ORGANIZATION_STATUS)[keyof typeof ORGANIZATION_STATUS];
+
+export const BRANCH_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+export type BranchStatus = (typeof BRANCH_STATUS)[keyof typeof BRANCH_STATUS];
+
+export const TEAM_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+export type TeamStatus = (typeof TEAM_STATUS)[keyof typeof TEAM_STATUS];
+
+export const TEAM_DISTRIBUTION_STRATEGIES = {
+  ROUND_ROBIN: 'ROUND_ROBIN',
+  LEAST_ACTIVE: 'LEAST_ACTIVE',
+  SKILL_BASED: 'SKILL_BASED',
+} as const;
+
+export const WORK_STATUS = {
+  AVAILABLE: 'AVAILABLE',
+  BUSY: 'BUSY',
+  ON_CALL: 'ON_CALL',
+  ON_BREAK: 'ON_BREAK',
+  OFFLINE: 'OFFLINE',
+  ON_LEAVE: 'ON_LEAVE',
+} as const;
+export type WorkStatus = (typeof WORK_STATUS)[keyof typeof WORK_STATUS];
+
+export const CUSTOMER_STATUS = {
+  ACTIVE: 'ACTIVE',
+  PROSPECT: 'PROSPECT',
+  CONTACTED: 'CONTACTED',
+  CONVERTED: 'CONVERTED',
+  INACTIVE: 'INACTIVE',
+  DO_NOT_CALL: 'DO_NOT_CALL',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export const CUSTOMER_TYPE = {
+  INDIVIDUAL: 'INDIVIDUAL',
+  BUSINESS: 'BUSINESS',
+  ENTERPRISE: 'ENTERPRISE',
+  SMB: 'SMB',
+} as const;
+
+export const CUSTOMER_SOURCE = {
+  MANUAL: 'MANUAL',
+  WEBSITE: 'WEBSITE',
+  REFERRAL: 'REFERRAL',
+  CAMPAIGN: 'CAMPAIGN',
+  COLD_CALL: 'COLD_CALL',
+  SOCIAL_MEDIA: 'SOCIAL_MEDIA',
+  CSV_IMPORT: 'CSV_IMPORT',
+  INBOUND_CALL: 'INBOUND_CALL',
+  OTHER: 'OTHER',
+} as const;
+
+export const LEAD_STATUS = {
+  NEW: 'NEW',
+  ASSIGNED: 'ASSIGNED',
+  CONTACTED: 'CONTACTED',
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  FOLLOW_UP: 'FOLLOW_UP',
+  CONVERTED: 'CONVERTED',
+  LOST: 'LOST',
+  CLOSED: 'CLOSED',
+} as const;
+export type LeadStatus = (typeof LEAD_STATUS)[keyof typeof LEAD_STATUS];
+
+export const LEAD_PRIORITY = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT',
+} as const;
+
+export const DISTRIBUTION_STRATEGY = {
+  LEAST_ACTIVE: 'LEAST_ACTIVE',
+  ROUND_ROBIN: 'ROUND_ROBIN',
+  WORKLOAD_BALANCED: 'WORKLOAD_BALANCED',
+  SKILL_BASED: 'SKILL_BASED',
+} as const;
+
+export const CALL_STATUS = {
+  INITIATED: 'INITIATED',
+  RINGING: 'RINGING',
+  ANSWERED: 'ANSWERED',
+  COMPLETED: 'COMPLETED',
+  BUSY: 'BUSY',
+  NO_ANSWER: 'NO_ANSWER',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type CallStatus = (typeof CALL_STATUS)[keyof typeof CALL_STATUS];
+
+export const CALL_OUTCOME = {
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  CALLBACK_REQUESTED: 'CALLBACK_REQUESTED',
+  NO_ANSWER: 'NO_ANSWER',
+  BUSY: 'BUSY',
+  WRONG_NUMBER: 'WRONG_NUMBER',
+  CONVERTED: 'CONVERTED',
+  OTHER: 'OTHER',
+} as const;
+
+export const FOLLOWUP_STATUS = {
+  PENDING: 'PENDING',
+  COMPLETED: 'COMPLETED',
+  RESCHEDULED: 'RESCHEDULED',
+  OVERDUE: 'OVERDUE',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export const FOLLOWUP_PRIORITY = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT',
+} as const;
+
+export const TASK_STATUS = {
+  TODO: 'TODO',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+  OVERDUE: 'OVERDUE',
+} as const;
+
+export const TASK_PRIORITY = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT',
+} as const;
+
+export const SENTIMENT_VALUES = {
+  POSITIVE: 'POSITIVE',
+  NEUTRAL: 'NEUTRAL',
+  NEGATIVE: 'NEGATIVE',
+  MIXED: 'MIXED',
+} as const;
+
+export const WEEK_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;

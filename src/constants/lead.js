@@ -1,0 +1,73 @@
+export const LEAD_STATUS = Object.freeze({
+  NEW: 'NEW',
+  ASSIGNED: 'ASSIGNED',
+  CONTACTED: 'CONTACTED',
+  INTERESTED: 'INTERESTED',
+  NOT_INTERESTED: 'NOT_INTERESTED',
+  FOLLOW_UP: 'FOLLOW_UP',
+  CONVERTED: 'CONVERTED',
+  LOST: 'LOST',
+  CLOSED: 'CLOSED',
+});
+
+export const LEAD_STATUS_LIST = Object.freeze(Object.values(LEAD_STATUS));
+
+export const ACTIVE_LEAD_STATUSES = Object.freeze([
+  LEAD_STATUS.NEW,
+  LEAD_STATUS.ASSIGNED,
+  LEAD_STATUS.CONTACTED,
+  LEAD_STATUS.INTERESTED,
+  LEAD_STATUS.FOLLOW_UP,
+]);
+
+export const TERMINAL_LEAD_STATUSES = Object.freeze([
+  LEAD_STATUS.CONVERTED,
+  LEAD_STATUS.LOST,
+  LEAD_STATUS.CLOSED,
+  LEAD_STATUS.NOT_INTERESTED,
+]);
+
+export const LEAD_PRIORITY = Object.freeze({
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT',
+});
+
+export const LEAD_PRIORITY_LIST = Object.freeze(Object.values(LEAD_PRIORITY));
+
+export const LEAD_SOURCE = Object.freeze({
+  MANUAL: 'MANUAL',
+  WEBSITE: 'WEBSITE',
+  REFERRAL: 'REFERRAL',
+  CAMPAIGN: 'CAMPAIGN',
+  COLD_CALL: 'COLD_CALL',
+  SOCIAL_MEDIA: 'SOCIAL_MEDIA',
+  CSV_IMPORT: 'CSV_IMPORT',
+  INBOUND_CALL: 'INBOUND_CALL',
+  OTHER: 'OTHER',
+});
+
+export const LEAD_SOURCE_LIST = Object.freeze(Object.values(LEAD_SOURCE));
+
+export const ASSIGNMENT_MODE = Object.freeze({
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+  REBALANCE: 'REBALANCE',
+  BULK: 'BULK',
+});
+
+export const ASSIGNMENT_MODE_LIST = Object.freeze(
+  Object.values(ASSIGNMENT_MODE)
+);
+
+export const DISTRIBUTION_STRATEGY = Object.freeze({
+  LEAST_ACTIVE: 'LEAST_ACTIVE',
+  ROUND_ROBIN: 'ROUND_ROBIN',
+  WORKLOAD_BALANCED: 'WORKLOAD_BALANCED',
+  SKILL_BASED: 'SKILL_BASED',
+});
+
+export const DISTRIBUTION_STRATEGY_LIST = Object.freeze(
+  Object.values(DISTRIBUTION_STRATEGY)
+);

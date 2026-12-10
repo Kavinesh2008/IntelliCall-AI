@@ -1,0 +1,48 @@
+export const CUSTOMER_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  PROSPECT: 'PROSPECT',
+  CONTACTED: 'CONTACTED',
+  CONVERTED: 'CONVERTED',
+  INACTIVE: 'INACTIVE',
+  DO_NOT_CALL: 'DO_NOT_CALL',
+  ARCHIVED: 'ARCHIVED',
+});
+
+export const CUSTOMER_STATUS_LIST = Object.freeze(
+  Object.values(CUSTOMER_STATUS)
+);
+
+export const CUSTOMER_TYPE = Object.freeze({
+  INDIVIDUAL: 'INDIVIDUAL',
+  BUSINESS: 'BUSINESS',
+  ENTERPRISE: 'ENTERPRISE',
+  SMB: 'SMB',
+});
+
+export const CUSTOMER_TYPE_LIST = Object.freeze(Object.values(CUSTOMER_TYPE));
+
+export const CUSTOMER_SOURCE = Object.freeze({
+  MANUAL: 'MANUAL',
+  WEBSITE: 'WEBSITE',
+  REFERRAL: 'REFERRAL',
+  CAMPAIGN: 'CAMPAIGN',
+  COLD_CALL: 'COLD_CALL',
+  SOCIAL_MEDIA: 'SOCIAL_MEDIA',
+  CSV_IMPORT: 'CSV_IMPORT',
+  INBOUND_CALL: 'INBOUND_CALL',
+  OTHER: 'OTHER',
+});
+
+export const CUSTOMER_SOURCE_LIST = Object.freeze(
+  Object.values(CUSTOMER_SOURCE)
+);
+
+export const DUPLICATE_REVIEW_STATUS = Object.freeze({
+  NONE: 'NONE',
+  FLAGGED: 'FLAGGED',
+  REVIEWED_NOT_DUPLICATE: 'REVIEWED_NOT_DUPLICATE',
+});
+
+export const DUPLICATE_REVIEW_STATUS_LIST = Object.freeze(
+  Object.values(DUPLICATE_REVIEW_STATUS)
+);
