@@ -160,7 +160,7 @@ export const SignUpPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080D18] px-4 py-10 emerald-beam-bg">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#B1C2D2] px-4 py-10 emerald-beam-bg">
       <div className="relative z-10 grid w-full max-w-6xl gap-10 lg:grid-cols-12 lg:items-center">
         {/* Left Brand Story */}
         <motion.div
@@ -173,18 +173,18 @@ export const SignUpPage: React.FC = () => {
             <BrandLogo tone="dark" />
           </Link>
 
-          <div className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#3B6FF5]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+          <div className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#3B6FF5]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#2563EB]">
             <ShieldCheck className="h-4 w-4" /> Initial Organization Bootstrap
           </div>
 
-          <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight tracking-tight text-[#F8FAFC]">
+          <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight tracking-tight text-[#0F172A]">
             Register Your{' '}
             <span className="bg-gradient-to-r from-[#3B6FF5] to-[#0891B2] bg-clip-text text-transparent">
               Super Admin
             </span>{' '}
             Account.
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-[#A5B4C8]">
+          <p className="mt-3 text-base leading-relaxed text-[#334155]">
             Create the initial Super Admin account for your organization. Once registered, public
             sign-up closes automatically and Branch Admins are created inside your dashboard.
           </p>
@@ -207,8 +207,8 @@ export const SignUpPage: React.FC = () => {
                   <item.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-[#F8FAFC]">{item.title}</p>
-                  <p className="mt-0.5 text-xs font-medium text-[#A5B4C8]">{item.desc}</p>
+                  <p className="text-sm font-bold text-[#0F172A]">{item.title}</p>
+                  <p className="mt-0.5 text-xs font-medium text-[#334155]">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -230,7 +230,7 @@ export const SignUpPage: React.FC = () => {
 
           {checkingStatus ? (
             <div className="py-12 text-center">
-              <p className="text-base font-semibold text-[#A5B4C8]">
+              <p className="text-base font-semibold text-[#334155]">
                 Verifying registration availability...
               </p>
             </div>
@@ -239,10 +239,10 @@ export const SignUpPage: React.FC = () => {
               <div className="flex items-start gap-3 rounded-2xl border border-amber-600/35 bg-amber-500/15 p-5">
                 <Lock className="mt-0.5 h-6 w-6 shrink-0 text-amber-800" />
                 <div>
-                  <h2 className="font-display text-xl font-extrabold text-[#F8FAFC]">
+                  <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
                     Initial Super Admin Already Registered
                   </h2>
-                  <p className="mt-1.5 text-sm font-medium text-[#A5B4C8]">
+                  <p className="mt-1.5 text-sm font-medium text-[#334155]">
                     Public registration is permanently closed once the Super Admin account is
                     created. Please log in with your credentials.
                   </p>
@@ -265,16 +265,16 @@ export const SignUpPage: React.FC = () => {
           ) : (
             <>
               <div className="mb-6">
-                <h2 className="font-display text-2xl font-extrabold text-[#F8FAFC] sm:text-[28px]">
+                <h2 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">
                   Super Admin Sign Up
                 </h2>
-                <p className="mt-1 text-sm font-medium text-[#A5B4C8]">
+                <p className="mt-1 text-sm font-medium text-[#334155]">
                   Create your organization owner credentials.
                 </p>
               </div>
 
               {serverError && (
-                <div className="mb-5 rounded-2xl border border-rose-600/35 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+                <div className="mb-5 rounded-2xl border border-rose-600/35 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-900">
                   {serverError}
                 </div>
               )}
@@ -330,7 +330,7 @@ export const SignUpPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowPassword((s) => !s)}
-                          className="rounded-md p-1 text-[#A5B4C8] hover:text-[#F8FAFC]"
+                          className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -345,13 +345,13 @@ export const SignUpPage: React.FC = () => {
                             <div
                               key={lvl}
                               className={`h-1.5 rounded-full transition ${
-                                lvl <= strength.score ? strength.color : 'bg-[#17243A]/20'
+                                lvl <= strength.score ? strength.color : 'bg-[#334155]/20'
                               }`}
                             />
                           ))}
                         </div>
-                        <p className="text-xs font-semibold text-[#A5B4C8]">
-                          Strength: <span className="text-[#F8FAFC]">{strength.label}</span>
+                        <p className="text-xs font-semibold text-[#334155]">
+                          Strength: <span className="text-[#0F172A]">{strength.label}</span>
                         </p>
                       </div>
                     )}
@@ -366,7 +366,7 @@ export const SignUpPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowConfirm((s) => !s)}
-                        className="rounded-md p-1 text-[#A5B4C8] hover:text-[#F8FAFC]"
+                        className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
                         aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                       >
                         {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -376,7 +376,7 @@ export const SignUpPage: React.FC = () => {
                   />
                 </div>
 
-                <label className="neu-inset flex cursor-pointer items-start gap-2.5 rounded-2xl p-3.5 text-sm font-medium text-[#A5B4C8]">
+                <label className="neu-inset flex cursor-pointer items-start gap-2.5 rounded-2xl p-3.5 text-sm font-medium text-[#334155]">
                   <input
                     type="checkbox"
                     className="mt-1 h-4 w-4 rounded accent-[#3B6FF5]"
@@ -384,7 +384,7 @@ export const SignUpPage: React.FC = () => {
                   />
                   <span>
                     I accept the IntelliCall AI{' '}
-                    <strong className="text-[#F8FAFC]">Terms & Conditions</strong> and confirm I am
+                    <strong className="text-[#0F172A]">Terms & Conditions</strong> and confirm I am
                     authorized to initialize this organization workspace.
                   </span>
                 </label>
@@ -397,9 +397,9 @@ export const SignUpPage: React.FC = () => {
                 </Button>
               </form>
 
-              <p className="mt-6 text-center text-sm font-medium text-[#A5B4C8]">
+              <p className="mt-6 text-center text-sm font-medium text-[#334155]">
                 Already have an account?{' '}
-                <Link to="/login" className="font-bold text-[#38BDF8] hover:underline">
+                <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
                   Log In
                 </Link>
               </p>

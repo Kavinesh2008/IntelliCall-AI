@@ -350,7 +350,7 @@ export const LeadsPage: React.FC = () => {
 
       <Card>
         {/* Quick Filter Tabs */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60/20 pb-3.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/60/20 pb-3.5">
           <div className="flex flex-wrap gap-1.5">
             {tabs
               .filter((t) => !(isSelfScopedRole && t.hideForTelecaller))
@@ -364,8 +364,8 @@ export const LeadsPage: React.FC = () => {
                   }}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     quickTab === t.id
-                      ? 'bg-[#00C878]/15 text-[#38BDF8] border border-[#00C878]/35'
-                      : 'text-[#A5B4C8] hover:bg-white/5 hover:text-[#F8FAFC]'
+                      ? 'bg-[#00C878]/15 text-[#2563EB] border border-[#00C878]/35'
+                      : 'text-[#334155] hover:bg-white/5 hover:text-[#0F172A]'
                   }`}
                 >
                   {t.label}
@@ -373,12 +373,12 @@ export const LeadsPage: React.FC = () => {
               ))}
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-700/60/20 neu-inset p-1">
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/60/20 neu-inset p-1">
             <button
               type="button"
               onClick={() => setViewMode('table')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs ${
-                viewMode === 'table' ? 'bg-[#3B6FF5] text-white text-[#38BDF8]' : 'text-[#A5B4C8]'
+                viewMode === 'table' ? 'bg-[#3B6FF5] text-white text-[#2563EB]' : 'text-[#334155]'
               }`}
             >
               <List className="h-3.5 w-3.5" /> Table
@@ -387,7 +387,7 @@ export const LeadsPage: React.FC = () => {
               type="button"
               onClick={() => setViewMode('board')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs ${
-                viewMode === 'board' ? 'bg-[#3B6FF5] text-white text-[#38BDF8]' : 'text-[#A5B4C8]'
+                viewMode === 'board' ? 'bg-[#3B6FF5] text-white text-[#2563EB]' : 'text-[#334155]'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" /> Pipeline
@@ -399,7 +399,7 @@ export const LeadsPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -407,7 +407,7 @@ export const LeadsPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search title, code, or category..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -430,12 +430,12 @@ export const LeadsPage: React.FC = () => {
                   size="sm"
                   variant="secondary"
                   onClick={handleRebalance}
-                  leftIcon={<Shuffle className="h-3.5 w-3.5 text-[#38BDF8]" />}
+                  leftIcon={<Shuffle className="h-3.5 w-3.5 text-[#2563EB]" />}
                 >
                   Rebalance Queue
                 </Button>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700/60/20 bg-[#3B6FF5] text-white px-3 py-2 text-xs font-medium text-[#F8FAFC] hover:bg-[#1B2721]">
-                  <FileUp className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/60/20 bg-[#3B6FF5] text-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#1B2721]">
+                  <FileUp className="h-3.5 w-3.5 text-[#2563EB]" />
                   Import Excel / CSV
                   <input type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden" onChange={handleCsvImport} />
                 </label>
@@ -467,8 +467,8 @@ export const LeadsPage: React.FC = () => {
                   header: 'Lead & Customer',
                   render: (l) => (
                     <div>
-                      <p className="font-semibold text-[#F8FAFC]">{l.title}</p>
-                      <p className="text-xs text-[#A5B4C8]">
+                      <p className="font-semibold text-[#0F172A]">{l.title}</p>
+                      <p className="text-xs text-[#334155]">
                         {l.leadCode} •{' '}
                         {typeof l.customerId === 'object' && l.customerId
                           ? `${l.customerId.name} (${l.customerId.primaryPhone})`
@@ -483,7 +483,7 @@ export const LeadsPage: React.FC = () => {
                   render: (l) => (
                     <div className="space-y-1">
                       <Badge variant={getStatusVariant(l.priority)}>{l.priority}</Badge>
-                      <p className="text-xs text-[#A5B4C8]">{formatCurrencyINR(l.expectedValue)}</p>
+                      <p className="text-xs text-[#334155]">{formatCurrencyINR(l.expectedValue)}</p>
                     </div>
                   ),
                 },
@@ -491,7 +491,7 @@ export const LeadsPage: React.FC = () => {
                   key: 'assignee',
                   header: 'Owner',
                   render: (l) => (
-                    <span className="text-xs text-[#A5B4C8]">
+                    <span className="text-xs text-[#334155]">
                       {typeof l.assignedTo === 'object' && l.assignedTo
                         ? l.assignedTo.fullName
                         : 'Unassigned'}
@@ -522,7 +522,7 @@ export const LeadsPage: React.FC = () => {
                           size="sm"
                           variant="secondary"
                           onClick={() => openAssignModal(l)}
-                          leftIcon={<Sparkles className="h-3 w-3 text-[#38BDF8]" />}
+                          leftIcon={<Sparkles className="h-3 w-3 text-[#2563EB]" />}
                         >
                           Assign
                         </Button>
@@ -549,10 +549,10 @@ export const LeadsPage: React.FC = () => {
               return (
                 <div
                   key={colStatus}
-                  className="min-w-[210px] rounded-xl border border-slate-700/60/20 neu-inset p-3"
+                  className="min-w-[210px] rounded-xl border border-white/60/20 neu-inset p-3"
                 >
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#F8FAFC]">{colStatus}</span>
+                    <span className="text-xs font-semibold text-[#0F172A]">{colStatus}</span>
                     <Badge variant="neutral">{items.length}</Badge>
                   </div>
                   <div className="space-y-2.5">
@@ -560,15 +560,15 @@ export const LeadsPage: React.FC = () => {
                       <div
                         key={l._id}
                         onClick={() => openLeadDetail(l)}
-                        className="cursor-pointer rounded-xl border border-slate-700/60/20 bg-[#101714] p-3 transition hover:border-[#00C878]/40"
+                        className="cursor-pointer rounded-xl border border-white/60/20 bg-[#101714] p-3 transition hover:border-[#00C878]/40"
                       >
-                        <p className="line-clamp-2 text-xs font-semibold text-[#F8FAFC]">{l.title}</p>
-                        <p className="mt-1 text-xs text-[#A5B4C8]">
+                        <p className="line-clamp-2 text-xs font-semibold text-[#0F172A]">{l.title}</p>
+                        <p className="mt-1 text-xs text-[#334155]">
                           {typeof l.customerId === 'object' && l.customerId ? l.customerId.name : l.leadCode}
                         </p>
                         <div className="mt-2 flex items-center justify-between">
                           <Badge variant={getStatusVariant(l.priority)}>{l.priority}</Badge>
-                          <span className="text-xs text-[#38BDF8]">
+                          <span className="text-xs text-[#2563EB]">
                             {formatCurrencyINR(l.expectedValue)}
                           </span>
                         </div>
@@ -658,9 +658,9 @@ export const LeadsPage: React.FC = () => {
       >
         {selectedLead && (
           <div className="space-y-5 text-xs">
-            <div className="grid gap-3 rounded-xl border border-slate-700/60/20 neu-inset p-4 sm:grid-cols-3">
+            <div className="grid gap-3 rounded-xl border border-white/60/20 neu-inset p-4 sm:grid-cols-3">
               <div>
-                <p className="text-[#A5B4C8]">Next Lead Status</p>
+                <p className="text-[#334155]">Next Lead Status</p>
                 <div className="mt-1.5">
                   <Select
                     value={nextStatus}
@@ -670,7 +670,7 @@ export const LeadsPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <p className="text-[#A5B4C8]">Reason (Optional)</p>
+                <p className="text-[#334155]">Reason (Optional)</p>
                 <div className="mt-1.5">
                   <Input
                     placeholder="Reason for change"
@@ -687,31 +687,31 @@ export const LeadsPage: React.FC = () => {
             </div>
 
             <div>
-              <p className="mb-2 font-semibold text-[#F8FAFC]">Add Note</p>
+              <p className="mb-2 font-semibold text-[#0F172A]">Add Note</p>
               <div className="flex gap-2">
                 <input
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Record interaction note..."
-                  className="h-9 flex-1 rounded-xl border border-slate-700/60/20 neu-inset px-3 text-xs text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                  className="h-9 flex-1 rounded-xl border border-white/60/20 neu-inset px-3 text-xs text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
                 />
                 <Button size="sm" onClick={handleAddNote}>Save Note</Button>
               </div>
             </div>
 
             <div>
-              <p className="mb-2 font-semibold text-[#F8FAFC]">Activity Timeline</p>
+              <p className="mb-2 font-semibold text-[#0F172A]">Activity Timeline</p>
               <div className="max-h-60 space-y-2 overflow-y-auto">
                 {Array.isArray(timelineData?.timeline) && timelineData.timeline.length > 0 ? (
                   (timelineData.timeline as Array<Record<string, unknown>>).map((ev, i) => (
                     <div key={i} className="rounded-xl neu-inset p-3">
-                      <span className="font-mono text-xs text-[#38BDF8]">{String(ev.type)}</span>
-                      <p className="mt-0.5 text-[#F8FAFC]">{String(ev.summary)}</p>
-                      <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(String(ev.createdAt))}</p>
+                      <span className="font-mono text-xs text-[#2563EB]">{String(ev.type)}</span>
+                      <p className="mt-0.5 text-[#0F172A]">{String(ev.summary)}</p>
+                      <p className="mt-1 text-xs text-[#334155]">{formatDateTime(String(ev.createdAt))}</p>
                     </div>
                   ))
                 ) : (
-                  <p className="text-[#A5B4C8]">No activity entries recorded yet.</p>
+                  <p className="text-[#334155]">No activity entries recorded yet.</p>
                 )}
               </div>
             </div>
@@ -729,7 +729,7 @@ export const LeadsPage: React.FC = () => {
         {assignLead && (
           <div className="space-y-5 text-xs">
             <div className="rounded-xl border border-[#00C878]/30 bg-[#00C878]/10 p-4">
-              <p className="font-semibold text-[#38BDF8]">Rule-Based Auto Distribution</p>
+              <p className="font-semibold text-[#2563EB]">Rule-Based Auto Distribution</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Select
                   label="Strategy"
@@ -748,8 +748,8 @@ export const LeadsPage: React.FC = () => {
               </Button>
             </div>
 
-            <div className="space-y-3 border-t border-slate-700/60/20 pt-4">
-              <p className="font-semibold text-[#F8FAFC]">Manual Assignment (Eligible Employees)</p>
+            <div className="space-y-3 border-t border-white/60/20 pt-4">
+              <p className="font-semibold text-[#0F172A]">Manual Assignment (Eligible Employees)</p>
               <Select
                 value={manualAssigneeId}
                 onChange={(e) => setManualAssigneeId(e.target.value)}
@@ -784,14 +784,14 @@ export const LeadsPage: React.FC = () => {
       >
         {importPreviewData && (
           <div className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-700/60/20 neu-inset p-3">
-              <span>Total rows: <strong className="text-[#F8FAFC]">{String(importPreviewData.totalRows ?? 0)}</strong></span>
-              <span className="text-[#38BDF8]">Valid: <strong>{String(importPreviewData.validRowsCount ?? 0)}</strong></span>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/60/20 neu-inset p-3">
+              <span>Total rows: <strong className="text-[#0F172A]">{String(importPreviewData.totalRows ?? 0)}</strong></span>
+              <span className="text-[#2563EB]">Valid: <strong>{String(importPreviewData.validRowsCount ?? 0)}</strong></span>
               <span className="text-amber-800">Invalid: <strong>{String(importPreviewData.invalidRowsCount ?? 0)}</strong></span>
             </div>
-            <div className="max-h-72 overflow-auto rounded-xl border border-slate-700/60/20">
+            <div className="max-h-72 overflow-auto rounded-xl border border-white/60/20">
               <table className="w-full text-left text-xs">
-                <thead className="neu-inset text-[#A5B4C8]">
+                <thead className="neu-inset text-[#334155]">
                   <tr>
                     <th className="px-3 py-2">Row</th>
                     <th className="px-3 py-2">Title</th>
@@ -805,7 +805,7 @@ export const LeadsPage: React.FC = () => {
                     (row: Record<string, unknown>, idx: number) => (
                       <tr key={idx}>
                         <td className="px-3 py-2 font-mono">{String(row.rowNumber)}</td>
-                        <td className="px-3 py-2 text-[#F8FAFC]">{String(row.title || '—')}</td>
+                        <td className="px-3 py-2 text-[#0F172A]">{String(row.title || '—')}</td>
                         <td className="px-3 py-2">{String(row.customerName || '—')}</td>
                         <td className="px-3 py-2 font-mono">{String(row.phone || '—')}</td>
                         <td className="px-3 py-2">

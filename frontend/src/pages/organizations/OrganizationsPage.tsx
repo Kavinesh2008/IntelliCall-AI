@@ -131,7 +131,7 @@ export const OrganizationsPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -139,7 +139,7 @@ export const OrganizationsPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search organizations..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-44">
@@ -190,8 +190,8 @@ export const OrganizationsPage: React.FC = () => {
               header: 'Organization',
               render: (o) => (
                 <div>
-                  <p className="font-semibold text-[#F8FAFC]">{o.name}</p>
-                  <p className="font-mono text-xs text-[#38BDF8]">{o.code}</p>
+                  <p className="font-semibold text-[#0F172A]">{o.name}</p>
+                  <p className="font-mono text-xs text-[#2563EB]">{o.code}</p>
                 </div>
               ),
             },
@@ -201,7 +201,7 @@ export const OrganizationsPage: React.FC = () => {
               render: (o) => (
                 <div className="text-xs">
                   <p>{o.contactEmail}</p>
-                  <p className="text-[#A5B4C8]">{o.contactPhone}</p>
+                  <p className="text-[#334155]">{o.contactPhone}</p>
                 </div>
               ),
             },
@@ -209,7 +209,7 @@ export const OrganizationsPage: React.FC = () => {
               key: 'plan',
               header: 'Limits',
               render: (o) => (
-                <span className="text-xs text-[#A5B4C8]">
+                <span className="text-xs text-[#334155]">
                   {o.limits?.maxBranches ?? '—'} branches • {o.limits?.maxEmployees ?? '—'} seats
                 </span>
               ),
@@ -222,7 +222,7 @@ export const OrganizationsPage: React.FC = () => {
             {
               key: 'createdAt',
               header: 'Created',
-              render: (o) => <span className="text-xs text-[#A5B4C8]">{formatDate(o.createdAt)}</span>,
+              render: (o) => <span className="text-xs text-[#334155]">{formatDate(o.createdAt)}</span>,
             },
             {
               key: 'actions',

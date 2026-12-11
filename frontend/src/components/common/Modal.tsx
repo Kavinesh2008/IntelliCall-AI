@@ -47,19 +47,19 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'neu-surface relative max-h-[90vh] w-full overflow-y-auto rounded-3xl p-6 text-[#F8FAFC]',
+              'neu-surface relative max-h-[90vh] w-full overflow-y-auto rounded-3xl p-6 text-[#0F172A]',
               maxWidthClass
             )}
           >
             <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#526478]/20 pb-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#F8FAFC]">{title}</h2>
-                {description && <p className="mt-1 text-sm text-[#A5B4C8]">{description}</p>}
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">{title}</h2>
+                {description && <p className="mt-1 text-sm text-[#334155]">{description}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="neu-elevated rounded-full p-2 text-[#A5B4C8] transition hover:text-[#F8FAFC]"
+                className="neu-elevated rounded-full p-2 text-[#334155] transition hover:text-[#0F172A]"
                 aria-label="Close dialog"
               >
                 <X className="h-5 w-5" />

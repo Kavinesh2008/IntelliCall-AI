@@ -229,10 +229,10 @@ export const FollowUpsPage: React.FC = () => {
         <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h4 className="font-display text-lg font-extrabold text-[#F8FAFC]">
+              <h4 className="font-display text-lg font-extrabold text-[#0F172A]">
                 {custObj?.name || leadObj?.title || 'Customer'}
               </h4>
-              <p className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-bold text-[#38BDF8]">
+              <p className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-bold text-[#2563EB]">
                 <Phone className="h-3.5 w-3.5" />
                 {custObj?.primaryPhone || 'Phone not on file'}
               </p>
@@ -240,41 +240,41 @@ export const FollowUpsPage: React.FC = () => {
             <Badge variant={timing.variant}>{timing.label}</Badge>
           </div>
 
-          <div className="grid gap-2 rounded-xl neu-inset p-3 text-xs font-medium text-[#A5B4C8]">
+          <div className="grid gap-2 rounded-xl neu-inset p-3 text-xs font-medium text-[#334155]">
             <div className="flex items-center justify-between gap-2">
               <span>Next Follow-up</span>
-              <span className="font-bold text-[#F8FAFC]">{formatDateTime(fu.scheduledAt)}</span>
+              <span className="font-bold text-[#0F172A]">{formatDateTime(fu.scheduledAt)}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span>Lead Status</span>
-              <span className="font-bold text-[#F8FAFC]">
+              <span className="font-bold text-[#0F172A]">
                 {formatFriendlyLeadStatus(leadObj?.status)}
               </span>
             </div>
             {fu.outcome && (
               <div className="flex items-center justify-between gap-2">
                 <span>Previous Outcome</span>
-                <span className="font-bold text-[#F8FAFC]">
+                <span className="font-bold text-[#0F172A]">
                   {formatFriendlyLeadStatus(fu.outcome)}
                 </span>
               </div>
             )}
             <div className="flex items-center justify-between gap-2">
               <span>Assigned To</span>
-              <span className="inline-flex items-center gap-1 font-semibold text-[#F8FAFC]">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
                 <User className="h-3 w-3" /> {assignee?.fullName || 'You'}
               </span>
             </div>
           </div>
 
           {fu.notes && (
-            <p className="line-clamp-2 text-sm text-[#A5B4C8]">
-              <strong className="text-[#F8FAFC]">Notes:</strong> {fu.notes}
+            <p className="line-clamp-2 text-sm text-[#334155]">
+              <strong className="text-[#0F172A]">Notes:</strong> {fu.notes}
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-700/60/15 pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/60/15 pt-3">
           {!isCompleted && (
             <Button
               size="sm"
@@ -325,13 +325,13 @@ export const FollowUpsPage: React.FC = () => {
   const renderSection = (title: string, items: FollowUpRecord[], emptyMsg: string) => (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl font-extrabold text-[#F8FAFC]">
+        <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
           {title} ({items.length})
         </h3>
       </div>
       {items.length === 0 ? (
         <Card>
-          <p className="py-4 text-center text-sm font-medium text-[#A5B4C8]">{emptyMsg}</p>
+          <p className="py-4 text-center text-sm font-medium text-[#334155]">{emptyMsg}</p>
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -393,7 +393,7 @@ export const FollowUpsPage: React.FC = () => {
             className={`rounded-full px-4 py-2 text-sm font-bold transition ${
               filter === key
                 ? 'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white shadow-md'
-                : 'neu-elevated text-[#A5B4C8] hover:text-[#F8FAFC]'
+                : 'neu-elevated text-[#334155] hover:text-[#0F172A]'
             }`}
           >
             {label}
@@ -530,30 +530,30 @@ export const FollowUpsPage: React.FC = () => {
           <div className="space-y-4 text-sm">
             <div className="neu-inset space-y-2.5 rounded-2xl p-4">
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Customer</span>
-                <span className="font-bold text-[#F8FAFC]">
+                <span className="text-[#334155]">Customer</span>
+                <span className="font-bold text-[#0F172A]">
                   {typeof detailTarget.customerId === 'object' && detailTarget.customerId
                     ? detailTarget.customerId.name
                     : 'Customer'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Phone</span>
-                <span className="font-mono font-bold text-[#38BDF8]">
+                <span className="text-[#334155]">Phone</span>
+                <span className="font-mono font-bold text-[#2563EB]">
                   {typeof detailTarget.customerId === 'object' && detailTarget.customerId
                     ? detailTarget.customerId.primaryPhone
                     : '—'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Scheduled For</span>
-                <span className="font-bold text-[#F8FAFC]">
+                <span className="text-[#334155]">Scheduled For</span>
+                <span className="font-bold text-[#0F172A]">
                   {formatDateTime(detailTarget.scheduledAt)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Notes</span>
-                <span className="font-medium text-[#F8FAFC]">{detailTarget.notes || '—'}</span>
+                <span className="text-[#334155]">Notes</span>
+                <span className="font-medium text-[#0F172A]">{detailTarget.notes || '—'}</span>
               </div>
             </div>
 

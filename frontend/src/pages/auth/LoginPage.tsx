@@ -87,7 +87,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#080D18] emerald-beam-bg">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#B1C2D2] emerald-beam-bg">
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-12 lg:px-10">
         <div className="grid w-full items-center gap-12 lg:grid-cols-12">
           {/* Left Hero Typography */}
@@ -98,10 +98,10 @@ export const LoginPage: React.FC = () => {
             className="lg:col-span-6"
           >
             <Link to="/" className="inline-block">
-              <BrandLogo tone="light" />
+              <BrandLogo tone="dark" />
             </Link>
 
-            <h1 className="mt-8 font-display text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-[#F8FAFC] sm:text-6xl lg:text-[4.5rem]">
+            <h1 className="mt-8 font-display text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-[#0F172A] sm:text-6xl lg:text-[4.5rem]">
               INTELLICALL
               <br />
               <span className="bg-gradient-to-r from-[#3B6FF5] via-[#0891B2] to-[#7C6FF6] bg-clip-text text-transparent">
@@ -109,15 +109,15 @@ export const LoginPage: React.FC = () => {
               </span>
             </h1>
 
-            <p className="mt-5 font-display text-xl font-bold text-[#F8FAFC]">
+            <p className="mt-5 font-display text-xl font-bold text-[#0F172A]">
               Every Conversation. One Intelligent Workspace.
             </p>
-            <p className="mt-2.5 max-w-md text-base leading-relaxed text-[#A5B4C8]">
+            <p className="mt-2.5 max-w-md text-base leading-relaxed text-[#334155]">
               Sign in with your Super Admin or Branch Admin credentials to access your authorized
               organization or branch workspace.
             </p>
 
-            <div className="mt-7 overflow-hidden rounded-3xl border border-slate-700/60 shadow-xl">
+            <div className="mt-7 overflow-hidden rounded-3xl border border-white/60 shadow-xl">
               <img
                 src="/assets/branch-network-3d.jpg"
                 alt="IntelliCall Multi-Branch Network"
@@ -130,14 +130,14 @@ export const LoginPage: React.FC = () => {
           <div className="lg:col-span-6 lg:flex lg:justify-end">
             <div className="neu-surface w-full max-w-md rounded-3xl p-8 sm:p-10">
               <div className="mb-6">
-                <h2 className="font-display text-2xl font-extrabold text-[#F8FAFC]">Log In</h2>
-                <p className="mt-1 text-sm font-medium text-[#A5B4C8]">
+                <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">Log In</h2>
+                <p className="mt-1 text-sm font-medium text-[#334155]">
                   Enter your email or username and password.
                 </p>
               </div>
 
               {serverError && (
-                <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+                <div className="mb-5 rounded-2xl border border-rose-600/35 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-900">
                   {serverError}
                 </div>
               )}
@@ -162,7 +162,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className="rounded-md p-1 text-[#A5B4C8] hover:text-[#F8FAFC]"
+                      className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -172,7 +172,7 @@ export const LoginPage: React.FC = () => {
                 />
 
                 <div className="flex items-center justify-between text-sm">
-                  <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#A5B4C8]">
+                  <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#334155]">
                     <input
                       type="checkbox"
                       className="h-4 w-4 rounded accent-[#3B6FF5]"
@@ -182,7 +182,7 @@ export const LoginPage: React.FC = () => {
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="font-semibold text-[#38BDF8] transition hover:underline"
+                    className="font-semibold text-[#2563EB] transition hover:underline"
                   >
                     Forgot password?
                   </Link>
@@ -194,17 +194,17 @@ export const LoginPage: React.FC = () => {
               </form>
 
               {!superAdminExists ? (
-                <p className="mt-6 text-center text-sm font-medium text-[#A5B4C8]">
+                <p className="mt-6 text-center text-sm font-medium text-[#334155]">
                   New organization?{' '}
                   <Link
                     to="/signup"
-                    className="inline-flex items-center gap-1 font-bold text-[#38BDF8] hover:underline"
+                    className="inline-flex items-center gap-1 font-bold text-[#2563EB] hover:underline"
                   >
                     <ShieldCheck className="h-4 w-4" /> Sign Up (Super Admin)
                   </Link>
                 </p>
               ) : (
-                <p className="mt-6 text-center text-sm font-medium text-[#A5B4C8]">
+                <p className="mt-6 text-center text-sm font-medium text-[#334155]">
                   Branch Admin accounts are created by your Super Admin.
                 </p>
               )}

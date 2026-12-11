@@ -470,8 +470,8 @@ export const CallsWorkspacePage: React.FC = () => {
       {/* Clear Provider & Phone Status Bar */}
       <div className="neu-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <Radio className="h-4 w-4 text-[#38BDF8]" />
-          <span className="font-bold text-[#F8FAFC]">
+          <Radio className="h-4 w-4 text-[#2563EB]" />
+          <span className="font-bold text-[#0F172A]">
             {providerStatus.isSimulated
               ? 'Simulation Mode (MOCK) — Practice calls only'
               : `Live Calling (${providerStatus.activeProvider})`}
@@ -485,7 +485,7 @@ export const CallsWorkspacePage: React.FC = () => {
           <Badge variant={webrtcStatus === 'REGISTERED' || webrtcStatus === 'IN_CALL' ? 'emerald' : 'neutral'}>
             Phone: {webrtcStatus}
           </Badge>
-          {webrtcDetail && <span className="text-xs font-medium text-[#A5B4C8]">{webrtcDetail}</span>}
+          {webrtcDetail && <span className="text-xs font-medium text-[#334155]">{webrtcDetail}</span>}
         </div>
         {!providerStatus.isSimulated && (
           <Button size="sm" variant="secondary" onClick={handleConnectWebRtc}>
@@ -499,10 +499,10 @@ export const CallsWorkspacePage: React.FC = () => {
         <Card className="border-2 border-[#3B6FF5] bg-[#3B6FF5]/10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                 Incoming Call
               </p>
-              <p className="font-display text-lg font-extrabold text-[#F8FAFC]">
+              <p className="font-display text-lg font-extrabold text-[#0F172A]">
                 Caller: {incomingSipInvite.from}
               </p>
             </div>
@@ -546,7 +546,7 @@ export const CallsWorkspacePage: React.FC = () => {
           <CardHeader
             title="1. Customer Information"
             description="Review who you are calling before you dial."
-            action={<User className="h-4 w-4 text-[#38BDF8]" />}
+            action={<User className="h-4 w-4 text-[#2563EB]" />}
           />
 
           {leads.length > 0 && (
@@ -567,46 +567,46 @@ export const CallsWorkspacePage: React.FC = () => {
           {selectedLead ? (
             <div className="neu-inset space-y-2.5 rounded-2xl p-4 text-sm">
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Customer Name</span>
-                <span className="font-bold text-[#F8FAFC]">
+                <span className="text-[#334155]">Customer Name</span>
+                <span className="font-bold text-[#0F172A]">
                   {selectedCustomer?.name || selectedLead.title}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Phone Number</span>
+                <span className="text-[#334155]">Phone Number</span>
                 <button
                   type="button"
                   onClick={() => selectedCustomer?.primaryPhone && setPhoneInput(selectedCustomer.primaryPhone)}
-                  className="font-mono font-bold text-[#38BDF8] hover:underline"
+                  className="font-mono font-bold text-[#2563EB] hover:underline"
                 >
                   {selectedCustomer?.primaryPhone || '—'}
                 </button>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Lead Source</span>
-                <span className="font-semibold text-[#F8FAFC]">{selectedLead.source}</span>
+                <span className="text-[#334155]">Lead Source</span>
+                <span className="font-semibold text-[#0F172A]">{selectedLead.source}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Lead Status</span>
+                <span className="text-[#334155]">Lead Status</span>
                 <Badge variant={getStatusVariant(selectedLead.status)}>{selectedLead.status}</Badge>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Assigned To</span>
-                <span className="font-semibold text-[#F8FAFC]">
+                <span className="text-[#334155]">Assigned To</span>
+                <span className="font-semibold text-[#0F172A]">
                   {typeof selectedLead.assignedTo === 'object' && selectedLead.assignedTo
                     ? selectedLead.assignedTo.fullName
                     : user?.fullName}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A5B4C8]">Next Follow-up</span>
-                <span className="font-semibold text-[#F8FAFC]">
+                <span className="text-[#334155]">Next Follow-up</span>
+                <span className="font-semibold text-[#0F172A]">
                   {selectedLead.nextFollowUpAt ? formatDateTime(selectedLead.nextFollowUpAt) : 'Not scheduled'}
                 </span>
               </div>
             </div>
           ) : (
-            <p className="neu-inset rounded-xl p-3.5 text-sm font-medium text-[#A5B4C8]">
+            <p className="neu-inset rounded-xl p-3.5 text-sm font-medium text-[#334155]">
               {loading
                 ? 'Loading customers...'
                 : 'No customer leads assigned. You can dial any phone number directly in Step 2.'}
@@ -614,21 +614,21 @@ export const CallsWorkspacePage: React.FC = () => {
           )}
 
           {/* Previous Call History */}
-          <div className="space-y-2 border-t border-slate-700/60/15 pt-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+          <div className="space-y-2 border-t border-white/60/15 pt-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#334155]">
               Recent Call History
             </p>
             {customerCallHistory.length === 0 ? (
-              <p className="text-xs font-medium text-[#A5B4C8]">No previous calls yet.</p>
+              <p className="text-xs font-medium text-[#334155]">No previous calls yet.</p>
             ) : (
               <div className="space-y-2">
                 {customerCallHistory.map((c) => (
                   <div key={c._id} className="neu-elevated rounded-xl px-3 py-2 text-xs">
-                    <div className="flex items-center justify-between font-bold text-[#F8FAFC]">
+                    <div className="flex items-center justify-between font-bold text-[#0F172A]">
                       <span>{c.customerNumber}</span>
                       <span>{getFriendlyCallState(c.status)}</span>
                     </div>
-                    <p className="mt-0.5 text-[#A5B4C8]">
+                    <p className="mt-0.5 text-[#334155]">
                       {formatDateTime(c.createdAt)} {c.notes ? `• ${c.notes}` : ''}
                     </p>
                   </div>
@@ -643,12 +643,12 @@ export const CallsWorkspacePage: React.FC = () => {
           <CardHeader
             title="2. Calling Controls"
             description="Enter or verify the phone number, then click Call."
-            action={<Phone className="h-4 w-4 text-[#38BDF8]" />}
+            action={<Phone className="h-4 w-4 text-[#2563EB]" />}
           />
 
           {/* Live Call Status Display */}
           <div className="neu-inset rounded-3xl p-5 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#334155]">
               Call Status
             </p>
             <div className="mt-2 flex justify-center">
@@ -656,7 +656,7 @@ export const CallsWorkspacePage: React.FC = () => {
                 {getFriendlyCallState(activeCall?.status)}
               </Badge>
             </div>
-            <p className="mt-2 font-mono text-3xl font-extrabold text-[#F8FAFC]">
+            <p className="mt-2 font-mono text-3xl font-extrabold text-[#0F172A]">
               {formatDuration(
                 isCallEnded && activeCall ? activeCall.durationSeconds : callSeconds
               )}
@@ -714,7 +714,7 @@ export const CallsWorkspacePage: React.FC = () => {
             )}
 
             {activeCall?.isSimulated && isCallInProgress && (
-              <div className="mt-3 border-t border-slate-700/60/15 pt-3">
+              <div className="mt-3 border-t border-white/60/15 pt-3">
                 <p className="mb-2 text-xs font-semibold text-amber-800">
                   Practice Controls (MOCK Mode)
                 </p>
@@ -773,7 +773,7 @@ export const CallsWorkspacePage: React.FC = () => {
                   type="button"
                   aria-label={`Dial ${digit}`}
                   onClick={() => setPhoneInput((prev) => `${prev}${digit}`)}
-                  className="neu-elevated h-10 rounded-xl font-mono text-base font-bold text-[#F8FAFC] transition hover:text-[#3B6FF5] active:scale-95"
+                  className="neu-elevated h-10 rounded-xl font-mono text-base font-bold text-[#0F172A] transition hover:text-[#3B6FF5] active:scale-95"
                 >
                   {digit}
                 </button>
@@ -819,7 +819,7 @@ export const CallsWorkspacePage: React.FC = () => {
           <CardHeader
             title="3. What happened during this call?"
             description="Record the result and schedule the next follow-up."
-            action={<CalendarClock className="h-4 w-4 text-[#38BDF8]" />}
+            action={<CalendarClock className="h-4 w-4 text-[#2563EB]" />}
           />
 
           {resultSavedMsg && (
@@ -839,7 +839,7 @@ export const CallsWorkspacePage: React.FC = () => {
           )}
 
           {!activeCall ? (
-            <div className="neu-inset rounded-2xl p-6 text-center text-sm font-medium text-[#A5B4C8]">
+            <div className="neu-inset rounded-2xl p-6 text-center text-sm font-medium text-[#334155]">
               Start and finish a call in Step 2, then record the call result here.
             </div>
           ) : (
@@ -872,7 +872,7 @@ export const CallsWorkspacePage: React.FC = () => {
               />
 
               <div className="space-y-2 rounded-2xl neu-inset p-3.5">
-                <p className="text-xs font-bold text-[#F8FAFC]">Follow-up Required?</p>
+                <p className="text-xs font-bold text-[#0F172A]">Follow-up Required?</p>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -880,7 +880,7 @@ export const CallsWorkspacePage: React.FC = () => {
                     className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
                       followUpRequired
                         ? 'bg-[#3B6FF5] text-white'
-                        : 'neu-elevated text-[#A5B4C8]'
+                        : 'neu-elevated text-[#334155]'
                     }`}
                   >
                     Yes
@@ -891,7 +891,7 @@ export const CallsWorkspacePage: React.FC = () => {
                     className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
                       !followUpRequired
                         ? 'bg-[#3B6FF5] text-white'
-                        : 'neu-elevated text-[#A5B4C8]'
+                        : 'neu-elevated text-[#334155]'
                     }`}
                   >
                     No

@@ -28,10 +28,10 @@ export const CardHeader: React.FC<{
 }> = ({ title, description, action, className }) => (
   <div className={cn('mb-5 flex flex-wrap items-start justify-between gap-3', className)}>
     <div>
-      <h3 className="font-display text-lg font-bold tracking-tight text-[#F8FAFC] sm:text-[19px]">
+      <h3 className="font-display text-lg font-bold tracking-tight text-[#0F172A] sm:text-[19px]">
         {title}
       </h3>
-      {description && <p className="mt-0.5 text-sm text-[#A5B4C8]">{description}</p>}
+      {description && <p className="mt-0.5 text-sm text-[#334155]">{description}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
   </div>

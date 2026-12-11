@@ -130,7 +130,7 @@ export const LandingPage: React.FC = () => {
   const currentPreview = PREVIEW_ROLES.find((r) => r.key === previewRole) || PREVIEW_ROLES[0];
 
   return (
-    <div className="min-h-screen bg-[#080D18] text-[#F8FAFC]">
+    <div className="min-h-screen bg-[#B1C2D2] text-[#0F172A]">
       {/* Sticky Navigation */}
       <header className="sticky top-0 z-40 border-b border-white/45 bg-[#C2D0DE]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
@@ -138,17 +138,17 @@ export const LandingPage: React.FC = () => {
             <BrandLogo tone="dark" />
           </Link>
 
-          <nav className="hidden items-center gap-7 text-[15px] font-semibold text-[#A5B4C8] md:flex">
-            <a href="#top" className="transition hover:text-[#F8FAFC]">
+          <nav className="hidden items-center gap-7 text-[15px] font-semibold text-[#334155] md:flex">
+            <a href="#top" className="transition hover:text-[#0F172A]">
               Home
             </a>
-            <a href="#workflow" className="transition hover:text-[#F8FAFC]">
+            <a href="#workflow" className="transition hover:text-[#0F172A]">
               Features
             </a>
-            <a href="#analytics-preview" className="transition hover:text-[#F8FAFC]">
+            <a href="#analytics-preview" className="transition hover:text-[#0F172A]">
               About
             </a>
-            <a href="#contact" className="transition hover:text-[#F8FAFC]">
+            <a href="#contact" className="transition hover:text-[#0F172A]">
               Contact
             </a>
           </nav>
@@ -170,25 +170,25 @@ export const LandingPage: React.FC = () => {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="neu-elevated rounded-xl p-2 text-[#F8FAFC] md:hidden"
+            className="neu-elevated rounded-xl p-2 text-[#0F172A] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-slate-700/60 bg-[#111B2E] px-5 py-4 md:hidden">
+          <div className="border-t border-white/60 bg-[#DCE6EE] px-5 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-base">
-              <a href="#top" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+              <a href="#top" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#334155]">
                 Home
               </a>
-              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#334155]">
                 Features
               </a>
-              <a href="#analytics-preview" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+              <a href="#analytics-preview" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#334155]">
                 About
               </a>
-              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#334155]">
                 Contact
               </a>
               <div className="mt-2 grid grid-cols-2 gap-2.5">
@@ -205,7 +205,7 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* Hero Section */}
-      <section id="top" className="relative overflow-hidden border-b border-slate-700/60 py-16 sm:py-24 lg:py-28 emerald-beam-bg">
+      <section id="top" className="relative overflow-hidden border-b border-white/60 py-16 sm:py-24 lg:py-28 emerald-beam-bg">
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -217,7 +217,7 @@ export const LandingPage: React.FC = () => {
               <Sparkles className="h-3.5 w-3.5 text-[#0891B2]" /> Enterprise Telecalling ERP & CRM
             </div>
 
-            <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-[#F8FAFC] sm:text-6xl lg:text-[4.5rem]">
+            <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-[#0F172A] sm:text-6xl lg:text-[4.5rem]">
               Every Conversation.
               <br />
               <span className="bg-gradient-to-r from-[#3B6FF5] via-[#0891B2] to-[#7C6FF6] bg-clip-text text-transparent">
@@ -225,7 +225,7 @@ export const LandingPage: React.FC = () => {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#A5B4C8] sm:text-xl">
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#334155] sm:text-xl">
               Manage your branches, connect your teams, organize customer relationships and streamline
               every calling operation from one Neo-Tactile centralized platform.
             </p>
@@ -245,22 +245,22 @@ export const LandingPage: React.FC = () => {
 
             <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-[#526478]/20 pt-6">
               <div>
-                <p className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
+                <p className="font-display text-2xl font-bold text-[#0F172A] sm:text-3xl">
                   <AnimatedCounter value={6} />
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Enforced Roles</p>
+                <p className="mt-0.5 text-xs font-medium text-[#334155] sm:text-sm">Enforced Roles</p>
               </div>
               <div>
                 <p className="font-display text-2xl font-bold text-[#3B6FF5] sm:text-3xl">
                   <AnimatedCounter value={3} />
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Branch Architecture</p>
+                <p className="mt-0.5 text-xs font-medium text-[#334155] sm:text-sm">Branch Architecture</p>
               </div>
               <div>
                 <p className="font-display text-2xl font-bold text-[#0891B2] sm:text-3xl">
                   <AnimatedCounter value={100} suffix="%" />
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Tenant Isolated</p>
+                <p className="mt-0.5 text-xs font-medium text-[#334155] sm:text-sm">Tenant Isolated</p>
               </div>
             </div>
           </motion.div>
@@ -307,10 +307,10 @@ export const LandingPage: React.FC = () => {
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#3B6FF5]">
               Animated Workflow Story
             </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-5xl">
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl">
               From Lead Capture to Performance Insights.
             </h2>
-            <p className="mt-4 text-base text-[#A5B4C8] sm:text-lg">
+            <p className="mt-4 text-base text-[#334155] sm:text-lg">
               Follow how every customer interaction moves seamlessly through IntelliCall.
             </p>
           </div>
@@ -341,8 +341,8 @@ export const LandingPage: React.FC = () => {
                       {scene.badge}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-display text-xl font-bold text-[#F8FAFC]">{scene.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#A5B4C8]">{scene.description}</p>
+                  <h3 className="mt-2 font-display text-xl font-bold text-[#0F172A]">{scene.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#334155]">{scene.description}</p>
                 </motion.button>
               );
             })}
@@ -351,7 +351,7 @@ export const LandingPage: React.FC = () => {
           <div className="lg:sticky lg:top-24 lg:col-span-7">
             <div className="neu-surface rounded-3xl p-6 sm:p-8">
               <div className="flex items-center justify-between border-b border-[#526478]/15 pb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
                   Scene {String(activeScene).padStart(2, '0')} / 06 • Illustrative Preview
                 </span>
                 <span className="rounded-full bg-[#3B6FF5]/15 px-3 py-1 text-xs font-bold text-[#3B6FF5]">
@@ -364,15 +364,15 @@ export const LandingPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-xs font-bold uppercase text-[#3B6FF5]">New Inbound Lead</p>
-                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F8FAFC]">
+                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A]">
                         Ms. Priya Sharma
                       </h4>
-                      <p className="mt-1 text-sm text-[#A5B4C8]">+91 98422 10450 • Website Enquiry</p>
+                      <p className="mt-1 text-sm text-[#334155]">+91 98422 10450 • Website Enquiry</p>
                     </div>
                     <GitBranch className="h-6 w-6 text-[#3B6FF5]" />
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-                    <span className="neu-inset rounded-xl px-3.5 py-2 text-[#F8FAFC]">
+                    <span className="neu-inset rounded-xl px-3.5 py-2 text-[#0F172A]">
                       Branch: Coimbatore Central
                     </span>
                     <span className="neu-inset rounded-xl px-3.5 py-2 text-[#0891B2]">
@@ -386,18 +386,18 @@ export const LandingPage: React.FC = () => {
                 <div className="mt-6 grid gap-3 sm:grid-cols-3">
                   <div className="neu-elevated rounded-2xl p-4">
                     <Building2 className="h-5 w-5 text-[#3B6FF5]" />
-                    <p className="mt-2 text-xs text-[#A5B4C8]">Branch</p>
-                    <p className="font-bold text-[#F8FAFC]">Coimbatore Central</p>
+                    <p className="mt-2 text-xs text-[#334155]">Branch</p>
+                    <p className="font-bold text-[#0F172A]">Coimbatore Central</p>
                   </div>
                   <div className="neu-elevated rounded-2xl p-4">
                     <Users className="h-5 w-5 text-[#7C6FF6]" />
-                    <p className="mt-2 text-xs text-[#A5B4C8]">Team</p>
-                    <p className="font-bold text-[#F8FAFC]">Enterprise Desk</p>
+                    <p className="mt-2 text-xs text-[#334155]">Team</p>
+                    <p className="font-bold text-[#0F172A]">Enterprise Desk</p>
                   </div>
                   <div className="neu-elevated rounded-2xl p-4">
                     <PhoneIncoming className="h-5 w-5 text-[#0891B2]" />
-                    <p className="mt-2 text-xs text-[#A5B4C8]">Telecaller</p>
-                    <p className="font-bold text-[#F8FAFC]">Mr. Arjun Raj • Ext 1001</p>
+                    <p className="mt-2 text-xs text-[#334155]">Telecaller</p>
+                    <p className="font-bold text-[#0F172A]">Mr. Arjun Raj • Ext 1001</p>
                   </div>
                 </div>
               )}
@@ -424,7 +424,7 @@ export const LandingPage: React.FC = () => {
 
               {activeScene === 4 && (
                 <div className="mt-6 space-y-4">
-                  <p className="text-sm font-semibold text-[#A5B4C8]">
+                  <p className="text-sm font-semibold text-[#334155]">
                     Call ended — select disposition to update lead & schedule callback:
                   </p>
                   <div className="grid grid-cols-2 gap-3">
@@ -436,7 +436,7 @@ export const LandingPage: React.FC = () => {
                         className={`rounded-2xl p-4 text-left text-sm font-bold transition ${
                           selectedOutcome === opt
                             ? 'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white shadow-md'
-                            : 'neu-elevated text-[#F8FAFC]'
+                            : 'neu-elevated text-[#0F172A]'
                         }`}
                       >
                         <CheckCircle2 className={`mb-1.5 h-4 w-4 ${selectedOutcome === opt ? 'text-[#22D3EE]' : 'text-[#3B6FF5]'}`} />
@@ -452,7 +452,7 @@ export const LandingPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <CalendarClock className="h-5 w-5 text-[#3B6FF5]" />
-                      <h4 className="font-display text-lg font-bold text-[#F8FAFC]">Follow-Up Calendar</h4>
+                      <h4 className="font-display text-lg font-bold text-[#0F172A]">Follow-Up Calendar</h4>
                     </div>
                     <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700">
                       Scheduled
@@ -465,7 +465,7 @@ export const LandingPage: React.FC = () => {
                         className={`rounded-xl p-3 font-bold ${
                           d === '15'
                             ? 'bg-[#1F2A37] text-white cyan-glow-ring'
-                            : 'neu-inset text-[#A5B4C8]'
+                            : 'neu-inset text-[#334155]'
                         }`}
                       >
                         <p>{d}</p>
@@ -473,8 +473,8 @@ export const LandingPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-4 text-sm font-semibold text-[#F8FAFC]">
-                    Ms. Priya Sharma — <span className="text-[#A5B4C8]">Product demo callback at 11:00 AM</span>
+                  <p className="mt-4 text-sm font-semibold text-[#0F172A]">
+                    Ms. Priya Sharma — <span className="text-[#334155]">Product demo callback at 11:00 AM</span>
                   </p>
                 </div>
               )}
@@ -488,7 +488,7 @@ export const LandingPage: React.FC = () => {
                   ].map((b) => (
                     <div key={b.name} className="neu-elevated rounded-2xl p-4">
                       <div className="flex justify-between text-sm font-bold">
-                        <span className="text-[#F8FAFC]">{b.name}</span>
+                        <span className="text-[#0F172A]">{b.name}</span>
                         <span className="text-[#3B6FF5]">
                           {b.rate}% answered • {b.calls}
                         </span>
@@ -511,7 +511,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Interactive Product Role Showcase */}
-      <section id="showcase" className="border-t border-slate-700/60 bg-[#111B2E]/65 py-20">
+      <section id="showcase" className="border-t border-white/60 bg-[#DCE6EE]/65 py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <ScrollReveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -519,7 +519,7 @@ export const LandingPage: React.FC = () => {
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#3B6FF5]">
                   Role-Based Workspace Showcase
                 </p>
-                <h2 className="mt-2 font-display text-3xl font-extrabold text-[#F8FAFC] sm:text-4xl">
+                <h2 className="mt-2 font-display text-3xl font-extrabold text-[#0F172A] sm:text-4xl">
                   Dedicated Experience for Every Role.
                 </h2>
               </div>
@@ -544,11 +544,11 @@ export const LandingPage: React.FC = () => {
 
           <div className="neu-surface mt-8 grid gap-6 rounded-3xl p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
-              <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">{currentPreview.headline}</h3>
+              <h3 className="font-display text-2xl font-bold text-[#0F172A]">{currentPreview.headline}</h3>
               <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {currentPreview.metrics.map((m) => (
                   <div key={m.label} className="neu-elevated rounded-2xl p-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">{m.label}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">{m.label}</p>
                     <p className="mt-2 font-display text-2xl font-extrabold text-[#3B6FF5]">{m.val}</p>
                   </div>
                 ))}
@@ -568,7 +568,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Final CTA */}
-      <section id="contact" className="border-t border-slate-700/60 py-20 text-center">
+      <section id="contact" className="border-t border-white/60 py-20 text-center">
         <div className="mx-auto max-w-3xl px-5">
           <ScrollReveal>
             <div className="neu-banner rounded-3xl p-10 text-white">
@@ -596,7 +596,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <footer className="border-t border-slate-700/60 py-8 text-center text-sm font-medium text-[#A5B4C8]">
+      <footer className="border-t border-white/60 py-8 text-center text-sm font-medium text-[#334155]">
         © {new Date().getFullYear()} IntelliCall AI — Enterprise Multi-Branch CRM & Cloud Telephony
       </footer>
     </div>

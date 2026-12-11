@@ -122,10 +122,10 @@ export const AppShell: React.FC = () => {
   };
 
   const SidebarContent = (
-    <div className="neu-surface flex h-full flex-col rounded-r-3xl border-r border-slate-700/60 text-[#F8FAFC]">
+    <div className="neu-surface flex h-full flex-col rounded-r-3xl border-r border-white/60 text-[#0F172A]">
       <div
         className={cn(
-          'flex h-16 items-center border-b border-slate-700/60/15 px-3',
+          'flex h-16 items-center border-b border-white/60/15 px-3',
           collapsed ? 'justify-center' : 'justify-between px-4'
         )}
       >
@@ -146,7 +146,7 @@ export const AppShell: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="neu-elevated rounded-full p-1.5 text-[#A5B4C8] lg:hidden"
+          className="neu-elevated rounded-full p-1.5 text-[#334155] lg:hidden"
           aria-label="Close navigation drawer"
         >
           <X className="h-4 w-4" />
@@ -188,7 +188,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCollapsedSections((prev) => ({ ...prev, [sec]: !prev[sec] }))}
-                  className="mb-1.5 flex w-full items-center justify-between px-3 text-xs font-bold uppercase tracking-[0.12em] text-[#1E293B] hover:text-[#F8FAFC]"
+                  className="mb-1.5 flex w-full items-center justify-between px-3 text-xs font-bold uppercase tracking-[0.12em] text-[#1E293B] hover:text-[#0F172A]"
                 >
                   <span>{SECTION_LABELS[sec]}</span>
                   {isSecCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -208,7 +208,7 @@ export const AppShell: React.FC = () => {
                             'flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] font-semibold transition-all',
                             isActive
                               ? 'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white shadow-[0_8px_20px_rgba(59,111,245,0.35)]'
-                              : 'text-[#1E293B] hover:bg-white/45 hover:text-[#F8FAFC]',
+                              : 'text-[#1E293B] hover:bg-white/45 hover:text-[#0F172A]',
                             collapsed && 'justify-center px-2'
                           )
                         }
@@ -286,7 +286,7 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="neu-elevated rounded-full p-2 text-[#F8FAFC] lg:hidden"
+              className="neu-elevated rounded-full p-2 text-[#0F172A] lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -294,7 +294,7 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="neu-elevated hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F8FAFC] transition hover:text-[#3B6FF5] lg:inline-flex"
+              className="neu-elevated hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#0F172A] transition hover:text-[#3B6FF5] lg:inline-flex"
               aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'}
               title={collapsed ? 'Open sidebar' : 'Close sidebar'}
             >
@@ -302,12 +302,12 @@ export const AppShell: React.FC = () => {
             </button>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A5B4C8]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#334155]">
                 <span>Workspace</span>
                 <ChevronRight className="h-3.5 w-3.5" />
-                <span className="truncate font-bold text-[#38BDF8]">{pageMeta.title}</span>
+                <span className="truncate font-bold text-[#2563EB]">{pageMeta.title}</span>
               </div>
-              <h1 className="truncate font-display text-xl font-extrabold text-[#F8FAFC] sm:text-2xl">
+              <h1 className="truncate font-display text-xl font-extrabold text-[#0F172A] sm:text-2xl">
                 {pageMeta.title}
               </h1>
             </div>

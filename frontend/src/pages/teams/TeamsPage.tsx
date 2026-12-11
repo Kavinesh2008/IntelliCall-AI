@@ -130,7 +130,7 @@ export const TeamsPage: React.FC = () => {
       <Card>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
             <input
               value={search}
               onChange={(e) => {
@@ -138,7 +138,7 @@ export const TeamsPage: React.FC = () => {
                 setSearch(e.target.value);
               }}
               placeholder="Search teams..."
-              className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
             />
           </div>
           {canCreate && (
@@ -165,8 +165,8 @@ export const TeamsPage: React.FC = () => {
               header: 'Team',
               render: (t) => (
                 <div>
-                  <p className="font-semibold text-[#F8FAFC]">{t.name}</p>
-                  <p className="font-mono text-xs text-[#38BDF8]">{t.code}</p>
+                  <p className="font-semibold text-[#0F172A]">{t.name}</p>
+                  <p className="font-mono text-xs text-[#2563EB]">{t.code}</p>
                 </div>
               ),
             },
@@ -174,7 +174,7 @@ export const TeamsPage: React.FC = () => {
               key: 'branch',
               header: 'Branch',
               render: (t) => (
-                <span className="text-xs text-[#A5B4C8]">
+                <span className="text-xs text-[#334155]">
                   {typeof t.branchId === 'object' && t.branchId ? t.branchId.name : 'Branch Scoped'}
                 </span>
               ),
@@ -283,17 +283,17 @@ export const TeamsPage: React.FC = () => {
           )}
 
           {teamMembers.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#A5B4C8]">No members assigned to this team yet.</p>
+            <p className="py-6 text-center text-xs text-[#334155]">No members assigned to this team yet.</p>
           ) : (
             <div className="space-y-2">
               {teamMembers.map((m) => (
                 <div
                   key={getId(m)}
-                  className="flex items-center justify-between rounded-xl border border-slate-700/60/20 neu-inset px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-white/60/20 neu-inset px-3.5 py-2.5 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-[#F8FAFC]">{m.fullName}</p>
-                    <p className="text-[#A5B4C8]">{m.email} • {m.role}</p>
+                    <p className="font-semibold text-[#0F172A]">{m.fullName}</p>
+                    <p className="text-[#334155]">{m.email} • {m.role}</p>
                   </div>
                   {canManageMembers && (
                     <Button size="sm" variant="danger" onClick={() => handleRemoveMember(getId(m))}>

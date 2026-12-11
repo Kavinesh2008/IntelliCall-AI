@@ -179,7 +179,7 @@ export const CustomersPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -187,7 +187,7 @@ export const CustomersPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search name, phone, company..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -206,8 +206,8 @@ export const CustomersPage: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {canMgmtCsv && (
               <>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700/60/20 bg-[#3B6FF5] text-white px-3.5 py-2 text-xs font-medium text-[#F8FAFC] hover:bg-[#1B2721]">
-                  <FileUp className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/60/20 bg-[#3B6FF5] text-white px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#1B2721]">
+                  <FileUp className="h-3.5 w-3.5 text-[#2563EB]" />
                   Import CSV
                   <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvImport} />
                 </label>
@@ -241,8 +241,8 @@ export const CustomersPage: React.FC = () => {
               header: 'Customer',
               render: (c) => (
                 <div>
-                  <p className="font-semibold text-[#F8FAFC]">{c.name}</p>
-                  <p className="text-xs text-[#A5B4C8]">
+                  <p className="font-semibold text-[#0F172A]">{c.name}</p>
+                  <p className="text-xs text-[#334155]">
                     {c.customerCode} {c.company ? `• ${c.company}` : ''}
                   </p>
                 </div>
@@ -254,7 +254,7 @@ export const CustomersPage: React.FC = () => {
               render: (c) => (
                 <div className="text-xs">
                   <p className="font-mono">{c.primaryPhone}</p>
-                  <p className="text-[#A5B4C8]">{c.email || '—'}</p>
+                  <p className="text-[#334155]">{c.email || '—'}</p>
                 </div>
               ),
             },
@@ -262,7 +262,7 @@ export const CustomersPage: React.FC = () => {
               key: 'type',
               header: 'Source & Type',
               render: (c) => (
-                <span className="text-xs text-[#A5B4C8]">
+                <span className="text-xs text-[#334155]">
                   {c.customerType} • {c.source}
                 </span>
               ),
@@ -271,7 +271,7 @@ export const CustomersPage: React.FC = () => {
               key: 'assigned',
               header: 'Assigned To',
               render: (c) => (
-                <span className="text-xs text-[#A5B4C8]">
+                <span className="text-xs text-[#334155]">
                   {typeof c.assignedTo === 'object' && c.assignedTo ? c.assignedTo.fullName : 'Unassigned'}
                 </span>
               ),
@@ -359,7 +359,7 @@ export const CustomersPage: React.FC = () => {
       >
         {detailData ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap gap-1.5 border-b border-slate-700/60/20 pb-3">
+            <div className="flex flex-wrap gap-1.5 border-b border-white/60/20 pb-3">
               {(['overview', 'leads', 'calls', 'followups', 'timeline'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -367,8 +367,8 @@ export const CustomersPage: React.FC = () => {
                   onClick={() => setDetailTab(tab)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
                     detailTab === tab
-                      ? 'bg-[#00C878]/15 text-[#38BDF8]'
-                      : 'text-[#A5B4C8] hover:bg-white/5 hover:text-[#F8FAFC]'
+                      ? 'bg-[#00C878]/15 text-[#2563EB]'
+                      : 'text-[#334155] hover:bg-white/5 hover:text-[#0F172A]'
                   }`}
                 >
                   {tab === 'timeline' ? 'Activity History' : tab}
@@ -380,31 +380,31 @@ export const CustomersPage: React.FC = () => {
               <div className="space-y-4 text-xs">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl neu-inset p-3.5">
-                    <p className="text-[#A5B4C8]">Phone</p>
-                    <p className="mt-1 font-mono text-sm text-[#F8FAFC]">{detailData.customer.primaryPhone}</p>
+                    <p className="text-[#334155]">Phone</p>
+                    <p className="mt-1 font-mono text-sm text-[#0F172A]">{detailData.customer.primaryPhone}</p>
                   </div>
                   <div className="rounded-xl neu-inset p-3.5">
-                    <p className="text-[#A5B4C8]">Company / Location</p>
-                    <p className="mt-1 text-sm text-[#F8FAFC]">
+                    <p className="text-[#334155]">Company / Location</p>
+                    <p className="mt-1 text-sm text-[#0F172A]">
                       {detailData.customer.company || '—'} • {detailData.customer.location || '—'}
                     </p>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <p className="font-semibold text-[#F8FAFC]">Notes</p>
+                  <p className="font-semibold text-[#0F172A]">Notes</p>
                   <div className="flex gap-2">
                     <input
                       value={noteInput}
                       onChange={(e) => setNoteInput(e.target.value)}
                       placeholder="Add customer note..."
-                      className="h-9 flex-1 rounded-xl border border-slate-700/60/20 neu-inset px-3 text-xs text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                      className="h-9 flex-1 rounded-xl border border-white/60/20 neu-inset px-3 text-xs text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
                     />
                     <Button size="sm" onClick={handleAddNote}>Add Note</Button>
                   </div>
                   {(detailData.customer.notes || []).map((n, idx) => (
                     <div key={idx} className="rounded-xl neu-inset p-3">
-                      <p className="text-[#F8FAFC]">{n.content}</p>
-                      <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(n.createdAt)}</p>
+                      <p className="text-[#0F172A]">{n.content}</p>
+                      <p className="mt-1 text-xs text-[#334155]">{formatDateTime(n.createdAt)}</p>
                     </div>
                   ))}
                 </div>
@@ -414,11 +414,11 @@ export const CustomersPage: React.FC = () => {
             {detailTab === 'leads' && (
               <div className="space-y-2 text-xs">
                 {detailData.leads.length === 0 ? (
-                  <p className="text-[#A5B4C8]">No associated leads.</p>
+                  <p className="text-[#334155]">No associated leads.</p>
                 ) : (
                   detailData.leads.map((l) => (
                     <div key={String(l._id)} className="flex items-center justify-between rounded-xl neu-inset p-3">
-                      <span className="font-medium text-[#F8FAFC]">{String(l.title)}</span>
+                      <span className="font-medium text-[#0F172A]">{String(l.title)}</span>
                       <Badge variant={getStatusVariant(String(l.status))}>{String(l.status)}</Badge>
                     </div>
                   ))
@@ -429,13 +429,13 @@ export const CustomersPage: React.FC = () => {
             {detailTab === 'calls' && (
               <div className="space-y-2 text-xs">
                 {detailData.calls.length === 0 ? (
-                  <p className="text-[#A5B4C8]">No calls logged for this customer.</p>
+                  <p className="text-[#334155]">No calls logged for this customer.</p>
                 ) : (
                   detailData.calls.map((c) => (
                     <div key={String(c._id)} className="flex items-center justify-between rounded-xl neu-inset p-3">
                       <div>
                         <p className="font-semibold">{String(c.callCode)}</p>
-                        <p className="text-[#A5B4C8]">{formatDateTime(String(c.createdAt))}</p>
+                        <p className="text-[#334155]">{formatDateTime(String(c.createdAt))}</p>
                       </div>
                       <Badge variant={getStatusVariant(String(c.status))}>{String(c.status)}</Badge>
                     </div>
@@ -447,7 +447,7 @@ export const CustomersPage: React.FC = () => {
             {detailTab === 'followups' && (
               <div className="space-y-2 text-xs">
                 {detailData.followUps.length === 0 ? (
-                  <p className="text-[#A5B4C8]">No follow-up history.</p>
+                  <p className="text-[#334155]">No follow-up history.</p>
                 ) : (
                   detailData.followUps.map((f) => (
                     <div key={String(f._id)} className="flex items-center justify-between rounded-xl neu-inset p-3">
@@ -462,12 +462,12 @@ export const CustomersPage: React.FC = () => {
             {detailTab === 'timeline' && (
               <div className="space-y-2 text-xs">
                 {(detailData.customer.timeline || []).length === 0 ? (
-                  <p className="text-[#A5B4C8]">No timeline events recorded.</p>
+                  <p className="text-[#334155]">No timeline events recorded.</p>
                 ) : (
                   (detailData.customer.timeline || []).map((ev, i) => (
                     <div key={i} className="rounded-xl neu-inset p-3">
-                      <span className="font-mono text-xs text-[#38BDF8]">{ev.type}</span>
-                      <p className="mt-0.5 text-[#F8FAFC]">{ev.summary}</p>
+                      <span className="font-mono text-xs text-[#2563EB]">{ev.type}</span>
+                      <p className="mt-0.5 text-[#0F172A]">{ev.summary}</p>
                     </div>
                   ))
                 )}
@@ -475,7 +475,7 @@ export const CustomersPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <p className="text-xs text-[#A5B4C8]">Loading customer history...</p>
+          <p className="text-xs text-[#334155]">Loading customer history...</p>
         )}
       </Modal>
     </div>

@@ -10,10 +10,10 @@ export const Pagination: React.FC<{
   if (!meta || meta.total <= 0) return null;
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/60/20 pt-4 text-sm text-[#A5B4C8]">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/60/20 pt-4 text-sm text-[#334155]">
       <span>
-        Showing page <strong className="text-[#F8FAFC]">{meta.page}</strong> of{' '}
-        <strong className="text-[#F8FAFC]">{meta.totalPages}</strong> ({meta.total} records)
+        Showing page <strong className="text-[#0F172A]">{meta.page}</strong> of{' '}
+        <strong className="text-[#0F172A]">{meta.totalPages}</strong> ({meta.total} records)
       </span>
       <div className="flex items-center gap-2">
         <Button

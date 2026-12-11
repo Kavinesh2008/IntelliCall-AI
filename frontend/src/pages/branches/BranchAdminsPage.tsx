@@ -238,7 +238,7 @@ export const BranchAdminsPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] max-w-sm flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -246,7 +246,7 @@ export const BranchAdminsPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search name, username, or email..."
-                className="neu-inset h-10 w-full rounded-xl border border-slate-700/60/20 pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="neu-inset h-10 w-full rounded-xl border border-white/60/20 pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
 
@@ -303,8 +303,8 @@ export const BranchAdminsPage: React.FC = () => {
               header: 'Branch Admin',
               render: (a) => (
                 <div>
-                  <p className="font-bold text-[#F8FAFC]">{a.fullName}</p>
-                  <p className="text-xs font-medium text-[#A5B4C8]">
+                  <p className="font-bold text-[#0F172A]">{a.fullName}</p>
+                  <p className="text-xs font-medium text-[#334155]">
                     {a.username ? `@${a.username} • ` : ''}
                     {a.email}
                   </p>
@@ -315,7 +315,7 @@ export const BranchAdminsPage: React.FC = () => {
               key: 'branch',
               header: 'Assigned Branch',
               render: (a) => (
-                <span className="text-sm font-semibold text-[#F8FAFC]">
+                <span className="text-sm font-semibold text-[#0F172A]">
                   {(a.branchId && branchNameMap.get(a.branchId)) ||
                     a.branchName ||
                     'Unassigned'}
@@ -329,7 +329,7 @@ export const BranchAdminsPage: React.FC = () => {
                 <div>
                   <Badge variant={getStatusVariant(a.status)}>{a.status}</Badge>
                   {a.createdAt && (
-                    <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(a.createdAt)}</p>
+                    <p className="mt-1 text-xs text-[#334155]">{formatDateTime(a.createdAt)}</p>
                   )}
                 </div>
               ),
@@ -390,25 +390,25 @@ export const BranchAdminsPage: React.FC = () => {
 
             <div className="neu-inset space-y-2.5 rounded-2xl p-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Full Name</span>
-                <span className="font-bold text-[#F8FAFC]">{createdAdmin.admin.fullName}</span>
+                <span className="text-[#334155]">Full Name</span>
+                <span className="font-bold text-[#0F172A]">{createdAdmin.admin.fullName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Username</span>
-                <span className="font-mono font-bold text-[#F8FAFC]">
+                <span className="text-[#334155]">Username</span>
+                <span className="font-mono font-bold text-[#0F172A]">
                   @{createdAdmin.admin.username || '—'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Email</span>
-                <span className="font-semibold text-[#F8FAFC]">{createdAdmin.admin.email}</span>
+                <span className="text-[#334155]">Email</span>
+                <span className="font-semibold text-[#0F172A]">{createdAdmin.admin.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Assigned Branch</span>
-                <span className="font-bold text-[#F8FAFC]">{createdAdmin.branchName}</span>
+                <span className="text-[#334155]">Assigned Branch</span>
+                <span className="font-bold text-[#0F172A]">{createdAdmin.branchName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A5B4C8]">Account Status</span>
+                <span className="text-[#334155]">Account Status</span>
                 <Badge variant={getStatusVariant(createdAdmin.admin.status)}>
                   {createdAdmin.admin.status}
                 </Badge>
@@ -425,7 +425,7 @@ export const BranchAdminsPage: React.FC = () => {
         ) : (
           <form onSubmit={handleCreate} className="space-y-4">
             {formError && (
-              <div className="rounded-xl border border-rose-600/35 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-200">
+              <div className="rounded-xl border border-rose-600/35 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-900">
                 {formError}
               </div>
             )}
@@ -509,7 +509,7 @@ export const BranchAdminsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className="rounded-md p-1 text-[#A5B4C8] hover:text-[#F8FAFC]"
+                      className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
                       aria-label="Toggle password visibility"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -523,13 +523,13 @@ export const BranchAdminsPage: React.FC = () => {
                         <div
                           key={lvl}
                           className={`h-1.5 rounded-full transition ${
-                            lvl <= strength.score ? strength.color : 'bg-[#17243A]/20'
+                            lvl <= strength.score ? strength.color : 'bg-[#334155]/20'
                           }`}
                         />
                       ))}
                     </div>
-                    <p className="text-xs font-semibold text-[#A5B4C8]">
-                      Strength: <span className="text-[#F8FAFC]">{strength.label}</span>
+                    <p className="text-xs font-semibold text-[#334155]">
+                      Strength: <span className="text-[#0F172A]">{strength.label}</span>
                     </p>
                   </div>
                 )}
@@ -545,9 +545,9 @@ export const BranchAdminsPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-700/60/20 pt-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A5B4C8]">
-                <ShieldCheck className="h-4 w-4 text-[#38BDF8]" /> Role assigned: BRANCH_ADMIN
+            <div className="flex items-center justify-between border-t border-white/60/20 pt-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#334155]">
+                <ShieldCheck className="h-4 w-4 text-[#2563EB]" /> Role assigned: BRANCH_ADMIN
               </span>
               <div className="flex gap-2">
                 <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>

@@ -114,7 +114,7 @@ export const CustomerMemoryPage: React.FC = () => {
             <Button
               variant="secondary"
               onClick={() => setCorrectOpen(true)}
-              leftIcon={<Edit3 className="h-4 w-4 text-[#38BDF8]" />}
+              leftIcon={<Edit3 className="h-4 w-4 text-[#2563EB]" />}
             >
               Add Verified Correction
             </Button>
@@ -138,9 +138,9 @@ export const CustomerMemoryPage: React.FC = () => {
             />
             <div className="space-y-4 text-xs">
               <div>
-                <p className="font-semibold text-[#38BDF8]">Captured Preferences</p>
+                <p className="font-semibold text-[#2563EB]">Captured Preferences</p>
                 {Array.isArray(mem.preferences) && mem.preferences.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#334155]">
                     {(mem.preferences as Array<Record<string, unknown>>).map((p, i) => (
                       <li key={i}>
                         {String(p.text)} <span className="text-xs">({String(p.sourceType)})</span>
@@ -148,20 +148,20 @@ export const CustomerMemoryPage: React.FC = () => {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-[#A5B4C8]">No captured preferences.</p>
+                  <p className="mt-1 text-[#334155]">No captured preferences.</p>
                 )}
               </div>
 
               <div>
-                <p className="font-semibold text-[#F8FAFC]">Requirements</p>
+                <p className="font-semibold text-[#0F172A]">Requirements</p>
                 {Array.isArray(mem.requirements) && mem.requirements.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#334155]">
                     {(mem.requirements as Array<Record<string, unknown>>).map((r, i) => (
                       <li key={i}>{String(r.text)}</li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-[#A5B4C8]">No requirements recorded yet.</p>
+                  <p className="mt-1 text-[#334155]">No requirements recorded yet.</p>
                 )}
               </div>
 
@@ -170,13 +170,13 @@ export const CustomerMemoryPage: React.FC = () => {
                   <AlertCircle className="h-3.5 w-3.5" /> Objections
                 </p>
                 {Array.isArray(mem.objections) && mem.objections.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#334155]">
                     {(mem.objections as Array<Record<string, unknown>>).map((o, i) => (
                       <li key={i}>{String(o.text)}</li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-[#A5B4C8]">No objections recorded.</p>
+                  <p className="mt-1 text-[#334155]">No objections recorded.</p>
                 )}
               </div>
             </div>
@@ -186,23 +186,23 @@ export const CustomerMemoryPage: React.FC = () => {
             <CardHeader title="Previous Outcomes & Pending Commitments" description="Synthesized strictly from backend records" />
             <div className="space-y-4 text-xs">
               <div>
-                <p className="font-semibold text-[#F8FAFC]">Recent Call Summaries</p>
+                <p className="font-semibold text-[#0F172A]">Recent Call Summaries</p>
                 {Array.isArray(mem.recentSummaries) && mem.recentSummaries.length > 0 ? (
                   <div className="mt-2 space-y-2">
                     {(mem.recentSummaries as Array<Record<string, unknown>>).map((s, i) => (
                       <div key={i} className="rounded-xl neu-inset p-3">
-                        <p className="text-[#F8FAFC]">{String(s.summary)}</p>
-                        <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(String(s.occurredAt))}</p>
+                        <p className="text-[#0F172A]">{String(s.summary)}</p>
+                        <p className="mt-1 text-xs text-[#334155]">{formatDateTime(String(s.occurredAt))}</p>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-1 text-[#A5B4C8]">No analyzed call summaries yet.</p>
+                  <p className="mt-1 text-[#334155]">No analyzed call summaries yet.</p>
                 )}
               </div>
 
               <div>
-                <p className="flex items-center gap-1.5 font-semibold text-[#38BDF8]">
+                <p className="flex items-center gap-1.5 font-semibold text-[#2563EB]">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Call Outcomes
                 </p>
                 {Array.isArray(mem.previousOutcomes) && mem.previousOutcomes.length > 0 ? (
@@ -210,12 +210,12 @@ export const CustomerMemoryPage: React.FC = () => {
                     {(mem.previousOutcomes as Array<Record<string, unknown>>).map((o, i) => (
                       <div key={i} className="flex items-center justify-between rounded-xl neu-inset p-3">
                         <span>{String(o.outcome)}</span>
-                        <span className="text-xs text-[#A5B4C8]">{formatDateTime(String(o.occurredAt))}</span>
+                        <span className="text-xs text-[#334155]">{formatDateTime(String(o.occurredAt))}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-1 text-[#A5B4C8]">No prior outcomes.</p>
+                  <p className="mt-1 text-[#334155]">No prior outcomes.</p>
                 )}
               </div>
             </div>

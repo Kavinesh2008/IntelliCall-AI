@@ -196,10 +196,10 @@ export const CreateUserPage: React.FC = () => {
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="font-display text-xl font-extrabold text-[#F8FAFC]">
+              <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
                 Account Created Successfully
               </h3>
-              <p className="mt-1 text-sm font-medium text-[#A5B4C8]">
+              <p className="mt-1 text-sm font-medium text-[#334155]">
                 Copy the temporary login credentials now. For security, the password will not be
                 displayed again.
               </p>
@@ -208,21 +208,21 @@ export const CreateUserPage: React.FC = () => {
 
           <div className="neu-inset space-y-2.5 rounded-2xl p-5 text-sm">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#A5B4C8]">Full Name</span>
-              <span className="font-bold text-[#F8FAFC]">{createdSummary.user.fullName}</span>
+              <span className="font-medium text-[#334155]">Full Name</span>
+              <span className="font-bold text-[#0F172A]">{createdSummary.user.fullName}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#A5B4C8]">Email</span>
-              <span className="font-bold text-[#F8FAFC]">{createdSummary.user.email}</span>
+              <span className="font-medium text-[#334155]">Email</span>
+              <span className="font-bold text-[#0F172A]">{createdSummary.user.email}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#A5B4C8]">Assigned Role</span>
+              <span className="font-medium text-[#334155]">Assigned Role</span>
               <Badge variant="sky">{createdSummary.user.role}</Badge>
             </div>
             {createdSummary.user.employeeId && (
               <div className="flex items-center justify-between">
-                <span className="font-medium text-[#A5B4C8]">Employee ID</span>
-                <span className="font-mono font-bold text-[#F8FAFC]">{createdSummary.user.employeeId}</span>
+                <span className="font-medium text-[#334155]">Employee ID</span>
+                <span className="font-mono font-bold text-[#0F172A]">{createdSummary.user.employeeId}</span>
               </div>
             )}
           </div>
@@ -248,7 +248,7 @@ export const CreateUserPage: React.FC = () => {
           />
 
           {formError && (
-            <div className="mb-5 rounded-2xl border border-rose-600/35 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+            <div className="mb-5 rounded-2xl border border-rose-600/35 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-900">
               {formError}
             </div>
           )}
@@ -361,7 +361,7 @@ export const CreateUserPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    className="rounded-md p-1 text-[#A5B4C8] hover:text-[#F8FAFC]"
+                    className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

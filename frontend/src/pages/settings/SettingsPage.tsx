@@ -66,7 +66,7 @@ export const SettingsPage: React.FC = () => {
         <CardHeader
           title="Change Password"
           description="Updating your password revokes older active sessions."
-          action={<KeyRound className="h-4 w-4 text-[#38BDF8]" />}
+          action={<KeyRound className="h-4 w-4 text-[#2563EB]" />}
         />
         <form onSubmit={handleChangePassword} className="space-y-4">
           <Input
@@ -101,38 +101,38 @@ export const SettingsPage: React.FC = () => {
         <CardHeader
           title="Account Overview"
           description="Role and branch assignments are controlled by your organization"
-          action={<ShieldCheck className="h-4 w-4 text-[#38BDF8]" />}
+          action={<ShieldCheck className="h-4 w-4 text-[#2563EB]" />}
         />
         <div className="space-y-3 text-sm">
           <div className="flex items-center justify-between rounded-xl neu-inset p-3.5">
-            <span className="font-medium text-[#A5B4C8]">Full Name</span>
-            <span className="font-bold text-[#F8FAFC]">{user?.fullName}</span>
+            <span className="font-medium text-[#334155]">Full Name</span>
+            <span className="font-bold text-[#0F172A]">{user?.fullName}</span>
           </div>
           {user?.username && (
             <div className="flex items-center justify-between rounded-xl neu-inset p-3.5">
-              <span className="font-medium text-[#A5B4C8]">Username</span>
-              <span className="font-mono font-bold text-[#F8FAFC]">@{user.username}</span>
+              <span className="font-medium text-[#334155]">Username</span>
+              <span className="font-mono font-bold text-[#0F172A]">@{user.username}</span>
             </div>
           )}
           <div className="flex items-center justify-between rounded-xl neu-inset p-3.5">
-            <span className="font-medium text-[#A5B4C8]">Email</span>
-            <span className="font-semibold text-[#F8FAFC]">{user?.email}</span>
+            <span className="font-medium text-[#334155]">Email</span>
+            <span className="font-semibold text-[#0F172A]">{user?.email}</span>
           </div>
           <div className="flex items-center justify-between rounded-xl neu-inset p-3.5">
-            <span className="font-medium text-[#A5B4C8]">Assigned Role</span>
+            <span className="font-medium text-[#334155]">Assigned Role</span>
             <Badge variant="sky">{formatRoleDisplayName(user?.role)}</Badge>
           </div>
           {user?.role === ROLES.BRANCH_ADMIN && (
             <div className="flex items-center justify-between rounded-xl neu-inset p-3.5">
-              <span className="font-medium text-[#A5B4C8]">Assigned Branch</span>
-              <span className="font-bold text-[#F8FAFC]">
+              <span className="font-medium text-[#334155]">Assigned Branch</span>
+              <span className="font-bold text-[#0F172A]">
                 {user.branchName || 'Assigned Branch'} {user.branchCode ? `(${user.branchCode})` : ''}
               </span>
             </div>
           )}
         </div>
 
-        <div className="border-t border-slate-700/60/20 pt-4">
+        <div className="border-t border-white/60/20 pt-4">
           <Button variant="danger" onClick={handleLogout} leftIcon={<LogOut className="h-4 w-4" />}>
             Sign Out
           </Button>

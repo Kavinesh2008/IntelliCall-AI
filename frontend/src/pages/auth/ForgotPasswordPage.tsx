@@ -41,8 +41,8 @@ export const ForgotPasswordPage: React.FC = () => {
     <div className="flex min-h-screen items-center justify-center bg-[#050807] px-4 py-12 emerald-beam-bg">
       <div className="glass-card w-full max-w-md rounded-3xl p-8 sm:p-10">
         <BrandLogo />
-        <h1 className="mt-6 font-display text-2xl font-bold text-[#F8FAFC]">Forgot password</h1>
-        <p className="mt-1 text-xs text-[#A5B4C8]">
+        <h1 className="mt-6 font-display text-2xl font-bold text-[#0F172A]">Forgot password</h1>
+        <p className="mt-1 text-xs text-[#334155]">
           Request a password reset token for your registered IntelliCall AI account.
         </p>
 
@@ -53,12 +53,12 @@ export const ForgotPasswordPage: React.FC = () => {
         )}
 
         {submittedMsg ? (
-          <div className="mt-6 space-y-4 rounded-2xl border border-[#00C878]/30 bg-[#00C878]/10 p-4 text-xs text-[#F8FAFC]">
-            <div className="flex items-center gap-2 font-semibold text-[#38BDF8]">
+          <div className="mt-6 space-y-4 rounded-2xl border border-[#00C878]/30 bg-[#00C878]/10 p-4 text-xs text-[#0F172A]">
+            <div className="flex items-center gap-2 font-semibold text-[#2563EB]">
               <MailCheck className="h-4 w-4" />
               Request Acknowledged
             </div>
-            <p className="leading-relaxed text-[#A5B4C8]">{submittedMsg}</p>
+            <p className="leading-relaxed text-[#334155]">{submittedMsg}</p>
             <Link to="/reset-password" className="block">
               <Button variant="secondary" className="w-full">
                 Proceed to Reset Password
@@ -82,7 +82,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
         <Link
           to="/login"
-          className="mt-6 inline-flex items-center gap-1.5 text-xs text-[#A5B4C8] hover:text-[#38BDF8]"
+          className="mt-6 inline-flex items-center gap-1.5 text-xs text-[#334155] hover:text-[#2563EB]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Sign In

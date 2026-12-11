@@ -319,7 +319,7 @@ export const DashboardPage: React.FC = () => {
               title="Branch Overview"
               description="Branches and current operational status"
               action={
-                <Link to="/branches" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+                <Link to="/branches" className="text-sm font-semibold text-[#2563EB] hover:underline">
                   View Branches <ArrowRight className="inline h-3.5 w-3.5" />
                 </Link>
               }
@@ -343,8 +343,8 @@ export const DashboardPage: React.FC = () => {
                     className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-bold text-[#F8FAFC]">{b.name}</p>
-                      <p className="text-xs font-medium text-[#A5B4C8]">
+                      <p className="truncate text-[15px] font-bold text-[#0F172A]">{b.name}</p>
+                      <p className="text-xs font-medium text-[#334155]">
                         Code: {b.code} • Created {formatDateTime(b.createdAt)}
                       </p>
                     </div>
@@ -360,7 +360,7 @@ export const DashboardPage: React.FC = () => {
               title="Branch Admin Overview"
               description="Administrators assigned across your branches"
               action={
-                <Link to="/branch-admins" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+                <Link to="/branch-admins" className="text-sm font-semibold text-[#2563EB] hover:underline">
                   Manage <ArrowRight className="inline h-3.5 w-3.5" />
                 </Link>
               }
@@ -384,8 +384,8 @@ export const DashboardPage: React.FC = () => {
                     className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-bold text-[#F8FAFC]">{admin.fullName}</p>
-                      <p className="truncate text-xs font-medium text-[#A5B4C8]">
+                      <p className="truncate text-[15px] font-bold text-[#0F172A]">{admin.fullName}</p>
+                      <p className="truncate text-xs font-medium text-[#334155]">
                         {admin.username ? `@${admin.username} • ` : ''}
                         {admin.email}
                       </p>
@@ -484,7 +484,7 @@ export const DashboardPage: React.FC = () => {
             title="My Next Actions"
             description="Start at the top — click Call Now to dial a customer directly."
             action={
-              <Link to="/follow-ups" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+              <Link to="/follow-ups" className="text-sm font-semibold text-[#2563EB] hover:underline">
                 View all follow-ups <ArrowRight className="inline h-3.5 w-3.5" />
               </Link>
             }
@@ -509,7 +509,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-base font-bold text-[#F8FAFC]">
+                      <p className="text-base font-bold text-[#0F172A]">
                         {item.urgency === 'new' ? `Contact ${item.customerName}` : `Call ${item.customerName}`}
                       </p>
                       <Badge
@@ -528,7 +528,7 @@ export const DashboardPage: React.FC = () => {
                             : 'New Lead'}
                       </Badge>
                     </div>
-                    <p className="text-sm font-medium text-[#A5B4C8]">
+                    <p className="text-sm font-medium text-[#334155]">
                       {item.reason} {item.phone ? `• ${item.phone}` : ''}
                     </p>
                   </div>
@@ -624,13 +624,13 @@ export const DashboardPage: React.FC = () => {
             title="Recent Branch Leads"
             description="Latest leads in your assigned branch"
             action={
-              <Link to="/leads" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+              <Link to="/leads" className="text-sm font-semibold text-[#2563EB] hover:underline">
                 All leads <ArrowRight className="inline h-3.5 w-3.5" />
               </Link>
             }
           />
           {recentLeads.length === 0 ? (
-            <p className="py-8 text-center text-sm font-medium text-[#A5B4C8]">
+            <p className="py-8 text-center text-sm font-medium text-[#334155]">
               No branch leads recorded yet.
             </p>
           ) : (
@@ -641,8 +641,8 @@ export const DashboardPage: React.FC = () => {
                   className="neu-elevated flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-[#F8FAFC]">{l.title}</p>
-                    <p className="text-xs font-medium text-[#A5B4C8]">
+                    <p className="truncate font-bold text-[#0F172A]">{l.title}</p>
+                    <p className="text-xs font-medium text-[#334155]">
                       {l.leadCode} • Priority: {l.priority}
                     </p>
                   </div>
@@ -658,13 +658,13 @@ export const DashboardPage: React.FC = () => {
             title="Recent Branch Activity"
             description="Recent calls and pending follow-ups"
             action={
-              <Link to="/call-history" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+              <Link to="/call-history" className="text-sm font-semibold text-[#2563EB] hover:underline">
                 Call history <ArrowRight className="inline h-3.5 w-3.5" />
               </Link>
             }
           />
           {recentCalls.length === 0 && upcomingFollowUps.length === 0 ? (
-            <p className="py-8 text-center text-sm font-medium text-[#A5B4C8]">
+            <p className="py-8 text-center text-sm font-medium text-[#334155]">
               No branch calling or follow-up activity yet.
             </p>
           ) : (
@@ -675,12 +675,12 @@ export const DashboardPage: React.FC = () => {
                   className="neu-elevated flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-[#F8FAFC]">
+                    <p className="truncate font-bold text-[#0F172A]">
                       {typeof c.customerId === 'object' && c.customerId
                         ? c.customerId.name
                         : c.customerNumber}
                     </p>
-                    <p className="text-xs font-medium text-[#A5B4C8]">
+                    <p className="text-xs font-medium text-[#334155]">
                       {c.callCode} • {formatDateTime(c.createdAt)}
                     </p>
                   </div>

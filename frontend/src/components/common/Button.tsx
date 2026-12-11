@@ -17,11 +17,11 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white font-semibold shadow-[0_8px_22px_rgba(59,111,245,0.38),-3px_-3px_10px_rgba(255,255,255,0.55)] hover:brightness-110 active:scale-[0.98]',
   secondary:
-    'neu-elevated text-[#F8FAFC] font-semibold hover:brightness-[1.02] active:scale-[0.98]',
+    'neu-elevated text-[#0F172A] font-semibold hover:brightness-[1.02] active:scale-[0.98]',
   outline:
-    'bg-transparent text-[#F8FAFC] border border-[#3B6FF5]/45 hover:bg-[#3B6FF5]/10 font-semibold',
+    'bg-transparent text-[#0F172A] border border-[#3B6FF5]/45 hover:bg-[#3B6FF5]/10 font-semibold',
   ghost:
-    'bg-transparent text-[#A5B4C8] hover:text-[#F8FAFC] hover:bg-white/40',
+    'bg-transparent text-[#334155] hover:text-[#0F172A] hover:bg-white/40',
   danger:
     'bg-gradient-to-r from-[#F43F5E] to-[#E11D48] text-white font-semibold shadow-[0_6px_16px_rgba(244,63,94,0.32)] hover:brightness-105',
 };

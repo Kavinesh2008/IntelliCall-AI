@@ -177,7 +177,7 @@ export const EmployeesPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -185,7 +185,7 @@ export const EmployeesPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search name, email, or employee code..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -256,8 +256,8 @@ export const EmployeesPage: React.FC = () => {
               header: 'Employee',
               render: (e) => (
                 <div>
-                  <p className="font-semibold text-[#F8FAFC]">{e.fullName}</p>
-                  <p className="text-xs text-[#A5B4C8]">
+                  <p className="font-semibold text-[#0F172A]">{e.fullName}</p>
+                  <p className="text-xs text-[#334155]">
                     {e.email} {e.employeeId ? `• ${e.employeeId}` : ''}
                   </p>
                 </div>
@@ -270,7 +270,7 @@ export const EmployeesPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant="emerald">{formatRoleDisplayName(e.role)}</Badge>
                   {e.extensionNumber && (
-                    <span className="rounded-md border border-slate-700/60/20 neu-inset px-2 py-0.5 font-mono text-xs text-[#38BDF8]">
+                    <span className="rounded-md border border-white/60/20 neu-inset px-2 py-0.5 font-mono text-xs text-[#2563EB]">
                       Ext {e.extensionNumber}
                     </span>
                   )}
@@ -281,7 +281,7 @@ export const EmployeesPage: React.FC = () => {
               key: 'workload',
               header: 'Workload',
               render: (e) => (
-                <span className="font-mono text-xs text-[#A5B4C8]">
+                <span className="font-mono text-xs text-[#334155]">
                   {e.activeLeadCount ?? 0} / {e.maxLeadCapacity ?? 50} leads
                 </span>
               ),
@@ -300,7 +300,7 @@ export const EmployeesPage: React.FC = () => {
                 <div>
                   <Badge variant={getStatusVariant(e.status)}>{e.status}</Badge>
                   {e.createdAt && (
-                    <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(e.createdAt)}</p>
+                    <p className="mt-1 text-xs text-[#334155]">{formatDateTime(e.createdAt)}</p>
                   )}
                 </div>
               ),
@@ -339,7 +339,7 @@ export const EmployeesPage: React.FC = () => {
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#A5B4C8]">—</span>
+                  <span className="text-xs text-[#334155]">—</span>
                 ),
             },
           ]}

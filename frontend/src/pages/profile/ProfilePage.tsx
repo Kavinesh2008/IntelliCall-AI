@@ -18,13 +18,13 @@ export const ProfilePage: React.FC = () => {
           title="My Profile"
           description="Verified account identity and assigned scope"
         />
-        <div className="flex items-center gap-4 border-b border-slate-700/60/20 pb-5">
+        <div className="flex items-center gap-4 border-b border-white/60/20 pb-5">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3B6FF5] to-[#22D3EE] text-xl font-bold text-white shadow-md">
             {user.fullName?.slice(0, 2).toUpperCase() || <UserCircle className="h-8 w-8" />}
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold text-[#F8FAFC]">{user.fullName}</h2>
-            <p className="text-sm font-medium text-[#A5B4C8]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">{user.fullName}</h2>
+            <p className="text-sm font-medium text-[#334155]">
               {user.username ? `@${user.username} • ` : ''}
               {user.email}
             </p>
@@ -37,43 +37,43 @@ export const ProfilePage: React.FC = () => {
 
         <div className="mt-5 grid gap-3.5 text-sm sm:grid-cols-2">
           <div className="rounded-xl neu-inset p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Full Name</p>
-            <p className="mt-1 font-bold text-[#F8FAFC]">{user.fullName}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Full Name</p>
+            <p className="mt-1 font-bold text-[#0F172A]">{user.fullName}</p>
           </div>
           <div className="rounded-xl neu-inset p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Username</p>
-            <p className="mt-1 font-mono font-bold text-[#F8FAFC]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Username</p>
+            <p className="mt-1 font-mono font-bold text-[#0F172A]">
               {user.username ? `@${user.username}` : '—'}
             </p>
           </div>
           <div className="rounded-xl neu-inset p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Email Address</p>
-            <p className="mt-1 font-semibold text-[#F8FAFC]">{user.email}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Email Address</p>
+            <p className="mt-1 font-semibold text-[#0F172A]">{user.email}</p>
           </div>
           <div className="rounded-xl neu-inset p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Phone Number</p>
-            <p className="mt-1 font-mono font-semibold text-[#F8FAFC]">{user.phone || '—'}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Phone Number</p>
+            <p className="mt-1 font-mono font-semibold text-[#0F172A]">{user.phone || '—'}</p>
           </div>
           <div className="rounded-xl neu-inset p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Assigned Role</p>
-            <p className="mt-1 font-bold text-[#F8FAFC]">{formatRoleDisplayName(user.role)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Assigned Role</p>
+            <p className="mt-1 font-bold text-[#0F172A]">{formatRoleDisplayName(user.role)}</p>
           </div>
           {user.role === ROLES.BRANCH_ADMIN ? (
             <div className="rounded-xl neu-inset p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Assigned Branch</p>
-              <p className="mt-1 font-bold text-[#F8FAFC]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Assigned Branch</p>
+              <p className="mt-1 font-bold text-[#0F172A]">
                 {user.branchName || 'Assigned Branch'} {user.branchCode ? `(${user.branchCode})` : ''}
               </p>
             </div>
           ) : (
             <div className="rounded-xl neu-inset p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Organization</p>
-              <p className="mt-1 font-bold text-[#F8FAFC]">{user.organizationName || 'Organization Owner'}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Organization</p>
+              <p className="mt-1 font-bold text-[#0F172A]">{user.organizationName || 'Organization Owner'}</p>
             </div>
           )}
           <div className="rounded-xl neu-inset p-4 sm:col-span-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Last Login</p>
-            <p className="mt-1 font-medium text-[#F8FAFC]">{formatDateTime(user.lastLoginAt)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Last Login</p>
+            <p className="mt-1 font-medium text-[#0F172A]">{formatDateTime(user.lastLoginAt)}</p>
           </div>
         </div>
       </Card>

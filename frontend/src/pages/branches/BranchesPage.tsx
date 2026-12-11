@@ -132,7 +132,7 @@ export const BranchesPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -140,7 +140,7 @@ export const BranchesPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search branch name or code..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -190,8 +190,8 @@ export const BranchesPage: React.FC = () => {
               header: 'Branch',
               render: (b) => (
                 <div>
-                  <p className="font-semibold text-[#F8FAFC]">{b.name}</p>
-                  <p className="font-mono text-xs text-[#38BDF8]">{b.code}</p>
+                  <p className="font-semibold text-[#0F172A]">{b.name}</p>
+                  <p className="font-mono text-xs text-[#2563EB]">{b.code}</p>
                 </div>
               ),
             },
@@ -201,7 +201,7 @@ export const BranchesPage: React.FC = () => {
               render: (b) => (
                 <div className="text-xs">
                   <p>{b.phone}</p>
-                  <p className="text-[#A5B4C8]">{b.address?.city || b.timezone || '—'}</p>
+                  <p className="text-[#334155]">{b.address?.city || b.timezone || '—'}</p>
                 </div>
               ),
             },
@@ -209,7 +209,7 @@ export const BranchesPage: React.FC = () => {
               key: 'manager',
               header: 'Leadership',
               render: (b) => (
-                <div className="text-xs text-[#A5B4C8]">
+                <div className="text-xs text-[#334155]">
                   <p>Admin: {typeof b.adminId === 'object' && b.adminId ? b.adminId.fullName : '—'}</p>
                   <p>Manager: {typeof b.managerId === 'object' && b.managerId ? b.managerId.fullName : 'Unassigned'}</p>
                 </div>
@@ -223,7 +223,7 @@ export const BranchesPage: React.FC = () => {
             {
               key: 'created',
               header: 'Created',
-              render: (b) => <span className="text-xs text-[#A5B4C8]">{formatDate(b.createdAt)}</span>,
+              render: (b) => <span className="text-xs text-[#334155]">{formatDate(b.createdAt)}</span>,
             },
             {
               key: 'actions',
@@ -240,7 +240,7 @@ export const BranchesPage: React.FC = () => {
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#A5B4C8]">Scoped Read</span>
+                  <span className="text-xs text-[#334155]">Scoped Read</span>
                 ),
             },
           ]}

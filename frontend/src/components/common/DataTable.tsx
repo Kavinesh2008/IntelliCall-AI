@@ -41,7 +41,7 @@ export function DataTable<T>({
     <div className="neu-inset overflow-x-auto rounded-2xl p-1">
       <table className="w-full min-w-[680px] border-collapse text-left text-[15px]">
         <thead>
-          <tr className="border-b border-slate-700/60/20 bg-[#BCCBD9]">
+          <tr className="border-b border-white/60/20 bg-[#BCCBD9]">
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -62,7 +62,7 @@ export function DataTable<T>({
               }`}
             >
               {columns.map((col) => (
-                <td key={col.key} className={`px-4 py-4 align-middle text-[#F8FAFC] ${col.className || ''}`}>
+                <td key={col.key} className={`px-4 py-4 align-middle text-[#0F172A] ${col.className || ''}`}>
                   {col.render(row)}
                 </td>
               ))}

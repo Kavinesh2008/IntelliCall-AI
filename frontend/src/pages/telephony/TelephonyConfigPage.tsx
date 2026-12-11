@@ -296,17 +296,17 @@ export const TelephonyConfigPage: React.FC = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#00C878]/20 bg-[#0D1914] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00C878]/15 text-[#38BDF8]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00C878]/15 text-[#2563EB]">
             <Radio className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-sm font-bold text-[#F8FAFC]">Central Organization Telephony Architecture</p>
+              <p className="text-sm font-bold text-[#0F172A]">Central Organization Telephony Architecture</p>
               <Badge variant={config?.asterisk?.connectionStatus === 'CONNECTED' ? 'emerald' : 'amber'}>
                 {config?.asterisk?.connectionStatus || 'NOT_CONFIGURED'}
               </Badge>
             </div>
-            <p className="text-xs text-[#A5B4C8]">
+            <p className="text-xs text-[#334155]">
               Super Admin exclusively manages the Asterisk PBX gateway and the organization&apos;s two central virtual lines (1 inbound + 1 outbound).
             </p>
           </div>
@@ -328,10 +328,10 @@ export const TelephonyConfigPage: React.FC = () => {
           description="Branches share these two centralized organization lines. Individual branches cannot provision separate trunks."
         />
         <form onSubmit={handleSaveCentralNumbers} className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-700/60/20 neu-inset p-4 space-y-3">
+          <div className="rounded-xl border border-white/60/20 neu-inset p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-                <PhoneIncoming className="h-4 w-4 text-[#38BDF8]" /> Central Inbound Number
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                <PhoneIncoming className="h-4 w-4 text-[#2563EB]" /> Central Inbound Number
               </div>
               <Badge variant={inboundNumber.isActive ? 'emerald' : 'neutral'}>
                 {inboundNumber.isActive ? 'ACTIVE' : 'INACTIVE'}
@@ -366,10 +366,10 @@ export const TelephonyConfigPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-700/60/20 neu-inset p-4 space-y-3">
+          <div className="rounded-xl border border-white/60/20 neu-inset p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-                <PhoneForwarded className="h-4 w-4 text-[#38BDF8]" /> Central Outbound Number
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                <PhoneForwarded className="h-4 w-4 text-[#2563EB]" /> Central Outbound Number
               </div>
               <Badge variant={outboundNumber.isActive ? 'emerald' : 'neutral'}>
                 {outboundNumber.isActive ? 'ACTIVE' : 'INACTIVE'}
@@ -480,11 +480,11 @@ export const TelephonyConfigPage: React.FC = () => {
           </div>
 
           {config?.asterisk?.lastTestMessage && (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-700/60/20 neu-inset px-3 py-2 text-xs text-[#A5B4C8]">
-              <Server className="h-4 w-4 text-[#38BDF8]" />
+            <div className="flex items-center gap-2 rounded-xl border border-white/60/20 neu-inset px-3 py-2 text-xs text-[#334155]">
+              <Server className="h-4 w-4 text-[#2563EB]" />
               <span>
                 Last test result ({config.asterisk.lastTestedAt ? new Date(config.asterisk.lastTestedAt).toLocaleString() : 'just now'}):{' '}
-                <strong className="text-[#F8FAFC]">{config.asterisk.lastTestMessage}</strong>
+                <strong className="text-[#0F172A]">{config.asterisk.lastTestMessage}</strong>
               </span>
             </div>
           )}
@@ -501,8 +501,8 @@ export const TelephonyConfigPage: React.FC = () => {
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-bold text-[#F8FAFC]">Employee WebRTC Extensions Registry</h3>
-            <p className="text-xs text-[#A5B4C8]">
+            <h3 className="font-display text-base font-bold text-[#0F172A]">Employee WebRTC Extensions Registry</h3>
+            <p className="text-xs text-[#334155]">
               Unique 4-digit PJSIP extensions per employee (1001, 1002, ...). Duplicate active extensions are blocked automatically.
             </p>
           </div>
@@ -520,7 +520,7 @@ export const TelephonyConfigPage: React.FC = () => {
             {
               key: 'ext',
               header: 'Extension',
-              render: (r) => <span className="font-mono text-sm font-bold text-[#38BDF8]">{r.extensionNumber}</span>,
+              render: (r) => <span className="font-mono text-sm font-bold text-[#2563EB]">{r.extensionNumber}</span>,
             },
             {
               key: 'user',
@@ -529,8 +529,8 @@ export const TelephonyConfigPage: React.FC = () => {
                 const u = typeof r.userId === 'object' && r.userId ? r.userId : null;
                 return (
                   <div>
-                    <p className="text-xs font-semibold text-[#F8FAFC]">{u?.fullName || r.displayName || 'Unassigned'}</p>
-                    <p className="text-xs text-[#A5B4C8]">{u?.email || r.sipUsername}</p>
+                    <p className="text-xs font-semibold text-[#0F172A]">{u?.fullName || r.displayName || 'Unassigned'}</p>
+                    <p className="text-xs text-[#334155]">{u?.email || r.sipUsername}</p>
                   </div>
                 );
               },
@@ -540,13 +540,13 @@ export const TelephonyConfigPage: React.FC = () => {
               header: 'Branch',
               render: (r) => {
                 const b = typeof r.branchId === 'object' && r.branchId ? r.branchId : null;
-                return <span className="text-xs text-[#A5B4C8]">{b ? `${b.name} (${b.code})` : '-'}</span>;
+                return <span className="text-xs text-[#334155]">{b ? `${b.name} (${b.code})` : '-'}</span>;
               },
             },
             {
               key: 'sip',
               header: 'SIP Endpoint',
-              render: (r) => <span className="font-mono text-xs text-[#F8FAFC]">{r.sipUsername}</span>,
+              render: (r) => <span className="font-mono text-xs text-[#0F172A]">{r.sipUsername}</span>,
             },
             {
               key: 'status',
@@ -562,7 +562,7 @@ export const TelephonyConfigPage: React.FC = () => {
                     Deactivate
                   </Button>
                 ) : (
-                  <span className="text-xs text-[#A5B4C8]">Recyclable</span>
+                  <span className="text-xs text-[#334155]">Recyclable</span>
                 ),
             },
           ]}
@@ -589,12 +589,12 @@ export const TelephonyConfigPage: React.FC = () => {
             value={customExtension}
             onChange={(e) => setCustomExtension(e.target.value)}
           />
-          <label className="flex items-center gap-2 text-xs text-[#A5B4C8]">
+          <label className="flex items-center gap-2 text-xs text-[#334155]">
             <input
               type="checkbox"
               checked={replaceExisting}
               onChange={(e) => setReplaceExisting(e.target.checked)}
-              className="rounded border-white/20 neu-inset text-[#38BDF8]"
+              className="rounded border-white/20 neu-inset text-[#2563EB]"
             />
             Replace employee&apos;s current active extension if already assigned
           </label>
@@ -607,11 +607,11 @@ export const TelephonyConfigPage: React.FC = () => {
 
       <Modal open={pjsipModalOpen} onClose={() => setPjsipModalOpen(false)} title="Generated Asterisk PJSIP Endpoints Config" maxWidthClass="max-w-3xl">
         <div className="space-y-3">
-          <p className="text-xs text-[#A5B4C8]">
-            Paste into <code className="text-[#38BDF8]">/etc/asterisk/pjsip_endpoints.conf</code> and replace{' '}
+          <p className="text-xs text-[#334155]">
+            Paste into <code className="text-[#2563EB]">/etc/asterisk/pjsip_endpoints.conf</code> and replace{' '}
             <code className="text-amber-800">&lt;STORED_IN_DB_SIP_SECRET&gt;</code> or use ARA realtime database backing.
           </p>
-          <pre className="max-h-96 overflow-auto rounded-xl border border-slate-700/60/25 bg-[#1F2A37] p-4 font-mono text-xs text-slate-100">
+          <pre className="max-h-96 overflow-auto rounded-xl border border-white/60/25 bg-[#1F2A37] p-4 font-mono text-xs text-slate-100">
             {pjsipText}
           </pre>
           <div className="flex justify-end gap-2">

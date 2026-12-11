@@ -34,9 +34,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   if (!src) {
     return (
       <div className="neu-inset rounded-2xl p-6 text-center">
-        <VolumeX className="mx-auto h-8 w-8 text-[#A5B4C8]" />
-        <p className="mt-2.5 text-base font-bold text-[#F8FAFC]">Recording Unavailable</p>
-        <p className="mt-1 text-sm text-[#A5B4C8]">{unavailableMessage}</p>
+        <VolumeX className="mx-auto h-8 w-8 text-[#334155]" />
+        <p className="mt-2.5 text-base font-bold text-[#0F172A]">Recording Unavailable</p>
+        <p className="mt-1 text-sm text-[#334155]">{unavailableMessage}</p>
       </div>
     );
   }
@@ -86,8 +86,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-base font-bold text-[#F8FAFC]">{title}</p>
-          {subtitle && <p className="text-xs font-medium text-[#A5B4C8]">{subtitle}</p>}
+          <p className="text-base font-bold text-[#0F172A]">{title}</p>
+          {subtitle && <p className="text-xs font-medium text-[#334155]">{subtitle}</p>}
         </div>
         <a href={src} download target="_blank" rel="noreferrer">
           <Button size="sm" variant="secondary" leftIcon={<Download className="h-3.5 w-3.5" />}>
@@ -120,7 +120,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             aria-label="Recording playback progress"
             className="w-full accent-[#3B6FF5]"
           />
-          <div className="mt-1 flex justify-between font-mono text-xs font-medium text-[#A5B4C8]">
+          <div className="mt-1 flex justify-between font-mono text-xs font-medium text-[#334155]">
             <span>{formatDuration(currentTime)}</span>
             <span>{formatDuration(duration)}</span>
           </div>
@@ -130,7 +130,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           type="button"
           onClick={toggleMute}
           aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
+          className="neu-elevated rounded-full p-2 text-[#334155] hover:text-[#0F172A]"
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>

@@ -54,8 +54,8 @@ export const ResetPasswordPage: React.FC = () => {
     <div className="flex min-h-screen items-center justify-center bg-[#050807] px-4 py-12 emerald-beam-bg">
       <div className="glass-card w-full max-w-md rounded-3xl p-8 sm:p-10">
         <BrandLogo />
-        <h1 className="mt-6 font-display text-2xl font-bold text-[#F8FAFC]">Reset password</h1>
-        <p className="mt-1 text-xs text-[#A5B4C8]">
+        <h1 className="mt-6 font-display text-2xl font-bold text-[#0F172A]">Reset password</h1>
+        <p className="mt-1 text-xs text-[#334155]">
           Enter your reset token and choose a strong new password.
         </p>
 
@@ -84,9 +84,9 @@ export const ResetPasswordPage: React.FC = () => {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#A5B4C8]">
+        <p className="mt-6 text-center text-xs text-[#334155]">
           Return to{' '}
-          <Link to="/login" className="font-semibold text-[#38BDF8] hover:underline">
+          <Link to="/login" className="font-semibold text-[#2563EB] hover:underline">
             Sign in
           </Link>
         </p>

@@ -65,10 +65,10 @@ export const ReportsPage: React.FC = () => {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#F8FAFC]">Personal Performance Report</h3>
-              <p className="text-sm text-[#A5B4C8]">30-day activity computed from MongoDB records</p>
+              <h3 className="font-display text-lg font-bold text-[#0F172A]">Personal Performance Report</h3>
+              <p className="text-sm text-[#334155]">30-day activity computed from MongoDB records</p>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#A5B4C8]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#334155]">
               <input
                 type="checkbox"
                 checked={includeSimulated}
@@ -153,10 +153,10 @@ export const ReportsPage: React.FC = () => {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-[#0F172A]">
               Total Customers Scoped: <strong className="text-[#3B6FF5]">{String(overview?.totalCustomers ?? 0)}</strong>
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#A5B4C8]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#334155]">
               <input
                 type="checkbox"
                 checked={includeSimulated}
@@ -207,7 +207,7 @@ export const ReportsPage: React.FC = () => {
         <DataTable
           data={branches}
           rowKey={(b) => String(b.branchId)}
-          emptyState={<p className="py-6 text-center text-xs text-[#A5B4C8]">No branch report data available.</p>}
+          emptyState={<p className="py-6 text-center text-xs text-[#334155]">No branch report data available.</p>}
           columns={[
             { key: 'name', header: 'Branch', render: (b) => <span className="font-semibold">{String(b.branchName)}</span> },
             { key: 'leads', header: 'Leads', render: (b) => String(b.totalLeads ?? 0) },
@@ -223,10 +223,10 @@ export const ReportsPage: React.FC = () => {
         <DataTable
           data={employees}
           rowKey={(e, ) => String(e.employeeId || e.fullName)}
-          emptyState={<p className="py-6 text-center text-xs text-[#A5B4C8]">No employee performance data available.</p>}
+          emptyState={<p className="py-6 text-center text-xs text-[#334155]">No employee performance data available.</p>}
           columns={[
             { key: 'name', header: 'Employee', render: (e) => <span className="font-semibold">{String(e.fullName)}</span> },
-            { key: 'role', header: 'Role', render: (e) => <span className="text-xs text-[#A5B4C8]">{String(e.role)}</span> },
+            { key: 'role', header: 'Role', render: (e) => <span className="text-xs text-[#334155]">{String(e.role)}</span> },
             { key: 'leads', header: 'Leads', render: (e) => String(e.totalLeads ?? 0) },
             { key: 'converted', header: 'Converted', render: (e) => String(e.convertedLeads ?? 0) },
             { key: 'calls', header: 'Calls Completed', render: (e) => `${String(e.completedCalls ?? 0)} / ${String(e.totalCalls ?? 0)}` },

@@ -54,7 +54,7 @@ export const AuditLogsPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1 max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#334155]" />
               <input
                 value={actionFilter}
                 onChange={(e) => {
@@ -62,7 +62,7 @@ export const AuditLogsPage: React.FC = () => {
                   setActionFilter(e.target.value);
                 }}
                 placeholder="Filter by action (e.g. LEAD_ASSIGNED)..."
-                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/60/20 neu-inset pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <input
@@ -72,7 +72,7 @@ export const AuditLogsPage: React.FC = () => {
                 setEntityFilter(e.target.value);
               }}
               placeholder="Entity (Lead, Call, Report...)"
-              className="h-10 w-48 rounded-xl border border-slate-700/60/20 neu-inset px-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
+              className="h-10 w-48 rounded-xl border border-white/60/20 neu-inset px-3 text-sm text-[#0F172A] focus:border-[#3B6FF5] focus:outline-none"
             />
           </div>
 
@@ -101,10 +101,10 @@ export const AuditLogsPage: React.FC = () => {
               header: 'Actor',
               render: (l) => (
                 <div className="text-xs">
-                  <p className="font-semibold text-[#F8FAFC]">
+                  <p className="font-semibold text-[#0F172A]">
                     {typeof l.actorId === 'object' && l.actorId ? l.actorId.fullName : 'System'}
                   </p>
-                  <p className="text-[#A5B4C8]">{l.actorRole || '—'}</p>
+                  <p className="text-[#334155]">{l.actorRole || '—'}</p>
                 </div>
               ),
             },
@@ -114,14 +114,14 @@ export const AuditLogsPage: React.FC = () => {
               render: (l) => (
                 <div className="text-xs">
                   <p>{l.entityType}</p>
-                  <p className="font-mono text-xs text-[#A5B4C8]">{l.entityId || '—'}</p>
+                  <p className="font-mono text-xs text-[#334155]">{l.entityId || '—'}</p>
                 </div>
               ),
             },
             {
               key: 'timestamp',
               header: 'Timestamp',
-              render: (l) => <span className="text-xs text-[#A5B4C8]">{formatDateTime(l.createdAt)}</span>,
+              render: (l) => <span className="text-xs text-[#334155]">{formatDateTime(l.createdAt)}</span>,
             },
             {
               key: 'details',
@@ -146,8 +146,8 @@ export const AuditLogsPage: React.FC = () => {
         {selectedLog && (
           <div className="space-y-3 text-xs">
             <div className="rounded-xl neu-inset p-3.5">
-              <p className="text-[#A5B4C8]">Actor & IP</p>
-              <p className="mt-1 text-[#F8FAFC]">
+              <p className="text-[#334155]">Actor & IP</p>
+              <p className="mt-1 text-[#0F172A]">
                 {typeof selectedLog.actorId === 'object' && selectedLog.actorId
                   ? `${selectedLog.actorId.fullName} (${selectedLog.actorId.email})`
                   : 'System'}{' '}
@@ -155,8 +155,8 @@ export const AuditLogsPage: React.FC = () => {
               </p>
             </div>
             <div className="rounded-xl neu-inset p-3.5">
-              <p className="mb-1.5 text-[#A5B4C8]">Redacted Metadata</p>
-              <pre className="overflow-x-auto font-mono text-xs text-[#38BDF8]">
+              <p className="mb-1.5 text-[#334155]">Redacted Metadata</p>
+              <pre className="overflow-x-auto font-mono text-xs text-[#2563EB]">
                 {JSON.stringify(selectedLog.metadata || {}, null, 2)}
               </pre>
             </div>

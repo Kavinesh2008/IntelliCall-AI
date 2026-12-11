@@ -5,7 +5,7 @@ type BadgeVariant = 'emerald' | 'neutral' | 'amber' | 'rose' | 'sky' | 'violet';
 
 const variantMap: Record<BadgeVariant, string> = {
   emerald: 'border-[#10B981]/35 bg-[#10B981]/15 text-[#065F46]',
-  neutral: 'border-[#526478]/25 bg-[#526478]/12 text-[#A5B4C8]',
+  neutral: 'border-[#526478]/25 bg-[#526478]/12 text-[#334155]',
   amber: 'border-[#F59E0B]/45 bg-[#F59E0B]/18 text-[#92400E]',
   rose: 'border-[#F43F5E]/40 bg-[#F43F5E]/15 text-[#9F1239]',
   sky: 'border-[#3B6FF5]/35 bg-[#3B6FF5]/15 text-[#1E40AF]',

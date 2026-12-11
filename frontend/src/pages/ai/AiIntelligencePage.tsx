@@ -167,18 +167,18 @@ export const AiIntelligencePage: React.FC = () => {
                     className={`w-full rounded-xl border p-3 text-left text-xs transition ${
                       displayedItem._id === a._id
                         ? 'border-[#00C878]/40 bg-[#00C878]/10'
-                        : 'border-slate-700/60/20 neu-inset hover:border-white/15'
+                        : 'border-white/60/20 neu-inset hover:border-white/15'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#F8FAFC]">
+                      <span className="font-semibold text-[#0F172A]">
                         {typeof a.callId === 'object' && a.callId ? a.callId.callCode : 'Call'}
                       </span>
                       <Badge variant={getStatusVariant(a.sentiment || a.status)}>
                         {a.sentiment || a.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-[#A5B4C8]">
+                    <p className="mt-1 line-clamp-2 text-xs text-[#334155]">
                       {a.summary || 'Pending summary'}
                     </p>
                   </button>
@@ -212,20 +212,20 @@ export const AiIntelligencePage: React.FC = () => {
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="rounded-xl neu-inset p-4">
-                  <p className="text-xs text-[#A5B4C8]">Customer Intent</p>
-                  <p className="mt-1 text-xs font-semibold text-[#F8FAFC]">
+                  <p className="text-xs text-[#334155]">Customer Intent</p>
+                  <p className="mt-1 text-xs font-semibold text-[#0F172A]">
                     {displayedItem.customerIntent || '—'}
                   </p>
                 </div>
                 <div className="rounded-xl neu-inset p-4">
-                  <p className="text-xs text-[#A5B4C8]">Suggested Outcome</p>
-                  <p className="mt-1 text-xs font-semibold text-[#38BDF8]">
+                  <p className="text-xs text-[#334155]">Suggested Outcome</p>
+                  <p className="mt-1 text-xs font-semibold text-[#2563EB]">
                     {displayedItem.suggestedOutcome || '—'}
                   </p>
                 </div>
                 <div className="rounded-xl neu-inset p-4">
-                  <p className="text-xs text-[#A5B4C8]">Quality Score</p>
-                  <p className="mt-1 font-display text-lg font-bold text-[#F8FAFC]">
+                  <p className="text-xs text-[#334155]">Quality Score</p>
+                  <p className="mt-1 font-display text-lg font-bold text-[#0F172A]">
                     {displayedItem.qualityScore !== null && displayedItem.qualityScore !== undefined
                       ? `${displayedItem.qualityScore}/100`
                       : '—'}
@@ -233,21 +233,21 @@ export const AiIntelligencePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-slate-700/60/20 neu-inset p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8]">
+              <div className="mt-4 rounded-xl border border-white/60/20 neu-inset p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#2563EB]">
                   <Brain className="h-4 w-4" /> Executive Summary
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#F8FAFC]">
+                <p className="mt-2 text-xs leading-relaxed text-[#0F172A]">
                   {displayedItem.summary || 'No summary generated.'}
                 </p>
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-3 text-xs">
                 <div className="rounded-xl neu-inset p-4">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
-                    <Target className="h-3.5 w-3.5 text-[#38BDF8]" /> Requirements
+                  <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                    <Target className="h-3.5 w-3.5 text-[#2563EB]" /> Requirements
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#334155]">
                     {(displayedItem.requirements || []).map((r, i) => (
                       <li key={i}>{r}</li>
                     ))}
@@ -257,17 +257,17 @@ export const AiIntelligencePage: React.FC = () => {
                   <p className="flex items-center gap-1.5 font-semibold text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" /> Objections
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#334155]">
                     {(displayedItem.objections || []).map((o, i) => (
                       <li key={i}>{o}</li>
                     ))}
                   </ul>
                 </div>
                 <div className="rounded-xl neu-inset p-4">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#38BDF8]">
+                  <p className="flex items-center gap-1.5 font-semibold text-[#2563EB]">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Action Items
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#334155]">
                     {(displayedItem.promisedActions || []).map((p, i) => (
                       <li key={i}>{p}</li>
                     ))}
@@ -275,11 +275,11 @@ export const AiIntelligencePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-slate-700/60/20 neu-inset p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC]">
-                  <FileText className="h-4 w-4 text-[#A5B4C8]" /> Transcript
+              <div className="mt-4 rounded-xl border border-white/60/20 neu-inset p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
+                  <FileText className="h-4 w-4 text-[#334155]" /> Transcript
                 </p>
-                <p className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#A5B4C8]">
+                <p className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#334155]">
                   {displayedItem.transcript || 'Transcript not available.'}
                 </p>
               </div>

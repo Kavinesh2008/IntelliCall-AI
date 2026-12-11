@@ -17,7 +17,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="mb-1.5 block text-sm font-semibold text-[#A5B4C8]"
+            className="mb-1.5 block text-sm font-semibold text-[#334155]"
           >
             {label}
           </label>
@@ -27,7 +27,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              'w-full text-[15px] text-[#F8FAFC] placeholder:text-[#A5B4C8]/70 transition-all focus:outline-none',
+              'w-full text-[15px] text-[#0F172A] placeholder:text-[#334155]/70 transition-all focus:outline-none',
               variant === 'underline'
                 ? 'border-b border-[#526478]/40 bg-transparent px-0 py-2.5 focus:border-[#3B6FF5]'
                 : 'neu-inset h-11 rounded-2xl px-4 focus:border-[#3B6FF5] focus:ring-2 focus:ring-[#22D3EE]/40',
@@ -38,13 +38,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightSlot && (
-            <div className="absolute right-3 flex items-center text-[#A5B4C8]">
+            <div className="absolute right-3 flex items-center text-[#334155]">
               {rightSlot}
             </div>
           )}
         </div>
         {error && <p className="mt-1 text-xs font-semibold text-[#E11D48]">{error}</p>}
-        {!error && hint && <p className="mt-1 text-xs text-[#A5B4C8]">{hint}</p>}
+        {!error && hint && <p className="mt-1 text-xs text-[#334155]">{hint}</p>}
       </div>
     );
   }

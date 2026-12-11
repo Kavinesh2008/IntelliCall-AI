@@ -117,12 +117,12 @@ export const StatCard: React.FC<StatCardProps> = ({
         </div>
 
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#A5B4C8]">{title}</p>
-          <p className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-[34px]">
+          <p className="text-sm font-semibold text-[#334155]">{title}</p>
+          <p className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-[34px]">
             {value}
           </p>
           {subtitle && (
-            <p className="mt-1.5 truncate text-[13px] font-medium text-[#A5B4C8]">{subtitle}</p>
+            <p className="mt-1.5 truncate text-[13px] font-medium text-[#334155]">{subtitle}</p>
           )}
         </div>
       </div>

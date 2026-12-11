@@ -21,7 +21,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="mb-1.5 block text-sm font-semibold text-[#A5B4C8]"
+            className="mb-1.5 block text-sm font-semibold text-[#334155]"
           >
             {label}
           </label>
@@ -30,7 +30,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={cn(
-            'neu-inset h-11 w-full rounded-2xl px-3.5 text-[15px] text-[#F8FAFC] transition-all focus:border-[#3B6FF5] focus:outline-none focus:ring-2 focus:ring-[#22D3EE]/40',
+            'neu-inset h-11 w-full rounded-2xl px-3.5 text-[15px] text-[#0F172A] transition-all focus:border-[#3B6FF5] focus:outline-none focus:ring-2 focus:ring-[#22D3EE]/40',
             error && 'border-[#F43F5E]',
             className
           )}
@@ -38,7 +38,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         >
           {placeholder && <option value="">{placeholder}</option>}
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-[#E8EFF5] text-[#F8FAFC]">
+            <option key={opt.value} value={opt.value} className="bg-[#E8EFF5] text-[#0F172A]">
               {opt.label}
             </option>
           ))}

@@ -66,7 +66,7 @@ export const SetupPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#0D1424] px-6 py-12 emerald-beam-bg">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#C9D6E2] px-6 py-12 emerald-beam-bg">
       <div className="neu-surface w-full max-w-md rounded-3xl p-8">
         <div className="mb-6 flex items-center justify-between">
           <Link to="/">
@@ -78,7 +78,7 @@ export const SetupPage: React.FC = () => {
         </div>
 
         {checking ? (
-          <p className="text-sm text-[#A5B4C8]">Checking organization initialization status...</p>
+          <p className="text-sm text-[#334155]">Checking organization initialization status...</p>
         ) : alreadyInitialized ? (
           <div className="space-y-4">
             <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/12 p-4 text-sm font-medium text-amber-800">
@@ -94,10 +94,10 @@ export const SetupPage: React.FC = () => {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <h1 className="font-display text-2xl font-extrabold text-[#F8FAFC]">
+              <h1 className="font-display text-2xl font-extrabold text-[#0F172A]">
                 Initialize Root Super Admin
               </h1>
-              <p className="mt-1 text-sm text-[#A5B4C8]">
+              <p className="mt-1 text-sm text-[#334155]">
                 One-time setup protected by the server-side bootstrap secret. Public registration is disabled.
               </p>
             </div>
@@ -163,7 +163,7 @@ export const SetupPage: React.FC = () => {
               Complete Super Admin Setup
             </Button>
 
-            <p className="text-center text-xs text-[#A5B4C8]">
+            <p className="text-center text-xs text-[#334155]">
               Already initialized?{' '}
               <Link to="/login" className="font-semibold text-[#3B6FF5] hover:underline">
                 Sign In

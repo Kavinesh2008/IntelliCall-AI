@@ -8,7 +8,7 @@ interface BrandLogoProps {
   className?: string;
 }
 
-export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, tone = 'light', className }) => {
+export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, tone = 'dark', className }) => {
   const shouldReduce = useReducedMotion();
   const isLight = tone === 'light';
 

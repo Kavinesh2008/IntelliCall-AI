@@ -35,7 +35,7 @@ const statusColor = (status: string) => {
   const s = status.toUpperCase();
   if (s === 'COMPLETED') return 'bg-[#10B981]/18 text-[#065F46] border-[#10B981]/40';
   if (s === 'OVERDUE') return 'bg-[#F43F5E]/18 text-[#9F1239] border-[#F43F5E]/40';
-  if (s === 'CANCELLED') return 'bg-[#526478]/15 text-[#A5B4C8] border-[#526478]/25';
+  if (s === 'CANCELLED') return 'bg-[#526478]/15 text-[#334155] border-[#526478]/25';
   if (s === 'RESCHEDULED') return 'bg-[#7C6FF6]/18 text-[#4C1D95] border-[#7C6FF6]/40';
   return 'bg-[#3B6FF5]/18 text-[#1E40AF] border-[#3B6FF5]/35';
 };
@@ -90,14 +90,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <CalendarIcon className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-display text-xl font-extrabold text-[#F8FAFC]">
+            <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
               {viewMode === 'MONTH'
                 ? format(cursorDate, 'MMMM yyyy')
                 : viewMode === 'WEEK'
                   ? `Week of ${format(startOfWeek(selectedDate, { weekStartsOn: 1 }), 'dd MMM yyyy')}`
                   : format(selectedDate, 'EEEE, dd MMM yyyy')}
             </h3>
-            <p className="text-xs font-medium text-[#A5B4C8]">
+            <p className="text-xs font-medium text-[#334155]">
               Click any date tile to inspect scheduled callbacks or reschedule
             </p>
           </div>
@@ -128,7 +128,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               type="button"
               onClick={navigatePrev}
               aria-label="Previous period"
-              className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
+              className="neu-elevated rounded-full p-2 text-[#334155] hover:text-[#0F172A]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -147,7 +147,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               type="button"
               onClick={navigateNext}
               aria-label="Next period"
-              className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
+              className="neu-elevated rounded-full p-2 text-[#334155] hover:text-[#0F172A]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -156,7 +156,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
 
       {viewMode !== 'DAY' && (
-        <div className="mb-2 grid grid-cols-7 gap-2 text-center text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+        <div className="mb-2 grid grid-cols-7 gap-2 text-center text-xs font-bold uppercase tracking-wider text-[#334155]">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -201,7 +201,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       ? 'bg-[#1F2A37] text-[#22D3EE] cyan-glow-ring'
                       : isSelected
                         ? 'bg-[#3B6FF5] text-white'
-                        : 'text-[#F8FAFC]'
+                        : 'text-[#0F172A]'
                   )}
                 >
                   {format(day, 'd')}
