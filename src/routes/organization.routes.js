@@ -4,6 +4,7 @@ import * as organizationController from '../controllers/organization.controller.
 import {
   authenticate,
   authorizeRoles,
+  restrictDemoAccount,
 } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -54,6 +55,7 @@ router.patch(
 
 router.patch(
   '/:organizationId/status',
+  restrictDemoAccount('Demo accounts cannot change organization status.'),
   validate(updateOrganizationStatusValidator),
   organizationController.updateOrganizationStatus
 );
@@ -66,6 +68,7 @@ router.get(
 
 router.delete(
   '/:organizationId',
+  restrictDemoAccount('Demo accounts cannot delete organizations.'),
   validate(organizationIdParamValidator),
   organizationController.deleteOrganization
 );

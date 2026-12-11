@@ -94,10 +94,23 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     organizationId: toIdString(user.organizationId),
     branchId: toIdString(user.branchId),
     tokenVersion: user.tokenVersion,
+    isDemoAccount: Boolean(user.isDemoAccount),
   };
 
   next();
 });
+
+/**
+ * Blocks destructive or privilege-altering operations for dedicated demo accounts.
+ */
+export const restrictDemoAccount = (
+  message = 'This action is restricted in demo mode to protect shared evaluation data.'
+) => (req, _res, next) => {
+  if (req.user?.isDemoAccount) {
+    return next(new ApiError(HTTP_STATUS.FORBIDDEN, message));
+  }
+  return next();
+};
 
 /**
  * Restricts route access to users possessing one of the permitted roles.

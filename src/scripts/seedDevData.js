@@ -72,7 +72,10 @@ const runDevSeed = async () => {
   const upsertUser = async (filter, doc) => {
     let user = await User.findOne(filter);
     if (!user) {
-      user = await User.create({ ...doc, passwordHash });
+      user = await User.create({ ...doc, isDemoAccount: true, passwordHash });
+    } else if (!user.isDemoAccount) {
+      user.isDemoAccount = true;
+      await user.save();
     }
     return user;
   };

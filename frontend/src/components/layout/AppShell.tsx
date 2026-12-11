@@ -18,6 +18,7 @@ import {
 import { isMockDataMode } from '../../config/env';
 import { ROLES } from '../../constants/enums';
 import { NAV_ITEMS, ROUTE_TITLES } from '../../constants/navigation';
+import { hasPermission } from '../../constants/permissions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSocket } from '../../contexts/SocketContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -104,7 +105,7 @@ export const AppShell: React.FC = () => {
 
   const permittedNav = NAV_ITEMS.filter((item) => {
     if (!user || !item.roles.includes(user.role)) return false;
-    if (item.path === '/calls' && user.role === ROLES.EMPLOYEE && !user.canMakeCalls) {
+    if (item.permission && !hasPermission(user, item.permission)) {
       return false;
     }
     return true;

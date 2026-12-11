@@ -10,12 +10,15 @@ const deriveWsUrl = () => {
   return `${serverOrigin.replace(/^http/, 'ws')}/ws`;
 };
 
+const rawMode: 'api' | 'mock' = import.meta.env.VITE_DATA_MODE === 'mock' ? 'mock' : 'api';
+
 export const appEnv = {
   apiBaseUrl: rawApiBase,
   wsUrl: deriveWsUrl(),
-  dataMode: (import.meta.env.VITE_DATA_MODE === 'mock' ? 'mock' : 'api') as
-    | 'api'
-    | 'mock',
+  dataMode: rawMode,
+  demoPassword:
+    import.meta.env.VITE_DEMO_PASSWORD ||
+    (rawMode === 'mock' ? 'Demo@IntelliCall2026' : ''),
 };
 
 export const isMockDataMode = () => appEnv.dataMode === 'mock';

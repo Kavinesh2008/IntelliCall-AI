@@ -5,6 +5,7 @@ import {
   authenticate,
   authorizeRoles,
   enforceOrganizationScope,
+  restrictDemoAccount,
 } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -54,6 +55,7 @@ router.patch(
 router.patch(
   '/:branchId/status',
   authorizeRoles(ROLES.SUPER_ADMIN),
+  restrictDemoAccount('Demo accounts cannot deactivate or alter branch status.'),
   validate(updateBranchStatusValidator),
   branchController.updateBranchStatus
 );
@@ -87,6 +89,7 @@ router.get(
 router.delete(
   '/:branchId',
   authorizeRoles(ROLES.SUPER_ADMIN),
+  restrictDemoAccount('Demo accounts cannot delete branches.'),
   validate(branchIdParamValidator),
   branchController.deleteBranch
 );

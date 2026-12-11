@@ -5,6 +5,7 @@ import {
   authenticate,
   authorizeRoles,
   enforceOrganizationScope,
+  restrictDemoAccount,
 } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -47,6 +48,7 @@ router.patch(
 router.patch(
   '/:teamId/status',
   authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  restrictDemoAccount('Demo accounts cannot deactivate teams.'),
   validate(updateTeamStatusValidator),
   teamController.updateTeamStatus
 );

@@ -121,6 +121,11 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isDemoAccount: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     maxLeadCapacity: {
       type: Number,
       default: 50,

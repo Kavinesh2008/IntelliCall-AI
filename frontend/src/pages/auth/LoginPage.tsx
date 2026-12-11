@@ -4,7 +4,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, LogIn, ShieldCheck } from 'lucide-react';
+import { appEnv, isMockDataMode } from '../../config/env';
+import { ROLES } from '../../constants/enums';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -30,6 +32,62 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [superAdminExists, setSuperAdminExists] = useState<boolean>(true);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [quickLoadingEmail, setQuickLoadingEmail] = useState<string | null>(null);
+
+  const isMock = isMockDataMode();
+  const demoPassword = appEnv.demoPassword;
+  const demoAccounts = isMock
+    ? [
+        { role: ROLES.SUPER_ADMIN, label: 'Super Admin', email: 'admin@intellicall.demo' },
+        { role: ROLES.BRANCH_ADMIN, label: 'Branch Admin', email: 'branchadmin@intellicall.demo' },
+        { role: ROLES.BRANCH_MANAGER, label: 'Branch Manager', email: 'manager@intellicall.demo' },
+        { role: ROLES.TEAM_LEADER, label: 'Team Leader', email: 'lead@intellicall.demo' },
+        { role: ROLES.TELECALLER, label: 'Telecaller', email: 'telecaller@intellicall.demo' },
+        { role: ROLES.EMPLOYEE, label: 'Employee', email: 'employee@intellicall.demo' },
+      ]
+    : [
+        { role: ROLES.SUPER_ADMIN, label: 'Super Admin', email: 'dev.superadmin@intellicall.local' },
+        { role: ROLES.BRANCH_ADMIN, label: 'Branch Admin', email: 'dev.branchadmin@intellicall.local' },
+        { role: ROLES.BRANCH_MANAGER, label: 'Branch Manager', email: 'dev.bm@intellicall.local' },
+        { role: ROLES.TEAM_LEADER, label: 'Team Leader', email: 'dev.tl@intellicall.local' },
+        { role: ROLES.TELECALLER, label: 'Telecaller', email: 'dev.tc1@intellicall.local' },
+        { role: ROLES.EMPLOYEE, label: 'Employee', email: 'dev.emp@intellicall.local' },
+      ];
+
+  const handleCopy = async (key: string, value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      showToast({ title: `${label} copied`, variant: 'success' });
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      showToast({ title: 'Copy failed', description: 'Please copy manually.', variant: 'error' });
+    }
+  };
+
+  const handleQuickDemoLogin = async (email: string) => {
+    if (!demoPassword) {
+      setServerError('Demo password is not configured for this environment. Enter credentials manually.');
+      return;
+    }
+    setServerError(null);
+    setQuickLoadingEmail(email);
+    try {
+      const loggedUser = await login({ identifier: email, password: demoPassword, rememberMe: true });
+      showToast({
+        title: `Welcome back, ${loggedUser.fullName}`,
+        description: `Signed in as ${formatRoleDisplayName(loggedUser.role)}`,
+        variant: 'success',
+      });
+      navigate(fromPath, { replace: true });
+    } catch (err) {
+      const normalized = normalizeApiError(err);
+      setServerError(normalized.message);
+    } finally {
+      setQuickLoadingEmail(null);
+    }
+  };
 
   useEffect(() => {
     authService
@@ -194,7 +252,7 @@ export const LoginPage: React.FC = () => {
               </form>
 
               {!superAdminExists ? (
-                <p className="mt-6 text-center text-sm font-medium text-[#334155]">
+                <p className="mt-5 text-center text-sm font-medium text-[#334155]">
                   New organization?{' '}
                   <Link
                     to="/signup"
@@ -204,10 +262,93 @@ export const LoginPage: React.FC = () => {
                   </Link>
                 </p>
               ) : (
-                <p className="mt-6 text-center text-sm font-medium text-[#334155]">
+                <p className="mt-5 text-center text-sm font-medium text-[#334155]">
                   Branch Admin accounts are created by your Super Admin.
                 </p>
               )}
+
+              {/* Demo Access Section for Evaluators */}
+              <div className="neu-inset mt-6 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <KeyRound className="h-4 w-4 text-[#3B6FF5]" />
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">Demo Access</h3>
+                  </div>
+                  <span className="rounded-full bg-[#3B6FF5]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#2563EB]">
+                    {isMock ? 'Demo Mode' : 'Seeded Sandbox'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[#334155]">
+                  Evaluation credentials are provided below for each enterprise role. Destructive actions are restricted in demo mode.
+                </p>
+
+                {demoPassword ? (
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/60 bg-white/40 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#334155]">
+                        Demo Password
+                      </p>
+                      <p className="truncate font-mono text-xs font-bold text-[#0F172A]">
+                        {demoPassword}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('demo-pw', demoPassword, 'Demo password')}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1F2A37] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#283546]"
+                    >
+                      {copiedKey === 'demo-pw' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copy Password
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900">
+                    Set <code className="font-mono">VITE_DEMO_PASSWORD</code> in frontend env to enable one-click login against your seeded backend.
+                  </p>
+                )}
+
+                <div className="mt-3 space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {demoAccounts.map((acc) => (
+                    <div
+                      key={acc.role}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/50 bg-white/30 px-2.5 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#0F172A]">{acc.label}</p>
+                        <p className="truncate font-mono text-[11px] text-[#334155]">{acc.email}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(acc.role, acc.email, `${acc.label} email`)}
+                          className="rounded-lg border border-white/60 bg-white/50 px-2 py-1 text-[11px] font-semibold text-[#0F172A] transition hover:bg-white/80"
+                          title={`Copy ${acc.email}`}
+                        >
+                          {copiedKey === acc.role ? 'Copied' : 'Copy Email'}
+                        </button>
+                        {demoPassword && (
+                          <button
+                            type="button"
+                            disabled={quickLoadingEmail !== null}
+                            onClick={() => handleQuickDemoLogin(acc.email)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#3B6FF5] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#2563EB] disabled:opacity-60"
+                          >
+                            <LogIn className="h-3 w-3" />
+                            {quickLoadingEmail === acc.email ? '...' : 'Quick Login'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

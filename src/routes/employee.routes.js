@@ -5,6 +5,7 @@ import {
   authenticate,
   authorizeRoles,
   enforceOrganizationScope,
+  restrictDemoAccount,
 } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -59,6 +60,7 @@ router.patch(
 router.patch(
   '/:employeeId/branch',
   authorizeRoles(ROLES.SUPER_ADMIN),
+  restrictDemoAccount('Demo accounts cannot reassign employee branches.'),
   validate(assignEmployeeBranchValidator),
   employeeController.assignEmployeeBranch
 );
@@ -73,6 +75,7 @@ router.patch(
 router.patch(
   '/:employeeId/role',
   authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  restrictDemoAccount('Demo accounts cannot modify user roles.'),
   validate(changeEmployeeRoleValidator),
   employeeController.changeEmployeeRole
 );
@@ -80,6 +83,7 @@ router.patch(
 router.patch(
   '/:employeeId/status',
   authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  restrictDemoAccount('Demo accounts cannot deactivate or alter user account status.'),
   validate(updateEmployeeStatusValidator),
   employeeController.updateEmployeeStatus
 );
@@ -87,6 +91,7 @@ router.patch(
 router.post(
   '/:employeeId/reset-password',
   authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  restrictDemoAccount('Demo accounts cannot reset user passwords.'),
   validate(resetEmployeePasswordValidator),
   employeeController.resetEmployeePassword
 );

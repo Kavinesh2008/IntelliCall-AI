@@ -1,4 +1,4 @@
-import { isMockDataMode } from '../../config/env';
+import { appEnv, isMockDataMode } from '../../config/env';
 import type { ApiEnvelope, AuthUser } from '../../types/api';
 import { apiClient, tokenStorage } from '../api/client';
 import { mockState } from '../mock/mockDataStore';
@@ -82,12 +82,14 @@ export const authService = {
   async login({ identifier, password, rememberMe = true }: LoginPayload) {
     if (isMockDataMode()) {
       const normalized = identifier.trim().toLowerCase();
-      const found =
-        mockState.users.find(
-          (u) =>
-            u.email.toLowerCase() === normalized ||
-            (u.username && u.username.toLowerCase() === normalized)
-        ) || mockState.users[0];
+      const found = mockState.users.find(
+        (u) =>
+          u.email.toLowerCase() === normalized ||
+          (u.username && u.username.toLowerCase() === normalized)
+      );
+      if (!found || (appEnv.demoPassword && password !== appEnv.demoPassword)) {
+        throw new Error('Invalid email/username or demo password.');
+      }
       const token = `demo_jwt_${found.role}`;
       tokenStorage.set(token, rememberMe);
       return { user: found, accessToken: token };

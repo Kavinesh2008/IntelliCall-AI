@@ -51,6 +51,7 @@ export const sanitizeUser = (userDoc, scopeMeta = {}) => {
         ? userDoc.isAvailableForLeads
         : true,
     canMakeCalls: Boolean(userDoc.canMakeCalls),
+    isDemoAccount: Boolean(userDoc.isDemoAccount),
     maxLeadCapacity: userDoc.maxLeadCapacity ?? 50,
     activeLeadCount: userDoc.activeLeadCount ?? 0,
     skills: Array.isArray(userDoc.skills) ? userDoc.skills : [],
@@ -344,6 +345,12 @@ export const changeUserPassword = async (
   const user = await User.findById(userId).select('+passwordHash');
   if (!user) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'User not found');
+  }
+  if (user.isDemoAccount) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Demo account passwords cannot be modified.'
+    );
   }
 
   const isCurrentValid = await user.comparePassword(currentPassword);

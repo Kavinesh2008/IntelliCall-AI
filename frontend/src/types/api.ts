@@ -52,6 +52,7 @@ export interface AuthUser {
   workStatus?: WorkStatus | null;
   isAvailableForLeads?: boolean;
   canMakeCalls?: boolean;
+  isDemoAccount?: boolean;
   maxLeadCapacity?: number;
   activeLeadCount?: number;
   extensionNumber?: string | null;
