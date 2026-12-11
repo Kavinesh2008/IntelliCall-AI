@@ -1,122 +1,81 @@
-import React, { useState } from 'react';
-import { ShieldCheck, UserCircle } from 'lucide-react';
+import React from 'react';
+import { UserCircle } from 'lucide-react';
 import { Badge, getStatusVariant } from '../../components/common/Badge';
-import { Button } from '../../components/common/Button';
 import { Card, CardHeader } from '../../components/common/Card';
-import { Select } from '../../components/common/Select';
-import { WORK_STATUS } from '../../constants/enums';
+import { ROLES } from '../../constants/enums';
 import { useAuth } from '../../contexts/AuthContext';
-import { useToast } from '../../contexts/ToastContext';
-import { normalizeApiError } from '../../services/api/error';
-import { employeeService } from '../../services/employees/employeeService';
-import { formatDateTime, getId } from '../../utils/format';
+import { formatDateTime, formatRoleDisplayName } from '../../utils/format';
 
 export const ProfilePage: React.FC = () => {
-  const { user, refreshUser } = useAuth();
-  const { showToast } = useToast();
-  const [workStatus, setWorkStatus] = useState<string>(user?.workStatus || WORK_STATUS.AVAILABLE);
-  const [availableForLeads, setAvailableForLeads] = useState<boolean>(
-    user?.isAvailableForLeads !== false
-  );
-  const [saving, setSaving] = useState(false);
+  const { user } = useAuth();
 
   if (!user) return null;
 
-  const handleSaveAvailability = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await employeeService.updateWorkStatus(getId(user), {
-        workStatus,
-        isAvailableForLeads: availableForLeads,
-      });
-      await refreshUser();
-      showToast({ title: 'Availability updated', variant: 'success' });
-    } catch (err) {
-      showToast({ title: 'Update failed', description: normalizeApiError(err).message, variant: 'error' });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <Card className="lg:col-span-7">
-        <CardHeader title="My Profile" description="Verified identity and access scope from the backend" />
-        <div className="flex items-center gap-4 border-b border-white/[0.08] pb-5">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#00C878]/35 bg-[#00C878]/15 text-xl font-bold text-[#20E58B]">
-            <UserCircle className="h-8 w-8" />
+    <div className="mx-auto max-w-4xl">
+      <Card>
+        <CardHeader
+          title="My Profile"
+          description="Verified account identity and assigned scope"
+        />
+        <div className="flex items-center gap-4 border-b border-slate-700/60/20 pb-5">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3B6FF5] to-[#22D3EE] text-xl font-bold text-white shadow-md">
+            {user.fullName?.slice(0, 2).toUpperCase() || <UserCircle className="h-8 w-8" />}
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#F5F8F6]">{user.fullName}</h2>
-            <p className="text-xs text-[#9BAAA2]">{user.email}</p>
+            <h2 className="font-display text-xl font-bold text-[#F8FAFC]">{user.fullName}</h2>
+            <p className="text-sm font-medium text-[#A5B4C8]">
+              {user.username ? `@${user.username} • ` : ''}
+              {user.email}
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Badge variant="emerald">{user.role}</Badge>
+              <Badge variant="sky">{formatRoleDisplayName(user.role)}</Badge>
               <Badge variant={getStatusVariant(user.status)}>{user.status}</Badge>
             </div>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 text-xs">
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Employee Code</p>
-            <p className="mt-1 font-mono text-[#F5F8F6]">{user.employeeId || '—'}</p>
+        <div className="mt-5 grid gap-3.5 text-sm sm:grid-cols-2">
+          <div className="rounded-xl neu-inset p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Full Name</p>
+            <p className="mt-1 font-bold text-[#F8FAFC]">{user.fullName}</p>
           </div>
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Phone Number</p>
-            <p className="mt-1 font-mono text-[#F5F8F6]">{user.phone || '—'}</p>
+          <div className="rounded-xl neu-inset p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Username</p>
+            <p className="mt-1 font-mono font-bold text-[#F8FAFC]">
+              {user.username ? `@${user.username}` : '—'}
+            </p>
           </div>
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Organization ID</p>
-            <p className="mt-1 font-mono text-[#F5F8F6]">{user.organizationId || 'Unassigned'}</p>
+          <div className="rounded-xl neu-inset p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Email Address</p>
+            <p className="mt-1 font-semibold text-[#F8FAFC]">{user.email}</p>
           </div>
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Branch ID</p>
-            <p className="mt-1 font-mono text-[#F5F8F6]">{user.branchId || 'Org-wide / Unassigned'}</p>
+          <div className="rounded-xl neu-inset p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Phone Number</p>
+            <p className="mt-1 font-mono font-semibold text-[#F8FAFC]">{user.phone || '—'}</p>
           </div>
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Designation</p>
-            <p className="mt-1 text-[#F5F8F6]">{user.designation || '—'}</p>
+          <div className="rounded-xl neu-inset p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Assigned Role</p>
+            <p className="mt-1 font-bold text-[#F8FAFC]">{formatRoleDisplayName(user.role)}</p>
           </div>
-          <div className="rounded-xl bg-[#0B100E] p-3.5">
-            <p className="text-[#9BAAA2]">Last Login</p>
-            <p className="mt-1 text-[#F5F8F6]">{formatDateTime(user.lastLoginAt)}</p>
+          {user.role === ROLES.BRANCH_ADMIN ? (
+            <div className="rounded-xl neu-inset p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Assigned Branch</p>
+              <p className="mt-1 font-bold text-[#F8FAFC]">
+                {user.branchName || 'Assigned Branch'} {user.branchCode ? `(${user.branchCode})` : ''}
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl neu-inset p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Organization</p>
+              <p className="mt-1 font-bold text-[#F8FAFC]">{user.organizationName || 'Organization Owner'}</p>
+            </div>
+          )}
+          <div className="rounded-xl neu-inset p-4 sm:col-span-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">Last Login</p>
+            <p className="mt-1 font-medium text-[#F8FAFC]">{formatDateTime(user.lastLoginAt)}</p>
           </div>
         </div>
-      </Card>
-
-      <Card className="lg:col-span-5">
-        <CardHeader
-          title="Work Availability"
-          description="Controls eligibility for intelligent lead routing"
-          action={<ShieldCheck className="h-4 w-4 text-[#20E58B]" />}
-        />
-        {!user.organizationId ? (
-          <p className="text-xs text-[#9BAAA2]">
-            Availability controls activate once your account is assigned to an organization.
-          </p>
-        ) : (
-          <form onSubmit={handleSaveAvailability} className="space-y-4">
-            <Select
-              label="Current Work Status"
-              value={workStatus}
-              onChange={(e) => setWorkStatus(e.target.value)}
-              options={Object.values(WORK_STATUS).map((w) => ({ label: w, value: w }))}
-            />
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-[#0B100E] p-3.5 text-xs text-[#F5F8F6]">
-              <input
-                type="checkbox"
-                checked={availableForLeads}
-                onChange={(e) => setAvailableForLeads(e.target.checked)}
-                className="accent-[#00C878]"
-              />
-              Accept automatic lead distribution assignments
-            </label>
-            <Button type="submit" className="w-full" loading={saving}>
-              Update Availability
-            </Button>
-          </form>
-        )}
       </Card>
     </div>
   );

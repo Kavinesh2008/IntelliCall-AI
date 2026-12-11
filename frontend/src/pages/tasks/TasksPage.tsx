@@ -133,7 +133,7 @@ export const TasksPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#9BAAA2]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -141,7 +141,7 @@ export const TasksPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search tasks..."
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0B100E] pl-9 pr-3 text-sm text-[#F5F8F6] focus:border-[#00C878] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -158,12 +158,12 @@ export const TasksPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#0B100E] p-1">
+            <div className="flex items-center gap-1 rounded-xl border border-slate-700/60/20 neu-inset p-1">
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs ${
-                  viewMode === 'table' ? 'bg-[#151E19] text-[#20E58B]' : 'text-[#9BAAA2]'
+                  viewMode === 'table' ? 'bg-[#3B6FF5] text-white text-[#38BDF8]' : 'text-[#A5B4C8]'
                 }`}
               >
                 <List className="h-3.5 w-3.5" /> Table
@@ -172,7 +172,7 @@ export const TasksPage: React.FC = () => {
                 type="button"
                 onClick={() => setViewMode('board')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs ${
-                  viewMode === 'board' ? 'bg-[#151E19] text-[#20E58B]' : 'text-[#9BAAA2]'
+                  viewMode === 'board' ? 'bg-[#3B6FF5] text-white text-[#38BDF8]' : 'text-[#A5B4C8]'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" /> Board
@@ -205,8 +205,8 @@ export const TasksPage: React.FC = () => {
                   header: 'Task',
                   render: (t) => (
                     <div>
-                      <p className="font-semibold text-[#F5F8F6]">{t.title}</p>
-                      <p className="line-clamp-1 text-xs text-[#9BAAA2]">{t.description || '—'}</p>
+                      <p className="font-semibold text-[#F8FAFC]">{t.title}</p>
+                      <p className="line-clamp-1 text-xs text-[#A5B4C8]">{t.description || '—'}</p>
                     </div>
                   ),
                 },
@@ -214,7 +214,7 @@ export const TasksPage: React.FC = () => {
                   key: 'assignee',
                   header: 'Assigned To',
                   render: (t) => (
-                    <span className="text-xs text-[#9BAAA2]">
+                    <span className="text-xs text-[#A5B4C8]">
                       {typeof t.assignedTo === 'object' && t.assignedTo
                         ? t.assignedTo.fullName
                         : 'Personal'}
@@ -234,7 +234,7 @@ export const TasksPage: React.FC = () => {
                 {
                   key: 'due',
                   header: 'Due Date',
-                  render: (t) => <span className="text-xs text-[#9BAAA2]">{formatDateTime(t.dueDate)}</span>,
+                  render: (t) => <span className="text-xs text-[#A5B4C8]">{formatDateTime(t.dueDate)}</span>,
                 },
                 {
                   key: 'actions',
@@ -249,12 +249,12 @@ export const TasksPage: React.FC = () => {
                           e.stopPropagation();
                           void handleStatusChange(t, TASK_STATUS.COMPLETED);
                         }}
-                        leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-[#20E58B]" />}
+                        leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-[#38BDF8]" />}
                       >
                         Complete
                       </Button>
                     ) : (
-                      <span className="text-xs text-[#20E58B]">Completed</span>
+                      <span className="text-xs text-[#38BDF8]">Completed</span>
                     ),
                 },
               ]}
@@ -266,9 +266,9 @@ export const TasksPage: React.FC = () => {
             {boardCols.map((col) => {
               const items = tasks.filter((t) => t.status === col);
               return (
-                <div key={col} className="rounded-xl border border-white/[0.08] bg-[#0B100E] p-3">
+                <div key={col} className="rounded-xl border border-slate-700/60/20 neu-inset p-3">
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#F5F8F6]">{col}</span>
+                    <span className="text-xs font-semibold text-[#F8FAFC]">{col}</span>
                     <Badge variant="neutral">{items.length}</Badge>
                   </div>
                   <div className="space-y-2.5">
@@ -276,12 +276,12 @@ export const TasksPage: React.FC = () => {
                       <div
                         key={t._id}
                         onClick={() => setDetailTask(t)}
-                        className="cursor-pointer rounded-xl border border-white/[0.08] bg-[#101714] p-3 hover:border-[#00C878]/40"
+                        className="cursor-pointer rounded-xl border border-slate-700/60/20 bg-[#101714] p-3 hover:border-[#00C878]/40"
                       >
-                        <p className="text-xs font-semibold text-[#F5F8F6]">{t.title}</p>
+                        <p className="text-xs font-semibold text-[#F8FAFC]">{t.title}</p>
                         <div className="mt-2 flex items-center justify-between">
                           <Badge variant={getStatusVariant(t.priority)}>{t.priority}</Badge>
-                          <span className="text-[10px] text-[#9BAAA2]">{formatDateTime(t.dueDate)}</span>
+                          <span className="text-xs text-[#A5B4C8]">{formatDateTime(t.dueDate)}</span>
                         </div>
                       </div>
                     ))}
@@ -351,7 +351,7 @@ export const TasksPage: React.FC = () => {
       >
         {detailTask && (
           <div className="space-y-4 text-xs">
-            <p className="text-[#9BAAA2]">{detailTask.description || 'No description provided.'}</p>
+            <p className="text-[#A5B4C8]">{detailTask.description || 'No description provided.'}</p>
             <div className="flex flex-wrap gap-2">
               {Object.values(TASK_STATUS).map((st) => (
                 <Button
@@ -365,27 +365,27 @@ export const TasksPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="border-t border-white/[0.08] pt-4">
-              <p className="mb-2 flex items-center gap-1.5 font-semibold text-[#F5F8F6]">
-                <MessageSquare className="h-3.5 w-3.5 text-[#20E58B]" /> Comments
+            <div className="border-t border-slate-700/60/20 pt-4">
+              <p className="mb-2 flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
+                <MessageSquare className="h-3.5 w-3.5 text-[#38BDF8]" /> Comments
               </p>
               <form onSubmit={handleAddComment} className="mb-3 flex gap-2">
                 <input
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Write an update..."
-                  className="h-9 flex-1 rounded-xl border border-white/10 bg-[#0B100E] px-3 text-xs text-[#F5F8F6] focus:border-[#00C878] focus:outline-none"
+                  className="h-9 flex-1 rounded-xl border border-slate-700/60/20 neu-inset px-3 text-xs text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
                 />
                 <Button size="sm" type="submit">Post</Button>
               </form>
               <div className="max-h-44 space-y-2 overflow-y-auto">
                 {(detailTask.comments || []).length === 0 ? (
-                  <p className="text-[#9BAAA2]">No comments yet.</p>
+                  <p className="text-[#A5B4C8]">No comments yet.</p>
                 ) : (
                   (detailTask.comments || []).map((c, idx) => (
-                    <div key={idx} className="rounded-xl bg-[#0B100E] p-3">
-                      <p className="text-[#F5F8F6]">{c.content}</p>
-                      <p className="mt-1 text-[10px] text-[#9BAAA2]">{formatDateTime(c.createdAt)}</p>
+                    <div key={idx} className="rounded-xl neu-inset p-3">
+                      <p className="text-[#F8FAFC]">{c.content}</p>
+                      <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(c.createdAt)}</p>
                     </div>
                   ))
                 )}

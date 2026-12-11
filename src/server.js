@@ -14,6 +14,10 @@ import {
   closeWebSocketServer,
   initWebSocketServer,
 } from './realtime/socketServer.js';
+import {
+  startAsteriskAriListener,
+  stopAsteriskAriListener,
+} from './integrations/telephony/AsteriskAriClient.js';
 
 let server;
 
@@ -21,6 +25,7 @@ const shutdown = async (signal, exitCode = 0) => {
   console.info(`[SERVER] ${signal} received. Closing gracefully...`);
 
   try {
+    stopAsteriskAriListener();
     stopDevJobScheduler();
     await closeWebSocketServer();
     if (server) {
@@ -43,6 +48,7 @@ const startServer = async () => {
 
     server = http.createServer(app);
     initWebSocketServer(server);
+    startAsteriskAriListener();
 
     server.listen(env.port, () => {
       console.info(

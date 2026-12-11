@@ -61,6 +61,14 @@ class IntelliCallWebRtcClient {
     void this.remoteAudio.play().catch(() => {});
   }
 
+  private cleanupAudio() {
+    if (this.remoteAudio?.srcObject) {
+      const stream = this.remoteAudio.srcObject as MediaStream;
+      stream.getTracks().forEach((t) => t.stop());
+      this.remoteAudio.srcObject = null;
+    }
+  }
+
   private wireSessionLifecycle(session: Session) {
     this.activeSession = session;
     session.stateChange.addListener((state) => {
@@ -70,6 +78,7 @@ class IntelliCallWebRtcClient {
         this.setStatus('IN_CALL');
         this.attachAudioStreams(session);
       } else if (state === SessionState.Terminated) {
+        this.cleanupAudio();
         this.activeSession = null;
         this.setStatus('REGISTERED');
       }
@@ -165,6 +174,12 @@ class IntelliCallWebRtcClient {
     });
   }
 
+  async rejectInvitation(invitation: Invitation) {
+    await invitation.reject();
+    this.activeSession = null;
+    this.setStatus('REGISTERED');
+  }
+
   setMuted(muted: boolean) {
     const sdh = this.activeSession?.sessionDescriptionHandler as unknown as {
       peerConnection?: RTCPeerConnection;
@@ -174,6 +189,20 @@ class IntelliCallWebRtcClient {
         sender.track.enabled = !muted;
       }
     });
+  }
+
+  setHeld(held: boolean) {
+    const sdh = this.activeSession?.sessionDescriptionHandler as unknown as {
+      peerConnection?: RTCPeerConnection;
+    };
+    sdh?.peerConnection?.getSenders().forEach((sender) => {
+      if (sender.track?.kind === 'audio') {
+        sender.track.enabled = !held;
+      }
+    });
+    if (this.remoteAudio) {
+      this.remoteAudio.muted = held;
+    }
   }
 
   async hangup() {
@@ -187,6 +216,7 @@ class IntelliCallWebRtcClient {
         await this.activeSession.reject();
       }
     } finally {
+      this.cleanupAudio();
       this.activeSession = null;
       this.setStatus('REGISTERED');
     }

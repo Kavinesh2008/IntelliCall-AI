@@ -66,22 +66,22 @@ export const SetupPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#0B1220] px-6 py-12 emerald-beam-bg">
-      <div className="glass-card w-full max-w-md rounded-3xl p-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#0D1424] px-6 py-12 emerald-beam-bg">
+      <div className="neu-surface w-full max-w-md rounded-3xl p-8">
         <div className="mb-6 flex items-center justify-between">
           <Link to="/">
-            <BrandLogo />
+            <BrandLogo tone="dark" />
           </Link>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-xs font-bold text-[#38BDF8]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#3B6FF5]/12 px-3 py-1 text-xs font-bold text-[#3B6FF5]">
             <ShieldCheck className="h-3.5 w-3.5" /> Initial Setup
           </span>
         </div>
 
         {checking ? (
-          <p className="text-sm text-[#A9B7CA]">Checking organization initialization status...</p>
+          <p className="text-sm text-[#A5B4C8]">Checking organization initialization status...</p>
         ) : alreadyInitialized ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#F5B94C]/40 bg-[#F5B94C]/15 p-4 text-sm font-medium text-[#FCD37D]">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/12 p-4 text-sm font-medium text-amber-800">
               <Lock className="h-4 w-4 shrink-0" />
               <span>
                 Super Admin initial setup has already been completed and is permanently disabled. Please sign in with credentials issued by your administrator.
@@ -94,16 +94,16 @@ export const SetupPage: React.FC = () => {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <h1 className="font-display text-2xl font-extrabold text-[#F4F7FC]">
+              <h1 className="font-display text-2xl font-extrabold text-[#F8FAFC]">
                 Initialize Root Super Admin
               </h1>
-              <p className="mt-1 text-sm text-[#A9B7CA]">
+              <p className="mt-1 text-sm text-[#A5B4C8]">
                 One-time setup protected by the server-side bootstrap secret. Public registration is disabled.
               </p>
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/12 px-3 py-2 text-xs text-rose-700">
                 {errorMsg}
               </div>
             )}
@@ -163,9 +163,9 @@ export const SetupPage: React.FC = () => {
               Complete Super Admin Setup
             </Button>
 
-            <p className="text-center text-xs text-[#9BAAA2]">
+            <p className="text-center text-xs text-[#A5B4C8]">
               Already initialized?{' '}
-              <Link to="/login" className="font-semibold text-[#20E58B] hover:underline">
+              <Link to="/login" className="font-semibold text-[#3B6FF5] hover:underline">
                 Sign In
               </Link>
             </p>

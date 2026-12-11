@@ -4,7 +4,7 @@ import { apiClient, tokenStorage } from '../api/client';
 import { mockState } from '../mock/mockDataStore';
 
 export interface LoginPayload {
-  email: string;
+  identifier: string;
   password: string;
   rememberMe?: boolean;
 }
@@ -19,6 +19,17 @@ export interface BootstrapSuperAdminPayload {
   bootstrapKey: string;
 }
 
+export interface SignupSuperAdminPayload {
+  organizationName: string;
+  organizationCode?: string;
+  fullName: string;
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+  acceptTerms: true;
+}
+
 export const authService = {
   async getSetupStatus(): Promise<{ superAdminExists: boolean }> {
     if (isMockDataMode()) {
@@ -27,6 +38,24 @@ export const authService = {
     const { data } = await apiClient.get<ApiEnvelope<{ superAdminExists: boolean }>>(
       '/auth/setup-status'
     );
+    return data.data;
+  },
+
+  async signupSuperAdmin(payload: SignupSuperAdminPayload) {
+    const { data } = await apiClient.post<ApiEnvelope<{ user: AuthUser; accessToken: string }>>(
+      '/auth/signup-super-admin',
+      {
+        organizationName: payload.organizationName,
+        ...(payload.organizationCode ? { organizationCode: payload.organizationCode } : {}),
+        fullName: payload.fullName,
+        username: payload.username,
+        email: payload.email,
+        phone: payload.phone,
+        password: payload.password,
+        acceptTerms: payload.acceptTerms,
+      }
+    );
+    tokenStorage.set(data.data.accessToken, true);
     return data.data;
   },
 
@@ -50,11 +79,15 @@ export const authService = {
     tokenStorage.set(data.data.accessToken, true);
     return data.data;
   },
-  async login({ email, password, rememberMe = true }: LoginPayload) {
+  async login({ identifier, password, rememberMe = true }: LoginPayload) {
     if (isMockDataMode()) {
+      const normalized = identifier.trim().toLowerCase();
       const found =
-        mockState.users.find((u) => u.email.toLowerCase() === email.toLowerCase()) ||
-        mockState.users[0];
+        mockState.users.find(
+          (u) =>
+            u.email.toLowerCase() === normalized ||
+            (u.username && u.username.toLowerCase() === normalized)
+        ) || mockState.users[0];
       const token = `demo_jwt_${found.role}`;
       tokenStorage.set(token, rememberMe);
       return { user: found, accessToken: token };
@@ -62,7 +95,7 @@ export const authService = {
 
     const { data } = await apiClient.post<ApiEnvelope<{ user: AuthUser; accessToken: string }>>(
       '/auth/login',
-      { email, password }
+      { identifier, password }
     );
     tokenStorage.set(data.data.accessToken, rememberMe);
     return data.data;

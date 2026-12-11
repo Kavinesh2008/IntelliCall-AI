@@ -16,22 +16,8 @@ import {
 } from '../utils/pagination.js';
 import { sanitizeUser } from './auth.service.js';
 
-const BRANCH_MANAGER_CREATABLE_ROLES = new Set([
-  ROLES.TEAM_LEADER,
-  ROLES.TELECALLER,
-  ROLES.EMPLOYEE,
-]);
-
-const BRANCH_ADMIN_CREATABLE_ROLES = new Set([
-  ROLES.BRANCH_MANAGER,
-  ROLES.TEAM_LEADER,
-  ROLES.TELECALLER,
-  ROLES.EMPLOYEE,
-]);
-
 const SUPER_ADMIN_CREATABLE_ROLES = new Set([
   ROLES.BRANCH_ADMIN,
-  ROLES.BRANCH_MANAGER,
 ]);
 
 const ensureActorOrg = (actor) => {
@@ -165,14 +151,10 @@ const validateTeamIfRegistered = async (teamId, organizationId, branchId) => {
 };
 
 export const createEmployee = async ({ actor, payload }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER
-  ) {
+  if (actor.role !== ROLES.SUPER_ADMIN) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Insufficient permissions to create employee accounts'
+      'Only Super Admin can create Branch Admin accounts'
     );
   }
 
@@ -189,40 +171,11 @@ export const createEmployee = async ({ actor, payload }) => {
     );
   }
 
-  // Enforce role hierarchy
-  if (actor.role === ROLES.SUPER_ADMIN) {
-    if (!SUPER_ADMIN_CREATABLE_ROLES.has(payload.role)) {
-      throw new ApiError(
-        HTTP_STATUS.FORBIDDEN,
-        'Cannot create additional SUPER_ADMIN accounts via employee management'
-      );
-    }
-  } else if (actor.role === ROLES.BRANCH_ADMIN) {
-    if (!actor.branchId) {
-      throw new ApiError(
-        HTTP_STATUS.FORBIDDEN,
-        'Branch Admin is not assigned to an active branch'
-      );
-    }
-    if (!BRANCH_ADMIN_CREATABLE_ROLES.has(payload.role)) {
-      throw new ApiError(
-        HTTP_STATUS.FORBIDDEN,
-        'Branch Admins can only create BRANCH_MANAGER, TEAM_LEADER, TELECALLER, or EMPLOYEE accounts'
-      );
-    }
-  } else if (actor.role === ROLES.BRANCH_MANAGER) {
-    if (!actor.branchId) {
-      throw new ApiError(
-        HTTP_STATUS.FORBIDDEN,
-        'Branch Manager is not assigned to an active branch'
-      );
-    }
-    if (!BRANCH_MANAGER_CREATABLE_ROLES.has(payload.role)) {
-      throw new ApiError(
-        HTTP_STATUS.FORBIDDEN,
-        'Branch Managers can only create TEAM_LEADER, TELECALLER, or EMPLOYEE accounts'
-      );
-    }
+  if (!SUPER_ADMIN_CREATABLE_ROLES.has(payload.role)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Only BRANCH_ADMIN accounts can be created under the two-role policy'
+    );
   }
 
   // Determine & validate branchId
@@ -279,6 +232,18 @@ export const createEmployee = async ({ actor, payload }) => {
     );
   }
 
+  if (payload.username) {
+    const existingUsername = await User.exists({
+      username: payload.username.toLowerCase(),
+    });
+    if (existingUsername) {
+      throw new ApiError(
+        HTTP_STATUS.CONFLICT,
+        'An account with this username already exists'
+      );
+    }
+  }
+
   const employeeCode = payload.employeeId || generateEmployeeCode();
   const existingCode = await User.exists({
     organizationId,
@@ -291,11 +256,25 @@ export const createEmployee = async ({ actor, payload }) => {
     );
   }
 
+  if (payload.extensionNumber) {
+    const existingExt = await User.exists({
+      organizationId,
+      extensionNumber: payload.extensionNumber,
+    });
+    if (existingExt) {
+      throw new ApiError(
+        HTTP_STATUS.CONFLICT,
+        `Extension '${payload.extensionNumber}' is already assigned in this organization`
+      );
+    }
+  }
+
   const passwordHash = await User.hashPassword(payload.password);
 
   const employee = await User.create({
     employeeId: employeeCode,
     fullName: payload.fullName,
+    ...(payload.username ? { username: payload.username.toLowerCase() } : {}),
     email: payload.email,
     passwordHash,
     phone: payload.phone || null,
@@ -303,13 +282,15 @@ export const createEmployee = async ({ actor, payload }) => {
     organizationId,
     branchId: resolvedBranchId,
     teamId: payload.teamId || null,
+    extensionNumber: payload.extensionNumber || null,
     designation: payload.designation || null,
     joiningDate: payload.joiningDate || new Date(),
+    canMakeCalls: payload.canMakeCalls ?? (payload.role === ROLES.TELECALLER),
     maxLeadCapacity: payload.maxLeadCapacity ?? 50,
     isAvailableForLeads: payload.isAvailableForLeads ?? true,
     skills: payload.skills || [],
     languages: payload.languages || [],
-    status: ACCOUNT_STATUS.ACTIVE,
+    status: payload.status || ACCOUNT_STATUS.ACTIVE,
     createdBy: actor._id,
     updatedBy: actor._id,
   });

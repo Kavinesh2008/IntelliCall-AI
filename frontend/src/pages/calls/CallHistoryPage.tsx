@@ -117,10 +117,10 @@ export const CallHistoryPage: React.FC = () => {
               header: 'Customer & Code',
               render: (c) => (
                 <div>
-                  <p className="font-semibold text-[#F5F8F6]">
+                  <p className="font-semibold text-[#F8FAFC]">
                     {typeof c.customerId === 'object' && c.customerId ? c.customerId.name : c.customerNumber}
                   </p>
-                  <p className="font-mono text-xs text-[#9BAAA2]">{c.callCode}</p>
+                  <p className="font-mono text-xs text-[#A5B4C8]">{c.callCode}</p>
                 </div>
               ),
             },
@@ -130,7 +130,7 @@ export const CallHistoryPage: React.FC = () => {
               render: (c) => (
                 <div className="text-xs">
                   <p>{typeof c.callerId === 'object' && c.callerId ? c.callerId.fullName : 'Agent'}</p>
-                  <p className="text-[#9BAAA2]">{c.direction} • {c.provider}</p>
+                  <p className="text-[#A5B4C8]">{c.direction} • {c.provider}</p>
                 </div>
               ),
             },
@@ -150,14 +150,14 @@ export const CallHistoryPage: React.FC = () => {
               render: (c) => (
                 <div className="text-xs">
                   <p>{c.outcome || 'Pending'}</p>
-                  <p className="font-mono text-[#9BAAA2]">{formatDuration(c.durationSeconds)}</p>
+                  <p className="font-mono text-[#A5B4C8]">{formatDuration(c.durationSeconds)}</p>
                 </div>
               ),
             },
             {
               key: 'date',
               header: 'Timestamp',
-              render: (c) => <span className="text-xs text-[#9BAAA2]">{formatDateTime(c.createdAt)}</span>,
+              render: (c) => <span className="text-xs text-[#A5B4C8]">{formatDateTime(c.createdAt)}</span>,
             },
             {
               key: 'recording',
@@ -165,11 +165,11 @@ export const CallHistoryPage: React.FC = () => {
               className: 'text-right',
               render: (c) =>
                 c.recordingStatus === 'AVAILABLE' ? (
-                  <Button size="sm" variant="secondary" onClick={() => inspectRecording(c)} leftIcon={<Volume2 className="h-3.5 w-3.5 text-[#20E58B]" />}>
+                  <Button size="sm" variant="secondary" onClick={() => inspectRecording(c)} leftIcon={<Volume2 className="h-3.5 w-3.5 text-[#38BDF8]" />}>
                     Check Access
                   </Button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-[#9BAAA2]">
+                  <span className="inline-flex items-center gap-1 text-xs text-[#A5B4C8]">
                     <VolumeX className="h-3.5 w-3.5" /> Recording unavailable
                   </span>
                 ),
@@ -185,9 +185,9 @@ export const CallHistoryPage: React.FC = () => {
         title={recordingModalCall ? `Recording Access • ${recordingModalCall.callCode}` : 'Recording'}
       >
         {!recordingInfo ? (
-          <p className="text-xs text-[#9BAAA2]">Verifying authorized recording token...</p>
+          <p className="text-xs text-[#A5B4C8]">Verifying authorized recording token...</p>
         ) : !recordingInfo.available ? (
-          <div className="rounded-xl border border-white/10 bg-[#0B100E] p-4 text-xs text-[#9BAAA2]">
+          <div className="rounded-xl border border-slate-700/60/20 neu-inset p-4 text-xs text-[#A5B4C8]">
             Recording unavailable: {recordingInfo.message}
           </div>
         ) : (

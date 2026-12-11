@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Search, UserCheck } from 'lucide-react';
 import { Badge, getStatusVariant } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -17,7 +18,7 @@ import { normalizeApiError } from '../../services/api/error';
 import { branchService } from '../../services/branches/branchService';
 import { employeeService } from '../../services/employees/employeeService';
 import type { AuthUser, Branch, PaginationMeta } from '../../types/api';
-import { getId } from '../../utils/format';
+import { formatDateTime, formatRoleDisplayName, getId } from '../../utils/format';
 
 export const EmployeesPage: React.FC = () => {
   const { user } = useAuth();
@@ -36,6 +37,7 @@ export const EmployeesPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export const EmployeesPage: React.FC = () => {
           limit: 10,
           ...(search ? { search } : {}),
           ...(roleFilter ? { role: roleFilter } : {}),
+          ...(branchFilter ? { branchId: branchFilter } : {}),
           ...(statusFilter ? { status: statusFilter } : {}),
         }),
         branchService.list({ limit: 50 }),
@@ -79,7 +82,7 @@ export const EmployeesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, search, roleFilter, statusFilter]);
+  }, [page, search, roleFilter, branchFilter, statusFilter]);
 
   useEffect(() => {
     void loadData();
@@ -174,7 +177,7 @@ export const EmployeesPage: React.FC = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#9BAAA2]" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#A5B4C8]" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -182,7 +185,7 @@ export const EmployeesPage: React.FC = () => {
                   setSearch(e.target.value);
                 }}
                 placeholder="Search name, email, or employee code..."
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0B100E] pl-9 pr-3 text-sm text-[#F5F8F6] focus:border-[#00C878] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-slate-700/60/20 neu-inset pl-9 pr-3 text-sm text-[#F8FAFC] focus:border-[#3B6FF5] focus:outline-none"
               />
             </div>
             <div className="w-40">
@@ -207,12 +210,32 @@ export const EmployeesPage: React.FC = () => {
                 options={Object.values(ACCOUNT_STATUS).map((s) => ({ label: s, value: s }))}
               />
             </div>
+            {user?.role === ROLES.SUPER_ADMIN && branches.length > 0 && (
+              <div className="w-44">
+                <Select
+                  value={branchFilter}
+                  onChange={(e) => {
+                    setPage(1);
+                    setBranchFilter(e.target.value);
+                  }}
+                  placeholder="All Branches"
+                  options={branches.map((b) => ({ label: `${b.name} (${b.code})`, value: b._id }))}
+                />
+              </div>
+            )}
           </div>
 
           {canCreate && (
-            <Button onClick={() => setModalOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
-              Add Employee
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link to="/users/create">
+                <Button leftIcon={<Plus className="h-4 w-4" />}>
+                  Create User
+                </Button>
+              </Link>
+              <Button variant="secondary" onClick={() => setModalOpen(true)}>
+                Quick Add
+              </Button>
+            </div>
           )}
         </div>
 
@@ -233,8 +256,10 @@ export const EmployeesPage: React.FC = () => {
               header: 'Employee',
               render: (e) => (
                 <div>
-                  <p className="font-semibold text-[#F5F8F6]">{e.fullName}</p>
-                  <p className="text-xs text-[#9BAAA2]">{e.email}</p>
+                  <p className="font-semibold text-[#F8FAFC]">{e.fullName}</p>
+                  <p className="text-xs text-[#A5B4C8]">
+                    {e.email} {e.employeeId ? `• ${e.employeeId}` : ''}
+                  </p>
                 </div>
               ),
             },
@@ -243,9 +268,9 @@ export const EmployeesPage: React.FC = () => {
               header: 'Role & Extension',
               render: (e) => (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="emerald">{e.role.replace('_', ' ')}</Badge>
+                  <Badge variant="emerald">{formatRoleDisplayName(e.role)}</Badge>
                   {e.extensionNumber && (
-                    <span className="rounded-md border border-white/10 bg-[#0B100E] px-2 py-0.5 font-mono text-[11px] text-[#20E58B]">
+                    <span className="rounded-md border border-slate-700/60/20 neu-inset px-2 py-0.5 font-mono text-xs text-[#38BDF8]">
                       Ext {e.extensionNumber}
                     </span>
                   )}
@@ -256,7 +281,7 @@ export const EmployeesPage: React.FC = () => {
               key: 'workload',
               header: 'Workload',
               render: (e) => (
-                <span className="font-mono text-xs text-[#9BAAA2]">
+                <span className="font-mono text-xs text-[#A5B4C8]">
                   {e.activeLeadCount ?? 0} / {e.maxLeadCapacity ?? 50} leads
                 </span>
               ),
@@ -271,7 +296,14 @@ export const EmployeesPage: React.FC = () => {
             {
               key: 'status',
               header: 'Account',
-              render: (e) => <Badge variant={getStatusVariant(e.status)}>{e.status}</Badge>,
+              render: (e) => (
+                <div>
+                  <Badge variant={getStatusVariant(e.status)}>{e.status}</Badge>
+                  {e.createdAt && (
+                    <p className="mt-1 text-xs text-[#A5B4C8]">{formatDateTime(e.createdAt)}</p>
+                  )}
+                </div>
+              ),
             },
             {
               key: 'actions',
@@ -307,7 +339,7 @@ export const EmployeesPage: React.FC = () => {
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-[#9BAAA2]">—</span>
+                  <span className="text-xs text-[#A5B4C8]">—</span>
                 ),
             },
           ]}

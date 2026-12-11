@@ -37,13 +37,23 @@ export const createEmployeeValidator = {
         .max(30)
         .regex(/^[A-Z0-9_-]+$/, 'Employee code must be alphanumeric')
         .optional(),
-      fullName: z.string().trim().min(2).max(120),
+      fullName: z.string().trim().min(2).max(80),
+      username: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .min(3, 'Username must be at least 3 characters')
+        .max(30, 'Username cannot exceed 30 characters')
+        .regex(/^[a-z0-9_.]+$/, 'Username may only contain letters, numbers, underscore, and period')
+        .optional(),
       email: z.string().trim().toLowerCase().email(),
       password: strongPasswordSchema,
       phone: z.string().trim().min(7).max(20).optional(),
       role: z.enum(ROLE_LIST),
       branchId: objectIdSchema.nullable().optional(),
       teamId: objectIdSchema.nullable().optional(),
+      extensionNumber: z.string().trim().min(2).max(20).optional(),
+      status: z.enum(ACCOUNT_STATUS_LIST).optional(),
       designation: z.string().trim().max(80).optional(),
       joiningDate: z.coerce.date().optional(),
       maxLeadCapacity: z.number().int().min(1).max(1000).optional(),

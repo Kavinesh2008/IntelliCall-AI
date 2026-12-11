@@ -26,7 +26,7 @@ router.use(authenticate, enforceOrganizationScope({ requireAssigned: true }));
 
 router.post(
   '/',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN),
   validate(createEmployeeValidator),
   employeeController.createEmployee
 );

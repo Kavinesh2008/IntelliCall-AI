@@ -11,7 +11,6 @@ import {
   PhoneCall,
   PhoneOff,
   Radio,
-  Search,
   Settings,
   UserCircle,
   X,
@@ -28,10 +27,11 @@ import { Badge } from '../common/Badge';
 import { BrandLogo } from '../common/BrandLogo';
 import { PageTransition } from '../common/MotionPrimitives';
 import { cn } from '../../utils/cn';
+import { formatRoleDisplayName } from '../../utils/format';
 
 const SECTION_LABELS: Record<string, string> = {
   CORE: 'Overview',
-  OPERATIONS: 'Telecalling & CRM',
+  OPERATIONS: 'Branch Operations',
   INTELLIGENCE: 'Reports',
   ADMINISTRATION: 'Organization',
   ACCOUNT: 'Account',
@@ -45,22 +45,32 @@ export const AppShell: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('intellicall_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [orgName, setOrgName] = useState<string>('IntelliCall Workspace');
   const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [quickJump, setQuickJump] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
-  const formatRoleLabel = (role?: string) =>
-    role
-      ? role
-          .toLowerCase()
-          .split('_')
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(' ')
-      : '';
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('intellicall_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const formatRoleLabel = (role?: string) => formatRoleDisplayName(role);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -111,38 +121,32 @@ export const AppShell: React.FC = () => {
     navigate('/login');
   };
 
-  const handleQuickJump = (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = quickJump.trim().toLowerCase();
-    if (!term) return;
-    const match = permittedNav.find((n) => n.label.toLowerCase().includes(term));
-    if (match) {
-      navigate(match.path);
-      setQuickJump('');
-    } else if (user?.role !== ROLES.EMPLOYEE && user?.role !== ROLES.SUPER_ADMIN) {
-      navigate(`/leads?search=${encodeURIComponent(quickJump.trim())}`);
-      setQuickJump('');
-    }
-  };
-
   const SidebarContent = (
-    <div className="flex h-full flex-col border-r border-[#A9B7CA]/15 bg-[#0D1627] text-[#F4F7FC]">
-      <div className="flex h-16 items-center justify-between border-b border-[#A9B7CA]/15 px-4">
-        <Link to="/dashboard" className="min-w-0">
-          <BrandLogo compact={collapsed} />
-        </Link>
+    <div className="neu-surface flex h-full flex-col rounded-r-3xl border-r border-slate-700/60 text-[#F8FAFC]">
+      <div
+        className={cn(
+          'flex h-16 items-center border-b border-slate-700/60/15 px-3',
+          collapsed ? 'justify-center' : 'justify-between px-4'
+        )}
+      >
+        {!collapsed && (
+          <Link to="/dashboard" className="min-w-0">
+            <BrandLogo tone="dark" />
+          </Link>
+        )}
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="hidden rounded-xl bg-white/[0.06] p-1.5 text-[#A9B7CA] transition hover:bg-white/[0.12] hover:text-[#F4F7FC] lg:block"
+          onClick={toggleSidebar}
+          className="neu-elevated hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#1E293B] transition hover:text-[#3B6FF5] lg:inline-flex"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="rounded-xl bg-white/[0.06] p-1.5 text-[#A9B7CA] hover:bg-white/[0.12] lg:hidden"
+          className="neu-elevated rounded-full p-1.5 text-[#A5B4C8] lg:hidden"
           aria-label="Close navigation drawer"
         >
           <X className="h-4 w-4" />
@@ -150,22 +154,24 @@ export const AppShell: React.FC = () => {
       </div>
 
       {!collapsed && (
-        <div className="mx-3 mt-4 rounded-2xl border border-[#9275F5]/25 bg-gradient-to-br from-[#172840] to-[#111D30] p-3.5">
+        <div className="neu-dock mx-3 mt-4 rounded-2xl p-3.5 text-white">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#9275F5] to-[#23C6B7] font-display text-sm font-extrabold text-white shadow-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3B6FF5] to-[#22D3EE] font-display text-sm font-extrabold text-white cyan-glow-ring">
               {user?.fullName?.slice(0, 2).toUpperCase() || 'IC'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-[#F4F7FC]">{user?.fullName}</p>
-              <p className="truncate text-xs text-[#A9B7CA]">{formatRoleLabel(user?.role)}</p>
+              <p className="truncate text-sm font-bold text-white">{user?.fullName}</p>
+              <p className="truncate text-xs font-medium text-[#CBD5E1]">{formatRoleLabel(user?.role)}</p>
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#A9B7CA]/15 pt-2.5 text-xs">
-            <span className="truncate font-medium text-[#A9B7CA]">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs">
+            <span className="truncate font-medium text-[#CBD5E1]">
               {user?.organizationId ? user.organizationName || orgName : 'Unassigned Org'}
             </span>
             {user?.branchId && (
-              <Badge variant="sky">{user.branchCode || user.branchName || 'Branch'}</Badge>
+              <span className="shrink-0 rounded-full bg-[#3B6FF5]/35 px-2.5 py-0.5 text-[11px] font-bold text-[#7DD3FC]">
+                {user.branchCode || user.branchName || 'Branch'}
+              </span>
             )}
           </div>
         </div>
@@ -182,14 +188,14 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCollapsedSections((prev) => ({ ...prev, [sec]: !prev[sec] }))}
-                  className="mb-1.5 flex w-full items-center justify-between px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#A9B7CA]/75 hover:text-[#F4F7FC]"
+                  className="mb-1.5 flex w-full items-center justify-between px-3 text-xs font-bold uppercase tracking-[0.12em] text-[#1E293B] hover:text-[#F8FAFC]"
                 >
                   <span>{SECTION_LABELS[sec]}</span>
                   {isSecCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </button>
               )}
               {(!isSecCollapsed || collapsed) && (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {items.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -199,20 +205,29 @@ export const AppShell: React.FC = () => {
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[15px] font-medium transition-all',
+                            'flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] font-semibold transition-all',
                             isActive
-                              ? 'border border-[#9275F5]/45 bg-gradient-to-r from-[#9275F5]/20 via-[#38BDF8]/15 to-[#23C6B7]/15 text-[#F4F7FC] shadow-[0_6px_22px_rgba(146,117,245,0.2)]'
-                              : 'border border-transparent text-[#A9B7CA] hover:bg-white/[0.05] hover:text-[#F4F7FC]',
+                              ? 'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white shadow-[0_8px_20px_rgba(59,111,245,0.35)]'
+                              : 'text-[#1E293B] hover:bg-white/45 hover:text-[#F8FAFC]',
                             collapsed && 'justify-center px-2'
                           )
                         }
                       >
-                        <Icon className={cn('h-4.5 w-4.5 shrink-0', item.iconColor)} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                        {!collapsed && item.path === '/notifications' && unreadCount > 0 && (
-                          <span className="ml-auto rounded-full bg-gradient-to-r from-[#9275F5] to-[#23C6B7] px-2 py-0.5 text-[11px] font-bold text-white">
-                            {unreadCount}
-                          </span>
+                        {({ isActive }) => (
+                          <>
+                            <Icon className={cn('h-4.5 w-4.5 shrink-0', isActive ? 'text-white' : 'text-[#3B6FF5]')} />
+                            {!collapsed && <span className="truncate">{item.label}</span>}
+                            {!collapsed && item.path === '/notifications' && unreadCount > 0 && (
+                              <span
+                                className={cn(
+                                  'ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold',
+                                  isActive ? 'bg-white text-[#3B6FF5]' : 'bg-[#1F2A37] text-[#22D3EE]'
+                                )}
+                              >
+                                {unreadCount}
+                              </span>
+                            )}
+                          </>
                         )}
                       </NavLink>
                     );
@@ -224,17 +239,17 @@ export const AppShell: React.FC = () => {
         })}
       </nav>
 
-      <div className="border-t border-[#A9B7CA]/15 p-3">
+      <div className="border-t border-[#526478]/15 p-3">
         <div
           className={cn(
-            'flex items-center gap-2.5 rounded-2xl border border-[#A9B7CA]/15 bg-[#111D30] p-3',
+            'neu-dock flex items-center gap-2.5 rounded-2xl p-3 text-white',
             collapsed && 'justify-center'
           )}
         >
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-[#F4F7FC]">{user?.email}</p>
-              <p className="truncate text-[11px] text-[#A9B7CA]">
+              <p className="truncate text-xs font-semibold text-white">{user?.email}</p>
+              <p className="truncate text-xs font-medium text-[#CBD5E1]">
                 {user?.branchName || 'Organization Scope'}
               </p>
             </div>
@@ -243,7 +258,7 @@ export const AppShell: React.FC = () => {
             type="button"
             onClick={handleLogout}
             title="Sign out"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F16D7A]/15 text-[#F16D7A] transition hover:bg-[#F16D7A]/25"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F43F5E]/20 text-[#FDA4AF] transition hover:bg-[#F43F5E] hover:text-white"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -253,37 +268,46 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#0B1220] text-[#F4F7FC]">
+    <div className="flex min-h-screen bg-transparent text-[#182433]">
       <aside className={cn('hidden shrink-0 transition-all duration-200 lg:block', collapsed ? 'w-[80px]' : 'w-72')}>
-        <div className="sticky top-0 h-screen">{SidebarContent}</div>
+        <div className="sticky top-0 h-screen p-2 pr-0">{SidebarContent}</div>
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-72">{SidebarContent}</div>
-          <div className="flex-1 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="w-72 p-2">{SidebarContent}</div>
+          <div className="flex-1 bg-[#182433]/35 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#A9B7CA]/15 bg-[#0B1220]/85 px-4 py-3 backdrop-blur-xl sm:px-7">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/40 bg-[#AFC0D0]/85 px-4 py-3 backdrop-blur-xl sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="neu-elevated rounded-xl p-2 text-[#F4F7FC] lg:hidden"
+              className="neu-elevated rounded-full p-2 text-[#F8FAFC] lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="neu-elevated hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F8FAFC] transition hover:text-[#3B6FF5] lg:inline-flex"
+              aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'}
+              title={collapsed ? 'Open sidebar' : 'Close sidebar'}
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#A9B7CA]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A5B4C8]">
                 <span>Workspace</span>
                 <ChevronRight className="h-3.5 w-3.5" />
-                <span className="truncate font-semibold text-[#38BDF8]">{pageMeta.title}</span>
+                <span className="truncate font-bold text-[#38BDF8]">{pageMeta.title}</span>
               </div>
-              <h1 className="truncate font-display text-xl font-extrabold text-[#F4F7FC] sm:text-2xl">
+              <h1 className="truncate font-display text-xl font-extrabold text-[#F8FAFC] sm:text-2xl">
                 {pageMeta.title}
               </h1>
             </div>
@@ -299,26 +323,14 @@ export const AppShell: React.FC = () => {
             )}
             {user?.extensionNumber && <Badge variant="sky">Ext {user.extensionNumber}</Badge>}
 
-            <form onSubmit={handleQuickJump} className="hidden md:block">
-              <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#A9B7CA]" />
-                <input
-                  value={quickJump}
-                  onChange={(e) => setQuickJump(e.target.value)}
-                  placeholder="Search module or lead..."
-                  className="neu-inset h-10 w-56 rounded-full pl-10 pr-4 text-sm text-[#F4F7FC] placeholder:text-[#A9B7CA]/60 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/35 lg:w-64"
-                />
-              </div>
-            </form>
-
             <Link
               to="/notifications"
-              className="neu-elevated relative flex h-10 w-10 items-center justify-center rounded-full text-[#A9B7CA] hover:text-[#F4F7FC]"
+              className="neu-dock relative flex h-10 w-10 items-center justify-center rounded-full text-[#22D3EE] transition hover:brightness-110"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F16D7A] px-1 text-[10px] font-bold text-white shadow">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#3B6FF5] px-1 text-[10px] font-bold text-white shadow">
                   {unreadCount}
                 </span>
               )}
@@ -328,9 +340,9 @@ export const AppShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProfileOpen((p) => !p)}
-                className="neu-elevated flex h-10 items-center gap-2 rounded-full px-2.5 text-sm font-semibold text-[#F4F7FC]"
+                className="neu-elevated flex h-10 items-center gap-2 rounded-full px-2.5 text-sm font-bold text-[#182433]"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#9275F5] to-[#23C6B7] text-xs font-bold text-white">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#3B6FF5] to-[#22D3EE] text-xs font-bold text-white">
                   {user?.fullName?.slice(0, 2).toUpperCase() || 'U'}
                 </span>
                 <span className="hidden max-w-[110px] truncate sm:inline">{user?.fullName}</span>
@@ -338,26 +350,26 @@ export const AppShell: React.FC = () => {
 
               {profileOpen && (
                 <div className="neu-surface absolute right-0 mt-2 w-56 rounded-2xl p-2.5">
-                  <div className="border-b border-[#A9B7CA]/15 px-3 py-2">
-                    <p className="truncate text-sm font-bold text-[#F4F7FC]">{user?.fullName}</p>
-                    <p className="truncate text-xs text-[#A9B7CA]">{formatRoleLabel(user?.role)}</p>
+                  <div className="border-b border-[#526478]/15 px-3 py-2">
+                    <p className="truncate text-sm font-bold text-[#182433]">{user?.fullName}</p>
+                    <p className="truncate text-xs text-[#526478]">{formatRoleLabel(user?.role)}</p>
                   </div>
                   <Link
                     to="/profile"
-                    className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#F4F7FC] hover:bg-white/[0.06]"
+                    className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#182433] hover:bg-white/60"
                   >
-                    <UserCircle className="h-4 w-4 text-[#38BDF8]" /> Profile
+                    <UserCircle className="h-4 w-4 text-[#3B6FF5]" /> My Profile
                   </Link>
                   <Link
                     to="/settings"
-                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#F4F7FC] hover:bg-white/[0.06]"
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#182433] hover:bg-white/60"
                   >
-                    <Settings className="h-4 w-4 text-[#9275F5]" /> Settings
+                    <Settings className="h-4 w-4 text-[#526478]" /> Account Settings
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#F16D7A] hover:bg-[#F16D7A]/15"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#E11D48] hover:bg-[#F43F5E]/10"
                   >
                     <LogOut className="h-4 w-4" /> Sign Out
                   </button>
@@ -371,14 +383,14 @@ export const AppShell: React.FC = () => {
           {incomingCall && (
             <div className="neu-banner mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-4 text-white">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 animate-pulse items-center justify-center rounded-2xl bg-[#23C6B7]/25 text-[#23C6B7]">
+                <span className="flex h-11 w-11 animate-pulse items-center justify-center rounded-full bg-[#1F2A37] text-[#22D3EE] cyan-glow-ring">
                   <PhoneCall className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#22D3EE]">
                     Incoming {incomingCall.callCategory === 'INTERNAL_WEBRTC' ? 'Internal Extension Call' : 'Customer Call'}
                   </p>
-                  <p className="text-base font-bold text-[#F4F7FC]">
+                  <p className="text-base font-bold text-white">
                     {incomingCall.fromName || incomingCall.customerName || 'Caller'}{' '}
                     {incomingCall.fromExtension ? `(Ext ${incomingCall.fromExtension})` : incomingCall.customerNumber || ''}
                   </p>
@@ -391,14 +403,14 @@ export const AppShell: React.FC = () => {
                     await acceptIncomingCall();
                     navigate('/calls');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#35C98A] px-4 py-2 text-sm font-bold text-[#061811] shadow"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-4 py-2 text-sm font-bold text-white shadow"
                 >
                   <PhoneCall className="h-4 w-4" /> Answer
                 </button>
                 <button
                   type="button"
                   onClick={rejectIncomingCall}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F16D7A] px-4 py-2 text-sm font-bold text-white shadow"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F43F5E] px-4 py-2 text-sm font-bold text-white shadow"
                 >
                   <PhoneOff className="h-4 w-4" /> Dismiss
                 </button>

@@ -17,12 +17,20 @@ import {
   loginValidator,
   registerValidator,
   resetPasswordValidator,
+  signupSuperAdminValidator,
   updateAccountStatusValidator,
 } from '../validators/auth.validator.js';
 
 const router = Router();
 
 router.get('/setup-status', authController.getSetupStatus);
+
+router.post(
+  '/signup-super-admin',
+  loginRateLimiter,
+  validate(signupSuperAdminValidator),
+  authController.signupSuperAdmin
+);
 
 router.post(
   '/bootstrap-super-admin',

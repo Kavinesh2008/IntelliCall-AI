@@ -33,11 +33,11 @@ type ViewMode = 'MONTH' | 'WEEK' | 'DAY';
 
 const statusColor = (status: string) => {
   const s = status.toUpperCase();
-  if (s === 'COMPLETED') return 'bg-[#35C98A]/20 text-[#5CE0A8] border-[#35C98A]/40';
-  if (s === 'OVERDUE') return 'bg-[#F16D7A]/20 text-[#F89AA3] border-[#F16D7A]/40';
-  if (s === 'CANCELLED') return 'bg-white/[0.06] text-[#A9B7CA] border-[#A9B7CA]/25';
-  if (s === 'RESCHEDULED') return 'bg-[#9275F5]/20 text-[#C4B5FD] border-[#9275F5]/40';
-  return 'bg-[#38BDF8]/20 text-[#7DD3FC] border-[#38BDF8]/40';
+  if (s === 'COMPLETED') return 'bg-[#10B981]/18 text-[#065F46] border-[#10B981]/40';
+  if (s === 'OVERDUE') return 'bg-[#F43F5E]/18 text-[#9F1239] border-[#F43F5E]/40';
+  if (s === 'CANCELLED') return 'bg-[#526478]/15 text-[#A5B4C8] border-[#526478]/25';
+  if (s === 'RESCHEDULED') return 'bg-[#7C6FF6]/18 text-[#4C1D95] border-[#7C6FF6]/40';
+  return 'bg-[#3B6FF5]/18 text-[#1E40AF] border-[#3B6FF5]/35';
 };
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
@@ -86,35 +86,36 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     <div className="neu-surface rounded-3xl p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#9275F5] to-[#38BDF8] text-white shadow-md">
+          <div className="neu-dock flex h-11 w-11 items-center justify-center rounded-2xl text-[#22D3EE] cyan-glow-ring">
             <CalendarIcon className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-display text-lg font-bold text-[#F4F7FC]">
+            <h3 className="font-display text-xl font-extrabold text-[#F8FAFC]">
               {viewMode === 'MONTH'
                 ? format(cursorDate, 'MMMM yyyy')
                 : viewMode === 'WEEK'
                   ? `Week of ${format(startOfWeek(selectedDate, { weekStartsOn: 1 }), 'dd MMM yyyy')}`
                   : format(selectedDate, 'EEEE, dd MMM yyyy')}
             </h3>
-            <p className="text-xs font-medium text-[#A9B7CA]">
-              Click any date cell to inspect or schedule customer follow-ups
+            <p className="text-xs font-medium text-[#A5B4C8]">
+              Click any date tile to inspect scheduled callbacks or reschedule
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="neu-inset flex rounded-xl p-1 text-xs">
+        {/* Neo-Tactile Dark Charcoal View Dock */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="neu-dock flex rounded-full p-1 text-xs">
             {(['MONTH', 'WEEK', 'DAY'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setViewMode(m)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 font-semibold transition',
+                  'rounded-full px-3.5 py-1.5 font-semibold transition',
                   viewMode === m
-                    ? 'bg-gradient-to-r from-[#9275F5] to-[#38BDF8] text-white shadow-sm'
-                    : 'text-[#A9B7CA] hover:text-[#F4F7FC]'
+                    ? 'bg-[#3B6FF5] text-white shadow-md'
+                    : 'text-[#CBD5E1] hover:text-white'
                 )}
               >
                 {m.charAt(0) + m.slice(1).toLowerCase()}
@@ -127,7 +128,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               type="button"
               onClick={navigatePrev}
               aria-label="Previous period"
-              className="neu-elevated rounded-xl p-2 text-[#A9B7CA] hover:text-[#F4F7FC]"
+              className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -138,7 +139,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 setCursorDate(today);
                 onSelectDate(today);
               }}
-              className="neu-elevated rounded-xl px-3 py-1.5 text-xs font-semibold text-[#F4F7FC] hover:border-[#38BDF8]/50"
+              className="neu-elevated rounded-full px-3.5 py-1.5 text-xs font-bold text-[#3B6FF5]"
             >
               Today
             </button>
@@ -146,7 +147,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               type="button"
               onClick={navigateNext}
               aria-label="Next period"
-              className="neu-elevated rounded-xl p-2 text-[#A9B7CA] hover:text-[#F4F7FC]"
+              className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -155,7 +156,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
 
       {viewMode !== 'DAY' && (
-        <div className="mb-2 grid grid-cols-7 gap-2 text-center text-xs font-bold uppercase tracking-wider text-[#A9B7CA]">
+        <div className="mb-2 grid grid-cols-7 gap-2 text-center text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -184,27 +185,29 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 }
               }}
               className={cn(
-                'min-h-[86px] cursor-pointer rounded-2xl border p-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]',
+                'min-h-[88px] cursor-pointer rounded-2xl p-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]',
                 viewMode === 'DAY' && 'min-h-[200px] p-4',
                 isSelected
-                  ? 'border-[#38BDF8] bg-[#172840] shadow-[0_0_20px_rgba(56,189,248,0.16)]'
-                  : 'border-[#A9B7CA]/12 bg-[#0D1627]/75 hover:border-[#9275F5]/45',
-                !inCurrentMonth && 'opacity-40'
+                  ? 'bg-gradient-to-br from-[#EDF4FC] to-[#DCE8F8] ring-2 ring-[#3B6FF5] shadow-md'
+                  : 'neu-elevated hover:-translate-y-0.5',
+                !inCurrentMonth && 'opacity-45'
               )}
             >
               <div className="flex items-center justify-between">
                 <span
                   className={cn(
-                    'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
+                    'inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold',
                     isToday
-                      ? 'bg-gradient-to-r from-[#9275F5] to-[#23C6B7] text-white'
-                      : 'text-[#F4F7FC]'
+                      ? 'bg-[#1F2A37] text-[#22D3EE] cyan-glow-ring'
+                      : isSelected
+                        ? 'bg-[#3B6FF5] text-white'
+                        : 'text-[#F8FAFC]'
                   )}
                 >
                   {format(day, 'd')}
                 </span>
                 {dayEvents.length > 0 && (
-                  <span className="rounded-full bg-[#9275F5]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#C4B5FD]">
+                  <span className="rounded-full bg-[#3B6FF5] px-1.5 py-0.5 text-xs font-bold text-white">
                     {dayEvents.length}
                   </span>
                 )}
@@ -220,7 +223,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onEventClick?.(ev.id);
                     }}
                     className={cn(
-                      'block w-full truncate rounded-lg border px-1.5 py-0.5 text-left text-[11px] font-semibold',
+                      'block w-full truncate rounded-lg border px-1.5 py-0.5 text-left text-xs font-semibold',
                       statusColor(ev.status)
                     )}
                   >
@@ -228,7 +231,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </button>
                 ))}
                 {viewMode !== 'DAY' && dayEvents.length > 2 && (
-                  <p className="text-[10px] font-semibold text-[#A9B7CA]">
+                  <p className="text-xs font-bold text-[#3B6FF5]">
                     +{dayEvents.length - 2} more
                   </p>
                 )}

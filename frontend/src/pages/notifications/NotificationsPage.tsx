@@ -111,14 +111,14 @@ export const NotificationsPage: React.FC = () => {
             variant="outline"
             disabled={unreadCount === 0}
             onClick={handleMarkAllRead}
-            leftIcon={<CheckCheck className="h-4 w-4 text-[#20E58B]" />}
+            leftIcon={<CheckCheck className="h-4 w-4 text-[#38BDF8]" />}
           >
             Mark All Read
           </Button>
         </div>
 
         {loading ? (
-          <p className="py-8 text-center text-xs text-[#9BAAA2]">Loading notifications...</p>
+          <p className="py-8 text-center text-xs text-[#A5B4C8]">Loading notifications...</p>
         ) : notifications.length === 0 ? (
           <EmptyState
             icon={<Bell className="h-5 w-5" />}
@@ -132,17 +132,17 @@ export const NotificationsPage: React.FC = () => {
                 key={n._id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${
                   n.isRead
-                    ? 'border-white/[0.06] bg-[#0B100E]/60'
+                    ? 'border-white/[0.06] neu-inset/60'
                     : 'border-[#00C878]/35 bg-[#00C878]/10'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <Badge variant={n.isRead ? 'neutral' : 'emerald'}>{n.type}</Badge>
-                    <span className="text-[11px] text-[#9BAAA2]">{formatRelative(n.createdAt)}</span>
+                    <span className="text-xs text-[#A5B4C8]">{formatRelative(n.createdAt)}</span>
                   </div>
-                  <p className="mt-1.5 text-sm font-semibold text-[#F5F8F6]">{n.title}</p>
-                  <p className="mt-0.5 text-xs text-[#9BAAA2]">{n.message}</p>
+                  <p className="mt-1.5 text-sm font-semibold text-[#F8FAFC]">{n.title}</p>
+                  <p className="mt-0.5 text-xs text-[#A5B4C8]">{n.message}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {!n.isRead && (
@@ -153,7 +153,7 @@ export const NotificationsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(n)}
-                    className="rounded-lg p-2 text-[#9BAAA2] hover:bg-white/5 hover:text-rose-300"
+                    className="rounded-lg p-2 text-[#A5B4C8] hover:bg-white/5 hover:text-rose-700"
                     aria-label="Delete notification"
                   >
                     <Trash2 className="h-4 w-4" />

@@ -120,6 +120,7 @@ export class AsteriskProvider extends TelephonyProvider {
   async initiateCall({
     callerNumber,
     customerNumber,
+    callerExtension = null,
     record = true,
     asteriskConfig = null,
     context = null,
@@ -129,25 +130,40 @@ export class AsteriskProvider extends TelephonyProvider {
     const ariPassword = asteriskConfig?.ariPassword || env.asterisk.ariPassword || '';
     const ariAppName = asteriskConfig?.ariAppName || 'intellicall-stasis';
     const targetContext = context || asteriskConfig?.contextOutbound || 'to-pstn';
+    const sipTrunk = asteriskConfig?.sipTrunk || targetContext;
 
     if (!ariBaseUrl || !ariUsername || !ariPassword) {
       throw new ApiError(
         HTTP_STATUS.SERVICE_UNAVAILABLE,
-        'Asterisk ARI credentials are not configured on this organization or server'
+        'Asterisk connection not configured. Contact your system administrator.'
       );
     }
 
-    const endpoint = `PJSIP/${customerNumber}@${targetContext}`;
+    if (!sipTrunk) {
+      throw new ApiError(
+        HTTP_STATUS.SERVICE_UNAVAILABLE,
+        'Outbound mobile calling requires a configured SIP trunk.'
+      );
+    }
+
+    // Ring telecaller's SIP/WebRTC extension first when assigned, then bridge to outbound trunk dialplan
+    const endpoint = callerExtension
+      ? `PJSIP/${callerExtension}`
+      : `PJSIP/${customerNumber}@${sipTrunk}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
     try {
       const url = new URL(`${ariBaseUrl}/ari/channels`);
       url.searchParams.set('endpoint', endpoint);
-      url.searchParams.set('app', ariAppName);
+      if (callerExtension) {
+        url.searchParams.set('extension', customerNumber);
+        url.searchParams.set('context', targetContext);
+        url.searchParams.set('priority', '1');
+      } else {
+        url.searchParams.set('app', ariAppName);
+      }
       url.searchParams.set('callerId', callerNumber);
-      url.searchParams.set('extension', customerNumber);
-      url.searchParams.set('context', targetContext);
 
       const response = await fetch(url.toString(), {
         method: 'POST',
@@ -158,6 +174,8 @@ export class AsteriskProvider extends TelephonyProvider {
         body: JSON.stringify({
           variables: {
             CALLERID_NUM: callerNumber,
+            AGENT_EXT: callerExtension || '',
+            DESTINATION_NUM: customerNumber,
             RECORD_CALL: record ? '1' : '0',
           },
         }),
@@ -185,6 +203,80 @@ export class AsteriskProvider extends TelephonyProvider {
         HTTP_STATUS.SERVICE_UNAVAILABLE,
         `Asterisk ARI origination failed: ${error.message}`
       );
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async hangupCall(providerCallSid, asteriskConfig = null) {
+    const ariBaseUrl = (asteriskConfig?.ariBaseUrl || env.asterisk.ariBaseUrl || '').replace(/\/$/, '');
+    const ariUsername = asteriskConfig?.ariUsername || env.asterisk.ariUsername || '';
+    const ariPassword = asteriskConfig?.ariPassword || env.asterisk.ariPassword || '';
+
+    if (!ariBaseUrl || !ariUsername || !ariPassword) {
+      throw new ApiError(
+        HTTP_STATUS.SERVICE_UNAVAILABLE,
+        'Asterisk connection not configured. Contact your system administrator.'
+      );
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(
+        `${ariBaseUrl}/ari/channels/${encodeURIComponent(providerCallSid)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: this.buildBasicAuthHeader(ariUsername, ariPassword),
+          },
+          signal: controller.signal,
+        }
+      );
+      if (!response.ok && response.status !== 404) {
+        throw new ApiError(
+          HTTP_STATUS.BAD_GATEWAY,
+          `Asterisk hangup failed (${response.status})`
+        );
+      }
+      return { hungUp: true, status: CALL_STATUS.COMPLETED };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async holdCall(providerCallSid, hold = true, asteriskConfig = null) {
+    const ariBaseUrl = (asteriskConfig?.ariBaseUrl || env.asterisk.ariBaseUrl || '').replace(/\/$/, '');
+    const ariUsername = asteriskConfig?.ariUsername || env.asterisk.ariUsername || '';
+    const ariPassword = asteriskConfig?.ariPassword || env.asterisk.ariPassword || '';
+
+    if (!ariBaseUrl || !ariUsername || !ariPassword) {
+      throw new ApiError(
+        HTTP_STATUS.SERVICE_UNAVAILABLE,
+        'Asterisk connection not configured. Contact your system administrator.'
+      );
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(
+        `${ariBaseUrl}/ari/channels/${encodeURIComponent(providerCallSid)}/hold`,
+        {
+          method: hold ? 'POST' : 'DELETE',
+          headers: {
+            Authorization: this.buildBasicAuthHeader(ariUsername, ariPassword),
+          },
+          signal: controller.signal,
+        }
+      );
+      if (!response.ok) {
+        throw new ApiError(
+          HTTP_STATUS.BAD_GATEWAY,
+          `Asterisk ${hold ? 'hold' : 'resume'} failed (${response.status})`
+        );
+      }
+      return { onHold: hold, status: hold ? CALL_STATUS.ON_HOLD : CALL_STATUS.CONNECTED };
     } finally {
       clearTimeout(timeout);
     }

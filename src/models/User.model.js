@@ -30,7 +30,16 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Full name is required'],
       trim: true,
       minlength: [2, 'Full name must be at least 2 characters'],
-      maxlength: [120, 'Full name cannot exceed 120 characters'],
+      maxlength: [80, 'Full name cannot exceed 80 characters'],
+    },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      minlength: [3, 'Username must be at least 3 characters'],
+      maxlength: [30, 'Username cannot exceed 30 characters'],
+      match: [/^[a-zA-Z0-9_.]+$/, 'Username may only contain letters, numbers, underscores, and periods'],
+      default: undefined,
     },
     email: {
       type: String,
@@ -181,6 +190,20 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+userSchema.index(
+  { role: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { role: ROLES.SUPER_ADMIN },
+  }
+);
+userSchema.index(
+  { username: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { username: { $type: 'string' } },
+  }
+);
 userSchema.index(
   { organizationId: 1, employeeId: 1 },
   {

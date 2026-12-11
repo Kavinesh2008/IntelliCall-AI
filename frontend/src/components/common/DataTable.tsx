@@ -38,31 +38,31 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#A9B7CA]/15 bg-[#0D1627]/75">
+    <div className="neu-inset overflow-x-auto rounded-2xl p-1">
       <table className="w-full min-w-[680px] border-collapse text-left text-[15px]">
         <thead>
-          <tr className="border-b border-[#A9B7CA]/15 bg-[#111D30]">
+          <tr className="border-b border-slate-700/60/20 bg-[#BCCBD9]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3.5 text-xs font-bold uppercase tracking-[0.08em] text-[#A9B7CA] ${col.className || ''}`}
+                className={`px-4 py-3.5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#1E293B] ${col.className || ''}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#A9B7CA]/10">
+        <tbody className="divide-y divide-[#334155]/15">
           {data.map((row) => (
             <tr
               key={rowKey(row)}
               onClick={() => onRowClick?.(row)}
-              className={`bg-[#0D1627]/60 transition-colors hover:bg-[#172840]/75 ${
+              className={`bg-[#D7E2EC]/85 transition-colors hover:bg-[#E2EAF2] ${
                 onRowClick ? 'cursor-pointer' : ''
               }`}
             >
               {columns.map((col) => (
-                <td key={col.key} className={`px-4 py-4 align-middle text-[#F4F7FC] ${col.className || ''}`}>
+                <td key={col.key} className={`px-4 py-4 align-middle text-[#F8FAFC] ${col.className || ''}`}>
                   {col.render(row)}
                 </td>
               ))}

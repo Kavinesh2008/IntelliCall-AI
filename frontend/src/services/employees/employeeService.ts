@@ -11,6 +11,7 @@ export const employeeService = {
         (u) =>
           (!q || u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
           (!params?.role || u.role === params.role) &&
+          (!params?.branchId || u.branchId === params.branchId) &&
           (!params?.status || u.status === params.status)
       );
       return { employees: filtered, meta: makeMeta(filtered.length) };
@@ -27,18 +28,21 @@ export const employeeService = {
       const created: AuthUser = {
         id: `emp_${Date.now()}`,
         _id: `emp_${Date.now()}`,
-        employeeId: `EMP-${Math.floor(100 + Math.random() * 900)}`,
+        employeeId: payload.employeeId ? String(payload.employeeId) : `EMP-${Math.floor(100 + Math.random() * 900)}`,
         fullName: String(payload.fullName),
         email: String(payload.email),
         phone: payload.phone ? String(payload.phone) : null,
         role: payload.role as AuthUser['role'],
         organizationId: demoOrgId,
         branchId: payload.branchId ? String(payload.branchId) : null,
+        teamId: payload.teamId ? String(payload.teamId) : null,
+        extensionNumber: payload.extensionNumber ? String(payload.extensionNumber) : null,
         designation: payload.designation ? String(payload.designation) : null,
-        status: 'ACTIVE',
+        status: (payload.status as AuthUser['status']) || 'ACTIVE',
         workStatus: 'AVAILABLE',
         activeLeadCount: 0,
         maxLeadCapacity: Number(payload.maxLeadCapacity || 50),
+        createdAt: new Date().toISOString(),
       };
       mockState.users.unshift(created);
       return created;

@@ -101,12 +101,12 @@ export const AnalyticsPage: React.FC<{ personalOnly?: boolean }> = ({ personalOn
               />
             </div>
 
-            <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs text-[#9BAAA2]">
+            <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs text-[#A5B4C8]">
               <input
                 type="checkbox"
                 checked={includeSimulated}
                 onChange={(e) => setIncludeSimulated(e.target.checked)}
-                className="accent-[#00C878]"
+                className="accent-[#3B6FF5]"
               />
               Include simulated MOCK test calls
             </label>
@@ -196,20 +196,20 @@ export const AnalyticsPage: React.FC<{ personalOnly?: boolean }> = ({ personalOn
           <CardHeader
             title="Predictive Lead Priority (Explainable Heuristic)"
             description="Transparent rule-based prioritization (non-ML) ranked by interest, engagement, and follow-up urgency"
-            action={<Sparkles className="h-4 w-4 text-[#20E58B]" />}
+            action={<Sparkles className="h-4 w-4 text-[#38BDF8]" />}
           />
           <DataTable
             data={prioritizedLeads.slice(0, 15)}
             rowKey={(r) => String(r.leadId)}
-            emptyState={<p className="py-6 text-center text-xs text-[#9BAAA2]">No active leads to score.</p>}
+            emptyState={<p className="py-6 text-center text-xs text-[#A5B4C8]">No active leads to score.</p>}
             columns={[
               {
                 key: 'lead',
                 header: 'Lead',
                 render: (r) => (
                   <div>
-                    <p className="font-semibold text-[#F5F8F6]">{String(r.title)}</p>
-                    <p className="font-mono text-xs text-[#9BAAA2]">{String(r.leadCode)}</p>
+                    <p className="font-semibold text-[#F8FAFC]">{String(r.title)}</p>
+                    <p className="font-mono text-xs text-[#A5B4C8]">{String(r.leadCode)}</p>
                   </div>
                 ),
               },
@@ -219,7 +219,7 @@ export const AnalyticsPage: React.FC<{ personalOnly?: boolean }> = ({ personalOn
                 render: (r) => {
                   const intel = r.intelligence as Record<string, unknown>;
                   return (
-                    <span className="font-mono text-sm font-bold text-[#20E58B]">
+                    <span className="font-mono text-sm font-bold text-[#38BDF8]">
                       {String(intel?.priorityScore ?? 0)} / 100
                     </span>
                   );
@@ -239,7 +239,7 @@ export const AnalyticsPage: React.FC<{ personalOnly?: boolean }> = ({ personalOn
                 header: 'Recommended Action',
                 render: (r) => {
                   const intel = r.intelligence as Record<string, unknown>;
-                  return <span className="text-xs text-[#9BAAA2]">{String(intel?.recommendedNextAction || '—')}</span>;
+                  return <span className="text-xs text-[#A5B4C8]">{String(intel?.recommendedNextAction || '—')}</span>;
                 },
               },
             ]}

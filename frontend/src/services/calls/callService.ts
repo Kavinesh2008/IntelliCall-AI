@@ -110,6 +110,24 @@ export const callService = {
     return data.data.call;
   },
 
+  async hangup(callId: string): Promise<CallRecord> {
+    if (isMockDataMode()) {
+      return this.simulateStatus(callId, { status: 'COMPLETED', durationSeconds: 10 });
+    }
+    const { data } = await apiClient.post<ApiEnvelope<CallRecord>>(`/calls/${callId}/hangup`);
+    return data.data;
+  },
+
+  async toggleHold(callId: string, hold: boolean): Promise<CallRecord> {
+    if (isMockDataMode()) {
+      return this.simulateStatus(callId, { status: hold ? 'ON_HOLD' : 'CONNECTED' });
+    }
+    const { data } = await apiClient.post<ApiEnvelope<CallRecord>>(`/calls/${callId}/hold`, {
+      hold,
+    });
+    return data.data;
+  },
+
   async submitOutcome(
     callId: string,
     payload: {

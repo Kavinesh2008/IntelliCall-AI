@@ -65,15 +65,15 @@ export const ReportsPage: React.FC = () => {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#F4F7FC]">Personal Performance Report</h3>
-              <p className="text-sm text-[#A9B7CA]">30-day activity computed from MongoDB records</p>
+              <h3 className="font-display text-lg font-bold text-[#F8FAFC]">Personal Performance Report</h3>
+              <p className="text-sm text-[#A5B4C8]">30-day activity computed from MongoDB records</p>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#A9B7CA]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#A5B4C8]">
               <input
                 type="checkbox"
                 checked={includeSimulated}
                 onChange={(e) => setIncludeSimulated(e.target.checked)}
-                className="accent-[#38BDF8]"
+                className="accent-[#3B6FF5]"
               />
               Include simulated MOCK calls
             </label>
@@ -153,15 +153,15 @@ export const ReportsPage: React.FC = () => {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <span className="text-xs font-semibold text-[#F5F8F6]">
-              Total Customers Scoped: <strong className="text-[#20E58B]">{String(overview?.totalCustomers ?? 0)}</strong>
+            <span className="text-xs font-semibold text-[#F8FAFC]">
+              Total Customers Scoped: <strong className="text-[#3B6FF5]">{String(overview?.totalCustomers ?? 0)}</strong>
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#9BAAA2]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#A5B4C8]">
               <input
                 type="checkbox"
                 checked={includeSimulated}
                 onChange={(e) => setIncludeSimulated(e.target.checked)}
-                className="accent-[#00C878]"
+                className="accent-[#3B6FF5]"
               />
               Include simulated MOCK calls
             </label>
@@ -171,7 +171,7 @@ export const ReportsPage: React.FC = () => {
               size="sm"
               variant="secondary"
               onClick={() => handleExport('branches', 'csv')}
-              leftIcon={<Download className="h-3.5 w-3.5 text-[#20E58B]" />}
+              leftIcon={<Download className="h-3.5 w-3.5 text-[#3B6FF5]" />}
             >
               Branches CSV
             </Button>
@@ -179,7 +179,7 @@ export const ReportsPage: React.FC = () => {
               size="sm"
               variant="secondary"
               onClick={() => handleExport('employees', 'csv')}
-              leftIcon={<Download className="h-3.5 w-3.5 text-[#20E58B]" />}
+              leftIcon={<Download className="h-3.5 w-3.5 text-[#3B6FF5]" />}
             >
               Employees CSV
             </Button>
@@ -187,7 +187,7 @@ export const ReportsPage: React.FC = () => {
               size="sm"
               variant="secondary"
               onClick={() => handleExport('employees', 'xlsx')}
-              leftIcon={<Download className="h-3.5 w-3.5 text-[#20E58B]" />}
+              leftIcon={<Download className="h-3.5 w-3.5 text-[#3B6FF5]" />}
             >
               Excel (.xlsx)
             </Button>
@@ -207,7 +207,7 @@ export const ReportsPage: React.FC = () => {
         <DataTable
           data={branches}
           rowKey={(b) => String(b.branchId)}
-          emptyState={<p className="py-6 text-center text-xs text-[#9BAAA2]">No branch report data available.</p>}
+          emptyState={<p className="py-6 text-center text-xs text-[#A5B4C8]">No branch report data available.</p>}
           columns={[
             { key: 'name', header: 'Branch', render: (b) => <span className="font-semibold">{String(b.branchName)}</span> },
             { key: 'leads', header: 'Leads', render: (b) => String(b.totalLeads ?? 0) },
@@ -223,10 +223,10 @@ export const ReportsPage: React.FC = () => {
         <DataTable
           data={employees}
           rowKey={(e, ) => String(e.employeeId || e.fullName)}
-          emptyState={<p className="py-6 text-center text-xs text-[#9BAAA2]">No employee performance data available.</p>}
+          emptyState={<p className="py-6 text-center text-xs text-[#A5B4C8]">No employee performance data available.</p>}
           columns={[
             { key: 'name', header: 'Employee', render: (e) => <span className="font-semibold">{String(e.fullName)}</span> },
-            { key: 'role', header: 'Role', render: (e) => <span className="text-xs text-[#9BAAA2]">{String(e.role)}</span> },
+            { key: 'role', header: 'Role', render: (e) => <span className="text-xs text-[#A5B4C8]">{String(e.role)}</span> },
             { key: 'leads', header: 'Leads', render: (e) => String(e.totalLeads ?? 0) },
             { key: 'converted', header: 'Converted', render: (e) => String(e.convertedLeads ?? 0) },
             { key: 'calls', header: 'Calls Completed', render: (e) => `${String(e.completedCalls ?? 0)} / ${String(e.totalCalls ?? 0)}` },

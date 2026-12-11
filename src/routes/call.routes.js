@@ -64,6 +64,18 @@ router.post(
   callController.syncCallStatus
 );
 
+router.post(
+  '/:callId/hangup',
+  validate(callIdParamValidator),
+  callController.hangupCall
+);
+
+router.post(
+  '/:callId/hold',
+  validate(callIdParamValidator),
+  callController.toggleHoldCall
+);
+
 router.get(
   '/:callId/recording',
   validate(callIdParamValidator),

@@ -91,6 +91,29 @@ export const syncCallStatus = asyncHandler(async (req, res) => {
     );
 });
 
+export const hangupCall = asyncHandler(async (req, res) => {
+  const result = await callService.hangupCall({
+    actor: req.user,
+    callId: req.params.callId,
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(new ApiResponse(HTTP_STATUS.OK, 'Call ended', result));
+});
+
+export const toggleHoldCall = asyncHandler(async (req, res) => {
+  const result = await callService.toggleHoldCall({
+    actor: req.user,
+    callId: req.params.callId,
+    hold: req.body?.hold !== false,
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(new ApiResponse(HTTP_STATUS.OK, 'Call hold state updated', result));
+});
+
 export const getRecordingAccess = asyncHandler(async (req, res) => {
   const result = await callService.getAuthorizedRecordingAccess({
     actor: req.user,

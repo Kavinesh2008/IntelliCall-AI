@@ -108,6 +108,12 @@ const ensureCanInitiateCall = (actor) => {
       'Authentication role is required to initiate calls'
     );
   }
+  if (actor.status && actor.status !== ACCOUNT_STATUS.ACTIVE) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Your employee account is inactive and cannot initiate calls'
+    );
+  }
   if (
     actor.role === ROLES.SUPER_ADMIN ||
     actor.role === ROLES.BRANCH_ADMIN ||
@@ -116,7 +122,7 @@ const ensureCanInitiateCall = (actor) => {
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      `${actor.role.replace('_', ' ')} has call monitoring access only and cannot initiate calls`
+      `${actor.role.replace('_', ' ')} has call monitoring access only and cannot initiate personal calls`
     );
   }
   if (actor.role === ROLES.EMPLOYEE && !actor.canMakeCalls) {
@@ -196,7 +202,18 @@ export const initiateCall = async ({ actor, payload }) => {
     );
   }
 
-  const targetCustomerNumber = customer?.primaryPhone || payload.customerNumber;
+  const rawTargetNumber = customer?.primaryPhone || payload.customerNumber;
+  let normalizedE164 = normalizePhone(rawTargetNumber);
+  if (normalizedE164 && /^[6-9]\d{9}$/.test(normalizedE164)) {
+    normalizedE164 = `+91${normalizedE164}`;
+  }
+  if (!normalizedE164 || !/^\+[1-9]\d{6,14}$/.test(normalizedE164)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Invalid destination phone number. Provide a valid E.164 or 10-digit number.'
+    );
+  }
+  const targetCustomerNumber = normalizedE164;
 
   // Recording enabled only when org & branch permit it and disclosure/consent is recorded
   const policyPermitsRecording = Boolean(
@@ -212,6 +229,15 @@ export const initiateCall = async ({ actor, payload }) => {
   const selectedProviderName =
     payload.provider || telephonyConfig?.activeProvider || env.telephonyProvider;
   const provider = getTelephonyProvider(selectedProviderName);
+
+  if (!provider.isSimulated && provider.name === 'ASTERISK' && !actor.extensionNumber) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Extension not assigned. Contact your administrator before placing Asterisk calls.'
+    );
+  }
+
+  const correlationId = crypto.randomUUID();
   const call = await Call.create({
     callCode: generateCallCode(),
     organizationId,
@@ -234,10 +260,20 @@ export const initiateCall = async ({ actor, payload }) => {
     createdBy: actor._id,
   });
 
+  console.info('[CALL_TRACE]', {
+    correlationId,
+    callId: call._id.toString(),
+    callCode: call.callCode,
+    provider: provider.name,
+    isSimulated: provider.isSimulated,
+    branchId: branch._id.toString(),
+  });
+
   try {
     const providerResult = await provider.initiateCall({
       callerNumber,
       customerNumber: targetCustomerNumber,
+      callerExtension: actor.extensionNumber || null,
       record: recordingEnabled,
       asteriskConfig: telephonyConfig?.asterisk,
     });
@@ -1054,4 +1090,64 @@ export const updateInternalCallStatus = async ({ actor, callId, payload }) => {
     failureReason: payload.failureReason || null,
     eventKey: `internal:${call._id.toString()}:${payload.status}:${Date.now()}`,
   });
+};
+
+export const hangupCall = async ({ actor, callId }) => {
+  const call = await Call.findById(callId);
+  if (!call) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Call record not found');
+  }
+  await ensureCallAccess(actor, call);
+
+  if (TERMINAL_CALL_STATUSES.includes(call.status)) {
+    return call;
+  }
+
+  if (!call.isSimulated && call.provider === 'ASTERISK' && call.providerCallSid) {
+    const telephonyConfig = await TelephonyConfig.findOne({
+      organizationId: call.organizationId,
+    }).select('+asterisk.ariPassword');
+    const provider = getTelephonyProvider('ASTERISK');
+    await provider.hangupCall(call.providerCallSid, telephonyConfig?.asterisk);
+  }
+
+  const elapsedSeconds = call.startedAt
+    ? Math.max(1, Math.round((Date.now() - new Date(call.startedAt).getTime()) / 1000))
+    : 1;
+
+  const result = await applyCallStatusUpdate({
+    call,
+    status: CALL_STATUS.COMPLETED,
+    durationSeconds: elapsedSeconds,
+    eventKey: `hangup:${call._id.toString()}:${Date.now()}`,
+  });
+  return result.call;
+};
+
+export const toggleHoldCall = async ({ actor, callId, hold = true }) => {
+  const call = await Call.findById(callId);
+  if (!call) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Call record not found');
+  }
+  await ensureCallAccess(actor, call);
+
+  if (TERMINAL_CALL_STATUSES.includes(call.status)) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Cannot hold or resume a completed call');
+  }
+
+  if (!call.isSimulated && call.provider === 'ASTERISK' && call.providerCallSid) {
+    const telephonyConfig = await TelephonyConfig.findOne({
+      organizationId: call.organizationId,
+    }).select('+asterisk.ariPassword');
+    const provider = getTelephonyProvider('ASTERISK');
+    await provider.holdCall(call.providerCallSid, hold, telephonyConfig?.asterisk);
+  }
+
+  const nextStatus = hold ? CALL_STATUS.ON_HOLD : CALL_STATUS.CONNECTED;
+  const result = await applyCallStatusUpdate({
+    call,
+    status: nextStatus,
+    eventKey: `hold:${call._id.toString()}:${nextStatus}:${Date.now()}`,
+  });
+  return result.call;
 };

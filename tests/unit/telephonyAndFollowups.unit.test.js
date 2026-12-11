@@ -74,17 +74,30 @@ describe('Unit: Phases 10-13 Telephony, Exotel Adapter, Storage, Follow-ups & Ta
 
   it('refuses real Exotel calls when credentials are missing and verifies webhook HMAC signatures', async () => {
     const exotel = new ExotelProvider();
-    assert.equal(exotel.isSimulated, false);
-    assert.equal(exotel.isConfigured(), false);
+    const prevKey = env.exotel.apiKey;
+    const prevToken = env.exotel.apiToken;
+    const prevSid = env.exotel.accountSid;
+    try {
+      env.exotel.apiKey = '';
+      env.exotel.apiToken = '';
+      env.exotel.accountSid = '';
 
-    await assert.rejects(
-      () =>
-        exotel.initiateCall({
-          callerNumber: '+918011112222',
-          customerNumber: '+919876543210',
-        }),
-      (err) => err.statusCode === 503
-    );
+      assert.equal(exotel.isSimulated, false);
+      assert.equal(exotel.isConfigured(), false);
+
+      await assert.rejects(
+        () =>
+          exotel.initiateCall({
+            callerNumber: '+918011112222',
+            customerNumber: '+919876543210',
+          }),
+        (err) => err.statusCode === 503
+      );
+    } finally {
+      env.exotel.apiKey = prevKey;
+      env.exotel.apiToken = prevToken;
+      env.exotel.accountSid = prevSid;
+    }
 
     const prevSecret = env.exotel.webhookSecret;
     env.exotel.webhookSecret = 'super_secret_webhook_key';

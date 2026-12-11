@@ -44,6 +44,25 @@ export const formatCurrencyINR = (amount?: number | null): string => {
   }).format(amount);
 };
 
+const ROLE_DISPLAY_NAMES: Record<string, string> = {
+  SUPER_ADMIN: 'Organization Owner',
+  BRANCH_ADMIN: 'Branch Head',
+  BRANCH_MANAGER: 'Branch Manager',
+  TEAM_LEADER: 'Team Lead',
+  TELECALLER: 'Customer Advisor',
+  EMPLOYEE: 'Operations Associate',
+};
+
+export const formatRoleDisplayName = (role?: string | null): string => {
+  if (!role) return '';
+  if (ROLE_DISPLAY_NAMES[role]) return ROLE_DISPLAY_NAMES[role];
+  return role
+    .toLowerCase()
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+};
+
 export const downloadCsvBlob = (csvText: string, filename: string) => {
   const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

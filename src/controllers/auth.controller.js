@@ -30,6 +30,20 @@ export const bootstrapSuperAdmin = asyncHandler(async (req, res) => {
     );
 });
 
+export const signupSuperAdmin = asyncHandler(async (req, res) => {
+  const result = await authService.signupInitialSuperAdmin(req.body);
+
+  res
+    .status(HTTP_STATUS.CREATED)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.CREATED,
+        'Organization and Super Admin account created successfully',
+        result
+      )
+    );
+});
+
 export const register = asyncHandler(async (req, res) => {
   const result = await authService.registerUser(req.body);
 

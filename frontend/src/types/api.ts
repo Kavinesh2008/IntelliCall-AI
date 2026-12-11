@@ -37,6 +37,7 @@ export interface AuthUser {
   _id?: string;
   employeeId?: string | null;
   fullName: string;
+  username?: string | null;
   email: string;
   phone?: string | null;
   role: UserRole;
@@ -217,6 +218,7 @@ export interface Lead {
 export interface CallRecord {
   _id: string;
   callCode: string;
+  failureReason?: string | null;
   organizationId: string;
   branchId: string;
   leadId?: { _id: string; leadCode: string; title: string; status: string } | string | null;

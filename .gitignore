@@ -5,6 +5,14 @@ node_modules/
 .env
 .env.local
 .env.*.local
+!.env.example
+
+# Build & coverage artifacts
+dist/
+frontend/dist/
+*.tsbuildinfo
+.vercel/
+coverage/
 
 # Logs
 logs/

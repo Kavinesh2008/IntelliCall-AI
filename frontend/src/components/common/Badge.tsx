@@ -4,12 +4,12 @@ import { cn } from '../../utils/cn';
 type BadgeVariant = 'emerald' | 'neutral' | 'amber' | 'rose' | 'sky' | 'violet';
 
 const variantMap: Record<BadgeVariant, string> = {
-  emerald: 'border-[#35C98A]/35 bg-[#35C98A]/15 text-[#5CE0A8]',
-  neutral: 'border-[#A9B7CA]/25 bg-white/[0.06] text-[#A9B7CA]',
-  amber: 'border-[#F5B94C]/40 bg-[#F5B94C]/15 text-[#FCD37D]',
-  rose: 'border-[#F16D7A]/40 bg-[#F16D7A]/16 text-[#F89AA3]',
-  sky: 'border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#7DD3FC]',
-  violet: 'border-[#9275F5]/40 bg-[#9275F5]/16 text-[#C4B5FD]',
+  emerald: 'border-[#10B981]/35 bg-[#10B981]/15 text-[#065F46]',
+  neutral: 'border-[#526478]/25 bg-[#526478]/12 text-[#A5B4C8]',
+  amber: 'border-[#F59E0B]/45 bg-[#F59E0B]/18 text-[#92400E]',
+  rose: 'border-[#F43F5E]/40 bg-[#F43F5E]/15 text-[#9F1239]',
+  sky: 'border-[#3B6FF5]/35 bg-[#3B6FF5]/15 text-[#1E40AF]',
+  violet: 'border-[#7C6FF6]/40 bg-[#7C6FF6]/15 text-[#4C1D95]',
 };
 
 export const getStatusVariant = (value?: string | null): BadgeVariant => {
@@ -63,7 +63,7 @@ export const Badge: React.FC<{
 }> = ({ children, variant = 'neutral', className }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide',
+      'inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-semibold tracking-wide',
       variantMap[variant],
       className
     )}

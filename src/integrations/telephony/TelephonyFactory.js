@@ -1,6 +1,7 @@
 import { env } from '../../config/env.js';
 import { TELEPHONY_PROVIDERS } from '../../constants/call.js';
 import { AsteriskProvider } from './AsteriskProvider.js';
+import { getAriClientStatus } from './AsteriskAriClient.js';
 import { ExotelProvider } from './ExotelProvider.js';
 import { MockTelephonyProvider } from './MockTelephonyProvider.js';
 import { PlivoProvider } from './PlivoProvider.js';
@@ -32,6 +33,7 @@ export const getTelephonyProviderStatus = () => {
     activeProvider: active.name,
     isSimulated: active.isSimulated,
     isConfigured: active.isConfigured(),
+    ariEventStream: getAriClientStatus(),
     availableProviders: Object.values(providers).map((p) => ({
       name: p.name,
       isSimulated: p.isSimulated,

@@ -27,18 +27,32 @@ const { LEAD_SOURCE, LEAD_STATUS } = await import('../../src/constants/lead.js')
 
 describe('Unit: Phases 14-21 AI Safety, Analytics, Predictive Intel, Audit & Jobs', () => {
   it('keeps AI and Email providers safely disabled when credentials are unset (no fake results)', async () => {
-    assert.equal(aiProvider.isConfigured(), false);
-    await assert.rejects(
-      () => aiProvider.analyzeTranscript({ transcript: 'Hello' }),
-      (err) => err.statusCode === 503
-    );
+    const { env } = await import('../../src/config/env.js');
+    const prevAiProvider = env.ai.provider;
+    const prevAiKey = env.ai.apiKey;
+    const prevEmailProvider = env.email.provider;
+    try {
+      env.ai.provider = '';
+      env.ai.apiKey = '';
+      env.email.provider = '';
 
-    assert.equal(emailProvider.isConfigured(), false);
-    const emailRes = await emailProvider.sendEmail({
-      to: 'user@intellicall.ai',
-      subject: 'Test',
-    });
-    assert.equal(emailRes.sent, false);
+      assert.equal(aiProvider.isConfigured(), false);
+      await assert.rejects(
+        () => aiProvider.analyzeTranscript({ transcript: 'Hello' }),
+        (err) => err.statusCode === 503
+      );
+
+      assert.equal(emailProvider.isConfigured(), false);
+      const emailRes = await emailProvider.sendEmail({
+        to: 'user@intellicall.ai',
+        subject: 'Test',
+      });
+      assert.equal(emailRes.sent, false);
+    } finally {
+      env.ai.provider = prevAiProvider;
+      env.ai.apiKey = prevAiKey;
+      env.email.provider = prevEmailProvider;
+    }
   });
 
   it('computes deterministic performance metrics without fabricating rates', () => {

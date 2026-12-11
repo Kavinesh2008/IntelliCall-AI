@@ -94,9 +94,9 @@ export const AiIntelligencePage: React.FC = () => {
       {error && <ErrorBanner message={error} onRetry={loadData} />}
 
       {/* Clear configuration notice */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900">
         <div className="flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-800" />
           <span>
             {aiDisabledReason
               ? aiDisabledReason
@@ -167,18 +167,18 @@ export const AiIntelligencePage: React.FC = () => {
                     className={`w-full rounded-xl border p-3 text-left text-xs transition ${
                       displayedItem._id === a._id
                         ? 'border-[#00C878]/40 bg-[#00C878]/10'
-                        : 'border-white/[0.08] bg-[#0B100E] hover:border-white/15'
+                        : 'border-slate-700/60/20 neu-inset hover:border-white/15'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#F5F8F6]">
+                      <span className="font-semibold text-[#F8FAFC]">
                         {typeof a.callId === 'object' && a.callId ? a.callId.callCode : 'Call'}
                       </span>
                       <Badge variant={getStatusVariant(a.sentiment || a.status)}>
                         {a.sentiment || a.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[#9BAAA2]">
+                    <p className="mt-1 line-clamp-2 text-xs text-[#A5B4C8]">
                       {a.summary || 'Pending summary'}
                     </p>
                   </button>
@@ -211,21 +211,21 @@ export const AiIntelligencePage: React.FC = () => {
               />
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="text-[11px] text-[#9BAAA2]">Customer Intent</p>
-                  <p className="mt-1 text-xs font-semibold text-[#F5F8F6]">
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="text-xs text-[#A5B4C8]">Customer Intent</p>
+                  <p className="mt-1 text-xs font-semibold text-[#F8FAFC]">
                     {displayedItem.customerIntent || '—'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="text-[11px] text-[#9BAAA2]">Suggested Outcome</p>
-                  <p className="mt-1 text-xs font-semibold text-[#20E58B]">
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="text-xs text-[#A5B4C8]">Suggested Outcome</p>
+                  <p className="mt-1 text-xs font-semibold text-[#38BDF8]">
                     {displayedItem.suggestedOutcome || '—'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="text-[11px] text-[#9BAAA2]">Quality Score</p>
-                  <p className="mt-1 font-display text-lg font-bold text-[#F5F8F6]">
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="text-xs text-[#A5B4C8]">Quality Score</p>
+                  <p className="mt-1 font-display text-lg font-bold text-[#F8FAFC]">
                     {displayedItem.qualityScore !== null && displayedItem.qualityScore !== undefined
                       ? `${displayedItem.qualityScore}/100`
                       : '—'}
@@ -233,41 +233,41 @@ export const AiIntelligencePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0B100E] p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#20E58B]">
+              <div className="mt-4 rounded-xl border border-slate-700/60/20 neu-inset p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#38BDF8]">
                   <Brain className="h-4 w-4" /> Executive Summary
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#F5F8F6]">
+                <p className="mt-2 text-xs leading-relaxed text-[#F8FAFC]">
                   {displayedItem.summary || 'No summary generated.'}
                 </p>
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-3 text-xs">
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#F5F8F6]">
-                    <Target className="h-3.5 w-3.5 text-[#20E58B]" /> Requirements
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
+                    <Target className="h-3.5 w-3.5 text-[#38BDF8]" /> Requirements
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#9BAAA2]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
                     {(displayedItem.requirements || []).map((r, i) => (
                       <li key={i}>{r}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="flex items-center gap-1.5 font-semibold text-amber-300">
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="flex items-center gap-1.5 font-semibold text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" /> Objections
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#9BAAA2]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
                     {(displayedItem.objections || []).map((o, i) => (
                       <li key={i}>{o}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-xl bg-[#0B100E] p-4">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#20E58B]">
+                <div className="rounded-xl neu-inset p-4">
+                  <p className="flex items-center gap-1.5 font-semibold text-[#38BDF8]">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Action Items
                   </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#9BAAA2]">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[#A5B4C8]">
                     {(displayedItem.promisedActions || []).map((p, i) => (
                       <li key={i}>{p}</li>
                     ))}
@@ -275,11 +275,11 @@ export const AiIntelligencePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0B100E] p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F8F6]">
-                  <FileText className="h-4 w-4 text-[#9BAAA2]" /> Transcript
+              <div className="mt-4 rounded-xl border border-slate-700/60/20 neu-inset p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC]">
+                  <FileText className="h-4 w-4 text-[#A5B4C8]" /> Transcript
                 </p>
-                <p className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#9BAAA2]">
+                <p className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#A5B4C8]">
                   {displayedItem.transcript || 'Transcript not available.'}
                 </p>
               </div>

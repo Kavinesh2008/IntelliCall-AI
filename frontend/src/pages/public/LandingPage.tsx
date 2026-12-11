@@ -19,7 +19,6 @@ import {
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { Button } from '../../components/common/Button';
 import { CallWaveform } from '../../components/common/CallWaveform';
-import { TelecallingHeroIllustration } from '../../components/common/Illustrations';
 import { AnimatedCounter, ScrollReveal } from '../../components/common/MotionPrimitives';
 
 const STORY_SCENES = [
@@ -30,7 +29,7 @@ const STORY_SCENES = [
     description:
       'Every enquiry—from web forms, campaigns, or Excel imports—is validated, checked for duplicates, and routed to the right branch automatically.',
     badge: 'New Lead',
-    pill: 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/35',
+    pill: 'bg-[#3B6FF5]/12 text-[#3B6FF5] border-[#3B6FF5]/30',
   },
   {
     id: 2,
@@ -39,7 +38,7 @@ const STORY_SCENES = [
     description:
       'Branch Admins and Team Leaders distribute leads across available telecallers with full ownership history and strict branch isolation.',
     badge: 'Assigned',
-    pill: 'bg-[#9275F5]/18 text-[#C4B5FD] border-[#9275F5]/40',
+    pill: 'bg-[#7C6FF6]/15 text-[#6D28D9] border-[#7C6FF6]/35',
   },
   {
     id: 3,
@@ -48,7 +47,7 @@ const STORY_SCENES = [
     description:
       'Telecallers dial directly from the workspace or lead card with real-time status events, call timer, mute, and authorized recording policies.',
     badge: 'Answered • 01:42',
-    pill: 'bg-[#23C6B7]/15 text-[#23C6B7] border-[#23C6B7]/35',
+    pill: 'bg-[#0891B2]/15 text-[#0E7490] border-[#0891B2]/35',
   },
   {
     id: 4,
@@ -57,7 +56,7 @@ const STORY_SCENES = [
     description:
       'The moment a call ends, the disposition modal opens automatically—capturing Interested, Not Interested, or Callback Required without duplicates.',
     badge: 'Callback Required',
-    pill: 'bg-[#F5B94C]/18 text-[#FCD37D] border-[#F5B94C]/40',
+    pill: 'bg-amber-500/15 text-amber-700 border-amber-500/35',
   },
   {
     id: 5,
@@ -66,7 +65,7 @@ const STORY_SCENES = [
     description:
       'Callbacks land immediately on the telecaller and branch follow-up calendar with overdue alerts and one-click rescheduling.',
     badge: 'Scheduled',
-    pill: 'bg-[#35C98A]/18 text-[#5CE0A8] border-[#35C98A]/35',
+    pill: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
   },
   {
     id: 6,
@@ -75,14 +74,14 @@ const STORY_SCENES = [
     description:
       'Track call outcomes, lead conversions, and follow-up completion across Coimbatore Central, Bengaluru North, and Chennai South—with CSV, Excel, and PDF exports.',
     badge: 'Live BI',
-    pill: 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/35',
+    pill: 'bg-[#3B6FF5]/12 text-[#3B6FF5] border-[#3B6FF5]/30',
   },
 ];
 
 const PREVIEW_ROLES = [
   {
     key: 'SUPER_ADMIN',
-    label: 'Super Admin',
+    label: 'Organization Owner',
     headline: 'Organization & Multi-Branch Governance',
     metrics: [
       { label: 'Active Branches', val: '3 Branches' },
@@ -92,8 +91,8 @@ const PREVIEW_ROLES = [
   },
   {
     key: 'BRANCH_ADMIN',
-    label: 'Branch Admin',
-    headline: 'Coimbatore Central (BRANCH1) Operations',
+    label: 'Branch Head',
+    headline: 'Coimbatore Central Operations',
     metrics: [
       { label: 'Branch Teams', val: '4 Active Teams' },
       { label: 'Leads Pipeline', val: '128 Scoped Leads' },
@@ -102,17 +101,17 @@ const PREVIEW_ROLES = [
   },
   {
     key: 'TEAM_LEADER',
-    label: 'Team Leader',
+    label: 'Team Lead',
     headline: 'Enterprise Outbound Team Supervision',
     metrics: [
-      { label: 'Team Members', val: '8 Telecallers' },
+      { label: 'Team Members', val: '8 Customer Advisors' },
       { label: 'Calls Today', val: '64 Connected' },
       { label: 'Overdue Alerts', val: '2 Pending Review' },
     ],
   },
   {
     key: 'TELECALLER',
-    label: 'Telecaller',
+    label: 'Customer Advisor',
     headline: 'Personal Calling Workspace & Callbacks',
     metrics: [
       { label: 'Assigned Queue', val: '18 Active Leads' },
@@ -131,35 +130,38 @@ export const LandingPage: React.FC = () => {
   const currentPreview = PREVIEW_ROLES.find((r) => r.key === previewRole) || PREVIEW_ROLES[0];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#F4F7FC]">
+    <div className="min-h-screen bg-[#080D18] text-[#F8FAFC]">
       {/* Sticky Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#A9B7CA]/15 bg-[#0B1220]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/45 bg-[#C2D0DE]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
           <Link to="/" className="shrink-0">
-            <BrandLogo />
+            <BrandLogo tone="dark" />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-[15px] font-medium text-[#A9B7CA] md:flex">
-            <a href="#workflow" className="transition hover:text-[#F4F7FC]">
-              Workflow Story
+          <nav className="hidden items-center gap-7 text-[15px] font-semibold text-[#A5B4C8] md:flex">
+            <a href="#top" className="transition hover:text-[#F8FAFC]">
+              Home
             </a>
-            <a href="#showcase" className="transition hover:text-[#F4F7FC]">
-              Workspace Previews
+            <a href="#workflow" className="transition hover:text-[#F8FAFC]">
+              Features
             </a>
-            <a href="#analytics-preview" className="transition hover:text-[#F4F7FC]">
-              Platform Features
+            <a href="#analytics-preview" className="transition hover:text-[#F8FAFC]">
+              About
+            </a>
+            <a href="#contact" className="transition hover:text-[#F8FAFC]">
+              Contact
             </a>
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
             <Link to="/login">
-              <Button variant="ghost" size="md">
-                Sign In
+              <Button variant="secondary" size="md">
+                Log In
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/signup">
               <Button size="md" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Get Started
+                Sign Up
               </Button>
             </Link>
           </div>
@@ -168,31 +170,42 @@ export const LandingPage: React.FC = () => {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="neu-elevated rounded-xl p-2 text-[#F4F7FC] md:hidden"
+            className="neu-elevated rounded-xl p-2 text-[#F8FAFC] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-[#A9B7CA]/15 bg-[#111D30] px-5 py-4 md:hidden">
+          <div className="border-t border-slate-700/60 bg-[#111B2E] px-5 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-base">
-              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#A9B7CA]">
-                Workflow Story
+              <a href="#top" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+                Home
               </a>
-              <a href="#showcase" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#A9B7CA]">
-                Workspace Previews
+              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+                Features
               </a>
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="mt-2 w-full">Enter IntelliCall Workspace</Button>
-              </Link>
+              <a href="#analytics-preview" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+                About
+              </a>
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1.5 font-semibold text-[#A5B4C8]">
+                Contact
+              </a>
+              <div className="mt-2 grid grid-cols-2 gap-2.5">
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="secondary" className="w-full">Log In</Button>
+                </Link>
+                <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>
+                  <Button className="w-full">Sign Up</Button>
+                </Link>
+              </div>
             </div>
           </div>
         )}
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-[#A9B7CA]/15 py-16 sm:py-24 lg:py-28 emerald-beam-bg">
+      <section id="top" className="relative overflow-hidden border-b border-slate-700/60 py-16 sm:py-24 lg:py-28 emerald-beam-bg">
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -200,21 +213,21 @@ export const LandingPage: React.FC = () => {
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#9275F5]/40 bg-[#9275F5]/12 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
-              <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" /> Enterprise Telecalling ERP & CRM
+            <div className="neu-elevated inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#3B6FF5]">
+              <Sparkles className="h-3.5 w-3.5 text-[#0891B2]" /> Enterprise Telecalling ERP & CRM
             </div>
 
-            <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-[#F4F7FC] sm:text-6xl lg:text-[4.75rem]">
+            <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-[#F8FAFC] sm:text-6xl lg:text-[4.5rem]">
               Every Conversation.
               <br />
-              <span className="bg-gradient-to-r from-[#9275F5] via-[#38BDF8] to-[#23C6B7] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#3B6FF5] via-[#0891B2] to-[#7C6FF6] bg-clip-text text-transparent">
                 One Intelligent Workspace.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#A9B7CA] sm:text-xl">
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#A5B4C8] sm:text-xl">
               Manage your branches, connect your teams, organize customer relationships and streamline
-              every calling operation from one centralized platform.
+              every calling operation from one Neo-Tactile centralized platform.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -224,54 +237,60 @@ export const LandingPage: React.FC = () => {
                 </Button>
               </Link>
               <a href="#workflow">
-                <Button variant="outline" size="pill">
+                <Button variant="secondary" size="pill">
                   Explore Platform
                 </Button>
               </a>
             </div>
 
-            <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-[#A9B7CA]/15 pt-6">
+            <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-[#526478]/20 pt-6">
               <div>
-                <p className="font-display text-2xl font-bold text-[#F4F7FC] sm:text-3xl">
+                <p className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
                   <AnimatedCounter value={6} />
                 </p>
-                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Enforced Roles</p>
+                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Enforced Roles</p>
               </div>
               <div>
-                <p className="font-display text-2xl font-bold text-[#23C6B7] sm:text-3xl">
+                <p className="font-display text-2xl font-bold text-[#3B6FF5] sm:text-3xl">
                   <AnimatedCounter value={3} />
                 </p>
-                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Branch Architecture</p>
+                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Branch Architecture</p>
               </div>
               <div>
-                <p className="font-display text-2xl font-bold text-[#38BDF8] sm:text-3xl">
+                <p className="font-display text-2xl font-bold text-[#0891B2] sm:text-3xl">
                   <AnimatedCounter value={100} suffix="%" />
                 </p>
-                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Tenant Isolated</p>
+                <p className="mt-0.5 text-xs font-medium text-[#A5B4C8] sm:text-sm">Tenant Isolated</p>
               </div>
             </div>
           </motion.div>
 
-          {/* Right Custom Vector Illustration + Floating Call Preview */}
+          {/* Right 3D Hero Visual + Charcoal Contrast Call Dock */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-4 lg:col-span-5"
           >
-            <TelecallingHeroIllustration className="mx-auto max-w-[360px]" />
-            <div className="glass-card rounded-3xl p-5">
+            <div className="neu-surface overflow-hidden rounded-3xl p-3">
+              <img
+                src="/assets/hero-telecaller-3d.jpg"
+                alt="IntelliCall 3D Enterprise Telecalling Workspace"
+                className="h-64 w-full rounded-2xl object-cover sm:h-72"
+              />
+            </div>
+            <div className="neu-dock rounded-3xl p-5 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#23C6B7]/20 text-[#23C6B7]">
+                  <div className="cyan-glow-ring flex h-11 w-11 items-center justify-center rounded-full bg-[#1E2936] text-[#22D3EE]">
                     <PhoneCall className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#F4F7FC]">Ms. Priya Sharma • Ext 1001</p>
-                    <p className="text-xs text-[#A9B7CA]">Coimbatore Central (Illustrative Preview)</p>
+                    <p className="text-sm font-bold text-white">Ms. Priya Sharma • Ext 1001</p>
+                    <p className="text-xs text-[#94A3B8]">Coimbatore Central (Illustrative Preview)</p>
                   </div>
                 </div>
-                <span className="font-mono text-sm font-bold text-[#38BDF8]">01:42</span>
+                <span className="font-mono text-sm font-bold text-[#22D3EE]">01:42</span>
               </div>
               <div className="mt-3">
                 <CallWaveform active color="cyan" bars={16} />
@@ -285,13 +304,13 @@ export const LandingPage: React.FC = () => {
       <section id="workflow" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <ScrollReveal>
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#38BDF8]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#3B6FF5]">
               Animated Workflow Story
             </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#F4F7FC] sm:text-4xl lg:text-5xl">
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-5xl">
               From Lead Capture to Performance Insights.
             </h2>
-            <p className="mt-4 text-base text-[#A9B7CA] sm:text-lg">
+            <p className="mt-4 text-base text-[#A5B4C8] sm:text-lg">
               Follow how every customer interaction moves seamlessly through IntelliCall.
             </p>
           </div>
@@ -308,55 +327,55 @@ export const LandingPage: React.FC = () => {
                   onClick={() => setActiveScene(scene.id)}
                   onViewportEnter={() => setActiveScene(scene.id)}
                   viewport={{ amount: 0.55 }}
-                  className={`w-full rounded-3xl border p-5 text-left transition-all ${
+                  className={`w-full rounded-3xl p-5 text-left transition-all ${
                     isActive
-                      ? 'border-[#9275F5]/55 bg-[#111D30] shadow-[0_14px_36px_rgba(146,117,245,0.16)]'
-                      : 'border-[#A9B7CA]/12 bg-[#111D30]/45 opacity-75 hover:opacity-100'
+                      ? 'neu-surface ring-2 ring-[#3B6FF5]/45'
+                      : 'neu-elevated opacity-80 hover:opacity-100'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#3B6FF5]">
                       {scene.tag}
                     </span>
                     <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${scene.pill}`}>
                       {scene.badge}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-display text-xl font-bold text-[#F4F7FC]">{scene.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#A9B7CA]">{scene.description}</p>
+                  <h3 className="mt-2 font-display text-xl font-bold text-[#F8FAFC]">{scene.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#A5B4C8]">{scene.description}</p>
                 </motion.button>
               );
             })}
           </div>
 
           <div className="lg:sticky lg:top-24 lg:col-span-7">
-            <div className="glass-card rounded-3xl p-6 sm:p-8">
-              <div className="flex items-center justify-between border-b border-[#A9B7CA]/15 pb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#A9B7CA]">
+            <div className="neu-surface rounded-3xl p-6 sm:p-8">
+              <div className="flex items-center justify-between border-b border-[#526478]/15 pb-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
                   Scene {String(activeScene).padStart(2, '0')} / 06 • Illustrative Preview
                 </span>
-                <span className="rounded-full bg-[#9275F5]/20 px-3 py-1 text-xs font-bold text-[#C4B5FD]">
+                <span className="rounded-full bg-[#3B6FF5]/15 px-3 py-1 text-xs font-bold text-[#3B6FF5]">
                   {STORY_SCENES[activeScene - 1]?.badge}
                 </span>
               </div>
 
               {activeScene === 1 && (
-                <div className="mt-6 rounded-3xl border border-[#38BDF8]/30 bg-[#172840]/80 p-6">
+                <div className="neu-elevated mt-6 rounded-3xl p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-bold uppercase text-[#38BDF8]">New Inbound Lead</p>
-                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F4F7FC]">
+                      <p className="text-xs font-bold uppercase text-[#3B6FF5]">New Inbound Lead</p>
+                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F8FAFC]">
                         Ms. Priya Sharma
                       </h4>
-                      <p className="mt-1 text-sm text-[#A9B7CA]">+91 98422 10450 • Website Enquiry</p>
+                      <p className="mt-1 text-sm text-[#A5B4C8]">+91 98422 10450 • Website Enquiry</p>
                     </div>
-                    <GitBranch className="h-6 w-6 text-[#38BDF8]" />
+                    <GitBranch className="h-6 w-6 text-[#3B6FF5]" />
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-                    <span className="neu-elevated rounded-xl px-3.5 py-2 text-[#F4F7FC]">
-                      Branch: Coimbatore Central (BRANCH1)
+                    <span className="neu-inset rounded-xl px-3.5 py-2 text-[#F8FAFC]">
+                      Branch: Coimbatore Central
                     </span>
-                    <span className="neu-elevated rounded-xl px-3.5 py-2 text-[#23C6B7]">
+                    <span className="neu-inset rounded-xl px-3.5 py-2 text-[#0891B2]">
                       Enquiry: Business Software Enquiry
                     </span>
                   </div>
@@ -366,37 +385,37 @@ export const LandingPage: React.FC = () => {
               {activeScene === 2 && (
                 <div className="mt-6 grid gap-3 sm:grid-cols-3">
                   <div className="neu-elevated rounded-2xl p-4">
-                    <Building2 className="h-5 w-5 text-[#38BDF8]" />
-                    <p className="mt-2 text-xs text-[#A9B7CA]">Branch</p>
-                    <p className="font-bold text-[#F4F7FC]">Coimbatore Central</p>
+                    <Building2 className="h-5 w-5 text-[#3B6FF5]" />
+                    <p className="mt-2 text-xs text-[#A5B4C8]">Branch</p>
+                    <p className="font-bold text-[#F8FAFC]">Coimbatore Central</p>
                   </div>
                   <div className="neu-elevated rounded-2xl p-4">
-                    <Users className="h-5 w-5 text-[#9275F5]" />
-                    <p className="mt-2 text-xs text-[#A9B7CA]">Team</p>
-                    <p className="font-bold text-[#F4F7FC]">Enterprise Desk</p>
+                    <Users className="h-5 w-5 text-[#7C6FF6]" />
+                    <p className="mt-2 text-xs text-[#A5B4C8]">Team</p>
+                    <p className="font-bold text-[#F8FAFC]">Enterprise Desk</p>
                   </div>
                   <div className="neu-elevated rounded-2xl p-4">
-                    <PhoneIncoming className="h-5 w-5 text-[#23C6B7]" />
-                    <p className="mt-2 text-xs text-[#A9B7CA]">Telecaller</p>
-                    <p className="font-bold text-[#F4F7FC]">Mr. Arjun Raj • Ext 1001</p>
+                    <PhoneIncoming className="h-5 w-5 text-[#0891B2]" />
+                    <p className="mt-2 text-xs text-[#A5B4C8]">Telecaller</p>
+                    <p className="font-bold text-[#F8FAFC]">Mr. Arjun Raj • Ext 1001</p>
                   </div>
                 </div>
               )}
 
               {activeScene === 3 && (
-                <div className="neu-inset mt-6 space-y-5 rounded-3xl p-6">
+                <div className="neu-dock mt-6 space-y-5 rounded-3xl p-6 text-white">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-bold uppercase text-[#23C6B7]">Active Call Session</p>
-                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F4F7FC]">
+                      <p className="text-xs font-bold uppercase text-[#22D3EE]">Active Call Session</p>
+                      <h4 className="mt-1 font-display text-2xl font-extrabold text-white">
                         Ms. Priya Sharma
                       </h4>
-                      <p className="text-sm text-[#A9B7CA]">+91 98422 10450 • Handled by Mr. Arjun Raj</p>
+                      <p className="text-sm text-[#94A3B8]">+91 98422 10450 • Handled by Mr. Arjun Raj</p>
                     </div>
-                    <span className="font-mono text-2xl font-extrabold text-[#38BDF8]">01:42</span>
+                    <span className="font-mono text-2xl font-extrabold text-[#22D3EE]">01:42</span>
                   </div>
                   <CallWaveform active color="cyan" bars={16} className="h-14" />
-                  <div className="flex items-center justify-between text-xs text-[#A9B7CA]">
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Status: Answered</span>
                     <span>Recording policy: Active</span>
                   </div>
@@ -405,7 +424,7 @@ export const LandingPage: React.FC = () => {
 
               {activeScene === 4 && (
                 <div className="mt-6 space-y-4">
-                  <p className="text-sm font-semibold text-[#A9B7CA]">
+                  <p className="text-sm font-semibold text-[#A5B4C8]">
                     Call ended — select disposition to update lead & schedule callback:
                   </p>
                   <div className="grid grid-cols-2 gap-3">
@@ -414,13 +433,13 @@ export const LandingPage: React.FC = () => {
                         key={opt}
                         type="button"
                         onClick={() => setSelectedOutcome(opt)}
-                        className={`rounded-2xl border p-4 text-left text-sm font-bold transition ${
+                        className={`rounded-2xl p-4 text-left text-sm font-bold transition ${
                           selectedOutcome === opt
-                            ? 'border-[#9275F5] bg-[#9275F5]/20 text-[#F4F7FC]'
-                            : 'border-[#A9B7CA]/15 bg-[#111D30] text-[#A9B7CA]'
+                            ? 'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white shadow-md'
+                            : 'neu-elevated text-[#F8FAFC]'
                         }`}
                       >
-                        <CheckCircle2 className="mb-1.5 h-4 w-4 text-[#23C6B7]" />
+                        <CheckCircle2 className={`mb-1.5 h-4 w-4 ${selectedOutcome === opt ? 'text-[#22D3EE]' : 'text-[#3B6FF5]'}`} />
                         {opt}
                       </button>
                     ))}
@@ -432,10 +451,10 @@ export const LandingPage: React.FC = () => {
                 <div className="neu-elevated mt-6 rounded-3xl p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CalendarClock className="h-5 w-5 text-[#F5B94C]" />
-                      <h4 className="font-display text-lg font-bold text-[#F4F7FC]">Follow-Up Calendar</h4>
+                      <CalendarClock className="h-5 w-5 text-[#3B6FF5]" />
+                      <h4 className="font-display text-lg font-bold text-[#F8FAFC]">Follow-Up Calendar</h4>
                     </div>
-                    <span className="rounded-full bg-[#F5B94C]/20 px-3 py-1 text-xs font-bold text-[#FCD37D]">
+                    <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700">
                       Scheduled
                     </span>
                   </div>
@@ -445,17 +464,17 @@ export const LandingPage: React.FC = () => {
                         key={d}
                         className={`rounded-xl p-3 font-bold ${
                           d === '15'
-                            ? 'bg-gradient-to-r from-[#9275F5] to-[#38BDF8] text-white'
-                            : 'neu-inset text-[#A9B7CA]'
+                            ? 'bg-[#1F2A37] text-white cyan-glow-ring'
+                            : 'neu-inset text-[#A5B4C8]'
                         }`}
                       >
                         <p>{d}</p>
-                        {d === '15' && <p className="mt-1 text-[10px]">11:00 AM</p>}
+                        {d === '15' && <p className="mt-1 text-xs text-[#22D3EE]">11:00 AM</p>}
                       </div>
                     ))}
                   </div>
-                  <p className="mt-4 text-sm font-semibold text-[#F4F7FC]">
-                    Ms. Priya Sharma — <span className="text-[#A9B7CA]">Product demo callback at 11:00 AM</span>
+                  <p className="mt-4 text-sm font-semibold text-[#F8FAFC]">
+                    Ms. Priya Sharma — <span className="text-[#A5B4C8]">Product demo callback at 11:00 AM</span>
                   </p>
                 </div>
               )}
@@ -463,14 +482,14 @@ export const LandingPage: React.FC = () => {
               {activeScene === 6 && (
                 <div id="analytics-preview" className="mt-6 space-y-4">
                   {[
-                    { name: 'Coimbatore Central (BRANCH1)', rate: 78, calls: '142 calls', bar: 'from-[#23C6B7] to-[#35C98A]' },
-                    { name: 'Bengaluru North (BRANCH2)', rate: 64, calls: '118 calls', bar: 'from-[#38BDF8] to-[#23C6B7]' },
-                    { name: 'Chennai South (BRANCH3)', rate: 71, calls: '129 calls', bar: 'from-[#9275F5] to-[#38BDF8]' },
+                    { name: 'Coimbatore Central', rate: 78, calls: '142 calls', bar: 'from-[#3B6FF5] to-[#22D3EE]' },
+                    { name: 'Bengaluru North', rate: 64, calls: '118 calls', bar: 'from-[#0891B2] to-[#3B6FF5]' },
+                    { name: 'Chennai South', rate: 71, calls: '129 calls', bar: 'from-[#7C6FF6] to-[#3B6FF5]' },
                   ].map((b) => (
                     <div key={b.name} className="neu-elevated rounded-2xl p-4">
                       <div className="flex justify-between text-sm font-bold">
-                        <span className="text-[#F4F7FC]">{b.name}</span>
-                        <span className="text-[#38BDF8]">
+                        <span className="text-[#F8FAFC]">{b.name}</span>
+                        <span className="text-[#3B6FF5]">
                           {b.rate}% answered • {b.calls}
                         </span>
                       </div>
@@ -492,19 +511,19 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Interactive Product Role Showcase */}
-      <section id="showcase" className="border-t border-[#A9B7CA]/15 bg-[#0D1627]/70 py-20">
+      <section id="showcase" className="border-t border-slate-700/60 bg-[#111B2E]/65 py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <ScrollReveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9275F5]">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#3B6FF5]">
                   Role-Based Workspace Showcase
                 </p>
-                <h2 className="mt-2 font-display text-3xl font-extrabold text-[#F4F7FC] sm:text-4xl">
+                <h2 className="mt-2 font-display text-3xl font-extrabold text-[#F8FAFC] sm:text-4xl">
                   Dedicated Experience for Every Role.
                 </h2>
               </div>
-              <div className="neu-inset flex flex-wrap gap-1.5 rounded-2xl p-1.5">
+              <div className="neu-dock flex flex-wrap gap-1.5 rounded-2xl p-1.5">
                 {PREVIEW_ROLES.map((r) => (
                   <button
                     key={r.key}
@@ -512,8 +531,8 @@ export const LandingPage: React.FC = () => {
                     onClick={() => setPreviewRole(r.key)}
                     className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                       previewRole === r.key
-                        ? 'bg-gradient-to-r from-[#9275F5] to-[#38BDF8] text-white'
-                        : 'text-[#A9B7CA] hover:text-[#F4F7FC]'
+                        ? 'bg-gradient-to-r from-[#3B6FF5] to-[#22D3EE] text-white'
+                        : 'text-[#CBD5E1] hover:text-white'
                     }`}
                   >
                     {r.label}
@@ -523,41 +542,52 @@ export const LandingPage: React.FC = () => {
             </div>
           </ScrollReveal>
 
-          <div className="glass-card mt-8 rounded-3xl p-6 sm:p-8">
-            <h3 className="font-display text-2xl font-bold text-[#F4F7FC]">{currentPreview.headline}</h3>
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {currentPreview.metrics.map((m) => (
-                <div key={m.label} className="neu-elevated rounded-2xl p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#A9B7CA]">{m.label}</p>
-                  <p className="mt-2 font-display text-2xl font-extrabold text-[#38BDF8]">{m.val}</p>
-                </div>
-              ))}
+          <div className="neu-surface mt-8 grid gap-6 rounded-3xl p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">{currentPreview.headline}</h3>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                {currentPreview.metrics.map((m) => (
+                  <div key={m.label} className="neu-elevated rounded-2xl p-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4C8]">{m.label}</p>
+                    <p className="mt-2 font-display text-2xl font-extrabold text-[#3B6FF5]">{m.val}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-2xl border border-white/70 shadow-lg">
+                <img
+                  src="/assets/branch-network-3d.jpg"
+                  alt="Multi-branch enterprise network architecture"
+                  className="h-52 w-full object-cover"
+                />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="border-t border-[#A9B7CA]/15 py-20 text-center">
+      <section id="contact" className="border-t border-slate-700/60 py-20 text-center">
         <div className="mx-auto max-w-3xl px-5">
           <ScrollReveal>
             <div className="neu-banner rounded-3xl p-10 text-white">
-              <ShieldCheck className="mx-auto h-11 w-11 text-[#38BDF8]" />
+              <ShieldCheck className="mx-auto h-11 w-11 text-[#22D3EE]" />
               <h2 className="mt-4 font-display text-3xl font-extrabold sm:text-4xl">
                 Bring Every Branch. Every Team. Every Conversation Together.
               </h2>
-              <p className="mt-4 text-base text-[#A9B7CA] sm:text-lg">
-                Sign in with your organization account or initialize your root Super Admin workspace.
+              <p className="mt-4 text-base text-[#CBD5E1] sm:text-lg">
+                Sign in with your organization account or register your initial Super Admin workspace.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-4">
                 <Link to="/login">
                   <Button size="pill" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Enter IntelliCall Workspace
+                    Log In to Workspace
                   </Button>
                 </Link>
-                <Link to="/setup">
+                <Link to="/signup">
                   <Button variant="secondary" size="pill" leftIcon={<BarChart3 className="h-4 w-4" />}>
-                    Initial Super Admin Setup
+                    Sign Up (Super Admin)
                   </Button>
                 </Link>
               </div>
@@ -566,7 +596,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <footer className="border-t border-[#A9B7CA]/15 py-8 text-center text-sm text-[#A9B7CA]">
+      <footer className="border-t border-slate-700/60 py-8 text-center text-sm font-medium text-[#A5B4C8]">
         © {new Date().getFullYear()} IntelliCall AI — Enterprise Multi-Branch CRM & Cloud Telephony
       </footer>
     </div>

@@ -23,13 +23,13 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#050807] p-6">
-          <div className="glass-card max-w-md rounded-2xl p-6 text-center">
-            <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-rose-400" />
-            <h1 className="font-display text-lg font-bold text-[#F5F8F6]">
+        <div className="flex min-h-screen items-center justify-center bg-[#080D18] p-6">
+          <div className="neu-surface max-w-md rounded-2xl p-6 text-center">
+            <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-rose-600" />
+            <h1 className="font-display text-xl font-bold text-[#F8FAFC]">
               Something went wrong
             </h1>
-            <p className="mt-2 text-xs text-[#9BAAA2]">{this.state.message}</p>
+            <p className="mt-2 text-sm text-[#A5B4C8]">{this.state.message}</p>
             <Button className="mt-5" onClick={() => window.location.reload()}>
               Reload Workspace
             </Button>

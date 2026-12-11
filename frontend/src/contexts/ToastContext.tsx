@@ -63,21 +63,21 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           <div
             key={t.id}
             className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-xl border bg-[#101714]/95 p-3.5 shadow-2xl backdrop-blur-md transition-all',
+              'neu-dock pointer-events-auto flex items-start gap-3 rounded-2xl border p-3.5 shadow-2xl transition-all',
               variantConfig[t.variant].border
             )}
           >
             <div className="mt-0.5 shrink-0">{variantConfig[t.variant].icon}</div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-[#F5F8F6]">{t.title}</p>
+              <p className="text-sm font-bold text-white">{t.title}</p>
               {t.description && (
-                <p className="mt-0.5 text-xs text-[#9BAAA2]">{t.description}</p>
+                <p className="mt-0.5 text-xs text-[#CBD5E1]">{t.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="rounded-md p-1 text-[#9BAAA2] hover:bg-white/5 hover:text-[#F5F8F6]"
+              className="rounded-md p-1 text-[#CBD5E1] hover:bg-white/10 hover:text-white"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />

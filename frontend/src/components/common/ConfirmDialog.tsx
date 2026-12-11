@@ -24,10 +24,10 @@ export const ConfirmDialog: React.FC<{
 }) => (
   <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
     <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-600/35 bg-amber-500/15 text-amber-800">
         <AlertTriangle className="h-5 w-5" />
       </div>
-      <p className="text-sm text-[#9BAAA2]">{message}</p>
+      <p className="text-[15px] text-[#A5B4C8]">{message}</p>
     </div>
     <div className="mt-6 flex justify-end gap-2.5">
       <Button variant="secondary" onClick={onClose} disabled={loading}>

@@ -34,9 +34,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   if (!src) {
     return (
       <div className="neu-inset rounded-2xl p-6 text-center">
-        <VolumeX className="mx-auto h-8 w-8 text-[#A9B7CA]" />
-        <p className="mt-2.5 text-base font-bold text-[#F4F7FC]">Recording Unavailable</p>
-        <p className="mt-1 text-sm text-[#A9B7CA]">{unavailableMessage}</p>
+        <VolumeX className="mx-auto h-8 w-8 text-[#A5B4C8]" />
+        <p className="mt-2.5 text-base font-bold text-[#F8FAFC]">Recording Unavailable</p>
+        <p className="mt-1 text-sm text-[#A5B4C8]">{unavailableMessage}</p>
       </div>
     );
   }
@@ -86,8 +86,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-base font-bold text-[#F4F7FC]">{title}</p>
-          {subtitle && <p className="text-xs font-medium text-[#A9B7CA]">{subtitle}</p>}
+          <p className="text-base font-bold text-[#F8FAFC]">{title}</p>
+          {subtitle && <p className="text-xs font-medium text-[#A5B4C8]">{subtitle}</p>}
         </div>
         <a href={src} download target="_blank" rel="noreferrer">
           <Button size="sm" variant="secondary" leftIcon={<Download className="h-3.5 w-3.5" />}>
@@ -97,7 +97,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       </div>
 
       <div className="mt-4">
-        <CallWaveform active={playing} color="cyan" bars={16} className="h-9" />
+        <CallWaveform active={playing} color="blue" bars={16} className="h-9" />
       </div>
 
       <div className="mt-4 flex items-center gap-3">
@@ -105,7 +105,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           type="button"
           onClick={togglePlay}
           aria-label={playing ? 'Pause recording' : 'Play recording'}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#9275F5] to-[#23C6B7] text-white shadow-md transition hover:brightness-110"
+          className="neu-dock flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#22D3EE] cyan-glow-ring transition hover:brightness-110"
         >
           {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
         </button>
@@ -118,9 +118,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             value={Math.min(currentTime, Math.max(1, duration))}
             onChange={handleSeek}
             aria-label="Recording playback progress"
-            className="w-full accent-[#38BDF8]"
+            className="w-full accent-[#3B6FF5]"
           />
-          <div className="mt-1 flex justify-between font-mono text-xs font-medium text-[#A9B7CA]">
+          <div className="mt-1 flex justify-between font-mono text-xs font-medium text-[#A5B4C8]">
             <span>{formatDuration(currentTime)}</span>
             <span>{formatDuration(duration)}</span>
           </div>
@@ -130,7 +130,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           type="button"
           onClick={toggleMute}
           aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          className="neu-elevated rounded-xl p-2 text-[#A9B7CA] hover:text-[#F4F7FC]"
+          className="neu-elevated rounded-full p-2 text-[#A5B4C8] hover:text-[#F8FAFC]"
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>

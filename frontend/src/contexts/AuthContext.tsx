@@ -1,7 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { UserRole } from '../constants/enums';
 import { registerUnauthorizedListener, tokenStorage } from '../services/api/client';
-import { authService, type BootstrapSuperAdminPayload, type LoginPayload } from '../services/auth/authService';
+import {
+  authService,
+  type BootstrapSuperAdminPayload,
+  type LoginPayload,
+  type SignupSuperAdminPayload,
+} from '../services/auth/authService';
 import type { AuthUser } from '../types/api';
 
 interface AuthContextValue {
@@ -9,6 +14,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<AuthUser>;
+  signupSuperAdmin: (payload: SignupSuperAdminPayload) => Promise<AuthUser>;
   bootstrapSuperAdmin: (payload: BootstrapSuperAdminPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
@@ -55,6 +61,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data.user;
   }, []);
 
+  const signupSuperAdmin = useCallback(async (payload: SignupSuperAdminPayload) => {
+    const data = await authService.signupSuperAdmin(payload);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const bootstrapSuperAdmin = useCallback(async (payload: BootstrapSuperAdminPayload) => {
     const data = await authService.bootstrapSuperAdmin(payload);
     setUser(data.user);
@@ -78,6 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthenticated: Boolean(user),
         login,
+        signupSuperAdmin,
         bootstrapSuperAdmin,
         logout,
         refreshUser,

@@ -27,6 +27,7 @@ export const sanitizeUser = (userDoc, scopeMeta = {}) => {
     id: userDoc._id.toString(),
     employeeId: userDoc.employeeId || null,
     fullName: userDoc.fullName,
+    username: userDoc.username || null,
     email: userDoc.email,
     phone: userDoc.phone || null,
     role: userDoc.role,
@@ -175,6 +176,105 @@ export const bootstrapSuperAdmin = async ({
   };
 };
 
+export const signupInitialSuperAdmin = async ({
+  organizationName,
+  organizationCode,
+  fullName,
+  username,
+  email,
+  phone,
+  password,
+  role,
+}) => {
+  if (role !== undefined && role !== ROLES.SUPER_ADMIN) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Public registration cannot assign privileged or operational roles'
+    );
+  }
+
+  const existingSuperAdmin = await User.exists({ role: ROLES.SUPER_ADMIN });
+  if (existingSuperAdmin) {
+    throw new ApiError(
+      HTTP_STATUS.CONFLICT,
+      'Super Admin has already been registered. Please sign in or contact your administrator.'
+    );
+  }
+
+  const existingEmail = await User.exists({ email });
+  if (existingEmail) {
+    throw new ApiError(
+      HTTP_STATUS.CONFLICT,
+      'An account with this email already exists'
+    );
+  }
+
+  if (username) {
+    const existingUsername = await User.exists({ username: username.toLowerCase() });
+    if (existingUsername) {
+      throw new ApiError(
+        HTTP_STATUS.CONFLICT,
+        'An account with this username already exists'
+      );
+    }
+  }
+
+  const passwordHash = await User.hashPassword(password);
+  let superAdmin;
+  try {
+    superAdmin = await User.create({
+      fullName,
+      ...(username ? { username: username.toLowerCase() } : {}),
+      email,
+      passwordHash,
+      phone: phone || null,
+      role: ROLES.SUPER_ADMIN,
+      status: ACCOUNT_STATUS.ACTIVE,
+      lastLoginAt: new Date(),
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new ApiError(
+        HTTP_STATUS.CONFLICT,
+        'Super Admin, email, or username is already registered.'
+      );
+    }
+    throw err;
+  }
+
+  const derivedCode = (
+    organizationCode ||
+    organizationName
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, 8)
+      .toUpperCase() ||
+    'ORG1'
+  ).toUpperCase();
+
+  let org;
+  try {
+    org = await Organization.create({
+      name: organizationName,
+      code: derivedCode,
+      contactEmail: email,
+      contactPhone: phone || '+910000000000',
+      createdBy: superAdmin._id,
+    });
+    superAdmin.organizationId = org._id;
+    await superAdmin.save();
+  } catch (err) {
+    await User.findByIdAndDelete(superAdmin._id).catch(() => {});
+    throw err;
+  }
+
+  const accessToken = signAccessToken(superAdmin);
+
+  return {
+    user: sanitizeUser(superAdmin, { organizationName: org.name }),
+    accessToken,
+  };
+};
+
 export const registerUser = async () => {
   throw new ApiError(
     HTTP_STATUS.FORBIDDEN,
@@ -182,15 +282,20 @@ export const registerUser = async () => {
   );
 };
 
-export const loginUser = async ({ email, password }) => {
-  const user = await User.findOne({ email }).select('+passwordHash');
+export const loginUser = async ({ email, identifier, password }) => {
+  const loginId = (identifier || email || '').trim().toLowerCase();
+  const query = loginId.includes('@')
+    ? { email: loginId }
+    : { $or: [{ username: loginId }, { email: loginId }] };
+
+  const user = await User.findOne(query).select('+passwordHash');
   if (!user) {
-    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email or password');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email/username or password');
   }
 
   const isPasswordValid = await user.comparePassword(password);
   if (!isPasswordValid) {
-    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email or password');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email/username or password');
   }
 
   if (user.status !== ACCOUNT_STATUS.ACTIVE) {

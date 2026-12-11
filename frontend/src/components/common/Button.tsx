@@ -15,21 +15,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[#9275F5] via-[#6366F1] to-[#23C6B7] text-white font-semibold shadow-[0_8px_24px_rgba(146,117,245,0.34)] hover:brightness-110 active:scale-[0.98]',
+    'bg-gradient-to-r from-[#3B6FF5] to-[#2563EB] text-white font-semibold shadow-[0_8px_22px_rgba(59,111,245,0.38),-3px_-3px_10px_rgba(255,255,255,0.55)] hover:brightness-110 active:scale-[0.98]',
   secondary:
-    'bg-[#172840] text-[#F4F7FC] border border-[#A9B7CA]/20 hover:border-[#38BDF8]/45 hover:bg-[#1D314E]',
+    'neu-elevated text-[#F8FAFC] font-semibold hover:brightness-[1.02] active:scale-[0.98]',
   outline:
-    'bg-transparent text-[#F4F7FC] border border-[#A9B7CA]/25 hover:border-[#23C6B7]/60 hover:bg-[#23C6B7]/10',
+    'bg-transparent text-[#F8FAFC] border border-[#3B6FF5]/45 hover:bg-[#3B6FF5]/10 font-semibold',
   ghost:
-    'bg-transparent text-[#A9B7CA] hover:text-[#F4F7FC] hover:bg-white/[0.06]',
+    'bg-transparent text-[#A5B4C8] hover:text-[#F8FAFC] hover:bg-white/40',
   danger:
-    'bg-[#F16D7A]/18 text-[#F99AA3] border border-[#F16D7A]/40 hover:bg-[#F16D7A]/28',
+    'bg-gradient-to-r from-[#F43F5E] to-[#E11D48] text-white font-semibold shadow-[0_6px_16px_rgba(244,63,94,0.32)] hover:brightness-105',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3.5 text-[13px] rounded-xl',
-  md: 'h-11 px-4.5 text-[15px] rounded-2xl',
-  lg: 'h-12 px-6 text-base rounded-2xl',
+  sm: 'h-9 px-3.5 text-[13px] rounded-full',
+  md: 'h-11 px-5 text-[15px] rounded-full',
+  lg: 'h-12 px-6 text-base rounded-full',
   pill: 'h-12 px-7 text-[15px] rounded-full',
 };
 
@@ -48,7 +48,7 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className

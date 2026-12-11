@@ -27,7 +27,10 @@ const runCleanDemoSeed = async () => {
   validateEnv();
   await connectDB();
 
-  const password = process.env.DEV_SEED_PASSWORD || 'DevPass@1234';
+  const password = process.env.DEV_SEED_PASSWORD;
+  if (!password || password.length < 12) {
+    throw new Error('Set DEV_SEED_PASSWORD (>= 12 chars) in environment before running seedDemoBranches.');
+  }
   const passwordHash = await User.hashPassword(password);
 
   const upsertUser = async (email, doc) => {

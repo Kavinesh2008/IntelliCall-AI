@@ -1,18 +1,20 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle,
-  Brain,
+  ArrowRight,
+  CalendarClock,
   CheckCircle2,
-  Clock,
   Mic,
   MicOff,
+  PauseCircle,
   Phone,
   PhoneCall,
   PhoneOff,
+  PlayCircle,
   Radio,
   User,
 } from 'lucide-react';
+import type { Invitation } from 'sip.js';
 import { Badge, getStatusVariant } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { CallWaveform } from '../../components/common/CallWaveform';
@@ -20,7 +22,6 @@ import { Card, CardHeader } from '../../components/common/Card';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { Input } from '../../components/common/Input';
-import { Modal } from '../../components/common/Modal';
 import { Select } from '../../components/common/Select';
 import {
   CALL_OUTCOME,
@@ -34,18 +35,67 @@ import { useSocket } from '../../contexts/SocketContext';
 import { useToast } from '../../contexts/ToastContext';
 import { normalizeApiError } from '../../services/api/error';
 import { callService } from '../../services/calls/callService';
-import { intelligenceService } from '../../services/intelligence/intelligenceService';
 import { leadService } from '../../services/leads/leadService';
 import { webrtcClient, type WebRtcStatus } from '../../services/telephony/webrtcClient';
-import type { CallRecord, ExtensionRecord, Lead, MyExtensionCredentials } from '../../types/api';
-import { formatDateTime, formatDuration, getId } from '../../utils/format';
+import type { CallRecord, Lead, MyExtensionCredentials } from '../../types/api';
+import { formatDateTime, formatDuration } from '../../utils/format';
+
+const OUTCOME_OPTIONS = [
+  { label: 'Connected — Interested', value: CALL_OUTCOME.INTERESTED },
+  { label: 'Connected — Not Interested', value: CALL_OUTCOME.NOT_INTERESTED },
+  { label: 'No Answer', value: CALL_OUTCOME.NO_ANSWER },
+  { label: 'Busy', value: CALL_OUTCOME.BUSY },
+  { label: 'Call Back Requested', value: CALL_OUTCOME.CALL_BACK_REQUESTED },
+  { label: 'Wrong Number', value: CALL_OUTCOME.WRONG_NUMBER },
+  { label: 'Follow-up Required', value: CALL_OUTCOME.FOLLOW_UP_REQUIRED },
+];
+
+function getFriendlyCallState(status?: string): string {
+  switch (status) {
+    case CALL_STATUS.INITIATED:
+      return 'Connecting...';
+    case CALL_STATUS.RINGING:
+      return 'Ringing...';
+    case CALL_STATUS.ANSWERED:
+    case CALL_STATUS.CONNECTED:
+      return 'Connected';
+    case CALL_STATUS.ON_HOLD:
+      return 'On Hold';
+    case CALL_STATUS.COMPLETED:
+      return 'Call Ended';
+    case CALL_STATUS.BUSY:
+      return 'Busy';
+    case CALL_STATUS.NO_ANSWER:
+      return 'No Answer';
+    case CALL_STATUS.FAILED:
+      return 'Failed';
+    case CALL_STATUS.CANCELLED:
+      return 'Cancelled';
+    default:
+      return 'Ready to Call';
+  }
+}
+
+function normalizeDialedE164(raw: string, cc: string): string | null {
+  const cleaned = raw.replace(/[\s()-]/g, '');
+  if (!cleaned) return null;
+  if (cleaned.startsWith('+')) {
+    return /^\+[1-9]\d{6,14}$/.test(cleaned) ? cleaned : null;
+  }
+  if (!/^\d{6,15}$/.test(cleaned)) return null;
+  if (cc) {
+    const combined = `${cc}${cleaned.replace(/^0+/, '')}`;
+    return /^\+[1-9]\d{6,14}$/.test(combined) ? combined : null;
+  }
+  return null;
+}
 
 export const CallsWorkspacePage: React.FC = () => {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const { subscribe } = useSocket();
   const [searchParams] = useSearchParams();
   const requestedLeadId = searchParams.get('leadId') || '';
-  const PENDING_DISP_KEY = 'intellicall_pending_disposition_call_id';
 
   const [providerStatus, setProviderStatus] = useState<{
     activeProvider: string;
@@ -53,113 +103,118 @@ export const CallsWorkspacePage: React.FC = () => {
   }>({ activeProvider: 'MOCK', isSimulated: true });
   const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(requestedLeadId);
+  const [recentCustomerCalls, setRecentCustomerCalls] = useState<CallRecord[]>([]);
   const [activeCall, setActiveCall] = useState<CallRecord | null>(null);
   const [callSeconds, setCallSeconds] = useState(0);
-  const [recordingConsent, setRecordingConsent] = useState(false);
-  const [preCallBrief, setPreCallBrief] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState(false);
 
-  // Outcome & Follow-up form
-  const [outcome, setOutcome] = useState<string>(CALL_OUTCOME.INTERESTED);
-  const [callNotes, setCallNotes] = useState('');
-  const [responseSummary, setResponseSummary] = useState('');
-  const [nextFollowUpAt, setNextFollowUpAt] = useState('');
-  const [followUpPriority, setFollowUpPriority] = useState<string>(FOLLOWUP_PRIORITY.HIGH);
-  const [manualDialNumber, setManualDialNumber] = useState('');
-  const [dispositionModalOpen, setDispositionModalOpen] = useState(false);
+  // Dialer state
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneInput, setPhoneInput] = useState('');
 
-  // WebRTC & Internal Extension Dialer state
+  // WebRTC state
   const [myExt, setMyExt] = useState<MyExtensionCredentials | null>(null);
-  const [peerExtensions, setPeerExtensions] = useState<ExtensionRecord[]>([]);
-  const [targetExtension, setTargetExtension] = useState('');
   const [webrtcStatus, setWebrtcStatus] = useState<WebRtcStatus>('DISCONNECTED');
+  const [webrtcDetail, setWebrtcDetail] = useState('');
+  const [incomingSipInvite, setIncomingSipInvite] = useState<{
+    from: string;
+    invitation: Invitation;
+  } | null>(null);
   const [muted, setMuted] = useState(false);
+
+  // Section C: Call Result & Next Action
+  const [outcome, setOutcome] = useState<string>(CALL_OUTCOME.INTERESTED);
+  const [customerResponse, setCustomerResponse] = useState('');
+  const [callNotes, setCallNotes] = useState('');
+  const [followUpRequired, setFollowUpRequired] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState('');
+  const [followUpTime, setFollowUpTime] = useState('11:00');
+  const [resultSavedMsg, setResultSavedMsg] = useState<string | null>(null);
+
+  const selectedLead = useMemo(
+    () => leads.find((l) => l._id === selectedLeadId) || null,
+    [leads, selectedLeadId]
+  );
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [statusRes, leadsRes, extCredRes, extListRes] = await Promise.all([
+      const [statusRes, leadsRes, extCredRes, callsRes] = await Promise.all([
         callService.getProviderStatus(),
         leadService.list({ limit: 50 }),
         callService.getMyExtension().catch(() => null),
-        callService.listExtensions({ status: 'ACTIVE', limit: 100 }).catch(() => ({ extensions: [] })),
+        callService.list({ limit: 20 }).catch(() => ({ calls: [] as CallRecord[] })),
       ]);
       setProviderStatus(statusRes);
-      setLeads(leadsRes.leads);
+      setLeads(leadsRes.leads || []);
+      setRecentCustomerCalls(callsRes.calls || []);
       if (extCredRes) setMyExt(extCredRes);
-      if (extListRes?.extensions) setPeerExtensions(extListRes.extensions);
-      if (!selectedLeadId && leadsRes.leads.length > 0) {
-        setSelectedLeadId(requestedLeadId || leadsRes.leads[0]._id);
+
+      const initialLead =
+        (requestedLeadId && leadsRes.leads.find((l) => l._id === requestedLeadId)) ||
+        leadsRes.leads[0] ||
+        null;
+
+      if (initialLead && !selectedLeadId) {
+        setSelectedLeadId(initialLead._id);
+        const custPhone =
+          typeof initialLead.customerId === 'object' && initialLead.customerId
+            ? initialLead.customerId.primaryPhone
+            : '';
+        if (custPhone && !phoneInput) {
+          setPhoneInput(custPhone);
+        }
       }
     } catch (err) {
       setError(normalizeApiError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [requestedLeadId, selectedLeadId]);
+  }, [requestedLeadId, selectedLeadId, phoneInput]);
 
   useEffect(() => {
     void loadWorkspace();
-    const pendingCallId = localStorage.getItem(PENDING_DISP_KEY);
-    if (pendingCallId) {
-      callService
-        .getById(pendingCallId)
-        .then((c) => {
-          if (c && !c.outcome) {
-            setActiveCall(c);
-            setDispositionModalOpen(true);
-          } else {
-            localStorage.removeItem(PENDING_DISP_KEY);
-          }
-        })
-        .catch(() => localStorage.removeItem(PENDING_DISP_KEY));
-    }
   }, [loadWorkspace]);
 
+  // Sync phone input when telecaller switches lead
+  const handleSelectLead = (leadId: string) => {
+    setSelectedLeadId(leadId);
+    const lead = leads.find((l) => l._id === leadId);
+    const custPhone =
+      lead && typeof lead.customerId === 'object' && lead.customerId
+        ? lead.customerId.primaryPhone
+        : '';
+    if (custPhone) setPhoneInput(custPhone);
+  };
+
+  // Real-time Socket.IO call state updates
   useEffect(() => {
     return subscribe('call:status', (payload) => {
       const status = String(payload.status || '');
-      const isTerminal = ['COMPLETED', 'NO_ANSWER', 'BUSY', 'FAILED', 'CANCELLED'].includes(status);
-      if (isTerminal && activeCall && payload.callId === activeCall._id) {
-        setActiveCall((prev) => (prev ? { ...prev, status: status as CallRecord['status'] } : prev));
-        if (!activeCall.outcome) {
-          localStorage.setItem(PENDING_DISP_KEY, activeCall._id);
-          setDispositionModalOpen(true);
-        }
+      if (activeCall && payload.callId === activeCall._id) {
+        setActiveCall((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: status as CallRecord['status'],
+                ...(payload.durationSeconds !== undefined
+                  ? { durationSeconds: Number(payload.durationSeconds) }
+                  : {}),
+              }
+            : prev
+        );
       }
     });
   }, [subscribe, activeCall]);
 
-  const selectedLead = leads.find((l) => l._id === selectedLeadId) || null;
-  const customerId = selectedLead ? getId(selectedLead.customerId) : '';
-
-  useEffect(() => {
-    if (!customerId) {
-      setPreCallBrief(null);
-      return;
-    }
-    let active = true;
-    const loadBrief = async () => {
-      try {
-        const brief = await intelligenceService.getPreCallBrief(customerId);
-        if (active) setPreCallBrief(brief);
-      } catch {
-        if (active) setPreCallBrief(null);
-      }
-    };
-    void loadBrief();
-    return () => {
-      active = false;
-    };
-  }, [customerId]);
-
+  // Live call duration timer
   useEffect(() => {
     const running =
       activeCall &&
-      ['INITIATED', 'RINGING', 'ANSWERED'].includes(activeCall.status);
+      ['INITIATED', 'RINGING', 'ANSWERED', 'CONNECTED'].includes(activeCall.status);
     if (!running) return;
     const timer = window.setInterval(() => {
       setCallSeconds((s) => s + 1);
@@ -167,89 +222,36 @@ export const CallsWorkspacePage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [activeCall]);
 
-  const handleStartCall = async () => {
-    if (!selectedLead) return;
-    setBusyAction(true);
-    try {
-      const call = await callService.initiateCall({
-        leadId: selectedLead._id,
-        recordingConsent,
-        enableRecording: recordingConsent,
-        ...(callNotes ? { notes: callNotes } : {}),
-      });
-      setActiveCall(call);
-      setCallSeconds(0);
-      showToast({
-        title: call.isSimulated ? 'Simulated mock call initiated' : 'Outbound call initiated',
-        description: `Call ${call.callCode} (${call.provider})`,
-        variant: 'success',
-      });
-    } catch (err) {
-      showToast({ title: 'Call initiation failed', description: normalizeApiError(err).message, variant: 'error' });
-    } finally {
-      setBusyAction(false);
-    }
-  };
+  const normalizedE164 = normalizeDialedE164(phoneInput, countryCode);
+  const phoneError =
+    phoneInput.trim().length > 0 && !normalizedE164
+      ? 'Please enter a valid 7–15 digit phone number.'
+      : null;
 
-  const handleStartManualCall = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualDialNumber.trim()) return;
-    setBusyAction(true);
-    try {
-      const call = await callService.initiateCall({
-        customerNumber: manualDialNumber.trim(),
-        recordingConsent,
-        enableRecording: recordingConsent,
-        ...(callNotes ? { notes: callNotes } : {}),
-      });
-      setActiveCall(call);
-      setCallSeconds(0);
-      showToast({
-        title: call.isSimulated ? 'Simulated manual call initiated' : 'Manual outbound call initiated',
-        description: `Dialing ${manualDialNumber.trim()} (${call.callCode})`,
-        variant: 'success',
-      });
-    } catch (err) {
-      showToast({ title: 'Manual dial failed', description: normalizeApiError(err).message, variant: 'error' });
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
-  const handleSimulateTransition = async (nextStatus: string) => {
-    if (!activeCall) return;
-    setBusyAction(true);
-    try {
-      const isTerminal = ['COMPLETED', 'NO_ANSWER', 'BUSY', 'FAILED', 'CANCELLED'].includes(
-        nextStatus
-      );
-      const updated = await callService.simulateStatus(activeCall._id, {
-        status: nextStatus,
-        ...(isTerminal ? { durationSeconds: Math.max(callSeconds, 12) } : {}),
-      });
-      setActiveCall(updated);
-      if (isTerminal && !updated.outcome) {
-        localStorage.setItem(PENDING_DISP_KEY, updated._id);
-        setDispositionModalOpen(true);
-      }
-      showToast({ title: `Simulated call status: ${nextStatus}`, variant: 'info' });
-    } catch (err) {
-      showToast({ title: 'Status update failed', description: normalizeApiError(err).message, variant: 'error' });
-    } finally {
-      setBusyAction(false);
-    }
-  };
+  const isCallInProgress = Boolean(
+    activeCall &&
+      ['INITIATED', 'RINGING', 'ANSWERED', 'CONNECTED', 'ON_HOLD'].includes(activeCall.status)
+  );
+  const isCallEnded = Boolean(
+    activeCall &&
+      ['COMPLETED', 'NO_ANSWER', 'BUSY', 'FAILED', 'CANCELLED'].includes(activeCall.status)
+  );
 
   const handleConnectWebRtc = async () => {
     if (!myExt?.assigned || !myExt.extension) {
-      showToast({ title: 'No extension assigned', description: 'Ask Super Admin or Branch Admin to assign an extension first.', variant: 'warning' });
+      showToast({
+        title: 'No extension assigned',
+        description: 'Ask your administrator to assign a SIP extension.',
+        variant: 'warning',
+      });
       return;
     }
     if (!myExt.webrtc.wssUrl || !myExt.webrtc.sipDomain) {
       setWebrtcStatus('UNCONFIGURED');
+      setWebrtcDetail('Asterisk WSS URL & SIP Domain not configured');
       showToast({
-        title: 'Asterisk WSS URL not configured',
-        description: 'Super Admin must configure Asterisk WSS URL & SIP Domain in Telephony & PBX settings. WebSocket signaling remains active.',
+        title: 'Phone server not configured',
+        description: 'Asterisk WSS URL and SIP Domain must be set by your administrator.',
         variant: 'info',
       });
       return;
@@ -262,567 +264,673 @@ export const CallsWorkspacePage: React.FC = () => {
       wssUrl: myExt.webrtc.wssUrl,
       sipDomain: myExt.webrtc.sipDomain,
       stunServers: myExt.webrtc.stunServers,
-      onStatusChange: (status) => setWebrtcStatus(status),
+      onStatusChange: (status, detail) => {
+        setWebrtcStatus(status);
+        if (detail) setWebrtcDetail(detail);
+      },
+      onIncomingInvite: (from, invitation) => {
+        setIncomingSipInvite({ from, invitation });
+        showToast({
+          title: `Incoming call from ${from}`,
+          description: 'Click Answer in the Calling Workspace.',
+          variant: 'info',
+        });
+      },
     });
   };
 
-  const handleStartInternalCall = async () => {
-    if (!targetExtension) return;
+  const handleStartCall = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!normalizedE164 && !selectedLead) return;
+
+    setResultSavedMsg(null);
     setBusyAction(true);
     try {
-      const call = await callService.initiateInternal({
-        targetExtension,
-        notes: 'Browser WebRTC extension call',
+      const leadCustPhone =
+        selectedLead && typeof selectedLead.customerId === 'object' && selectedLead.customerId
+          ? selectedLead.customerId.primaryPhone
+          : '';
+      const useLeadId =
+        selectedLead && (!normalizedE164 || normalizedE164 === normalizeDialedE164(leadCustPhone, '+91'))
+          ? selectedLead._id
+          : undefined;
+
+      const call = await callService.initiateCall({
+        ...(useLeadId ? { leadId: useLeadId } : {}),
+        ...(normalizedE164 ? { customerNumber: normalizedE164 } : {}),
+        ...(callNotes ? { notes: callNotes } : {}),
       });
       setActiveCall(call);
       setCallSeconds(0);
-      if (webrtcStatus === 'REGISTERED') {
-        await webrtcClient.callExtension(targetExtension);
-      }
       showToast({
-        title: `Calling Extension ${targetExtension}`,
-        description: webrtcStatus === 'REGISTERED' ? 'Asterisk SIP.js WebRTC media active' : 'Real-time WebSocket signaling alert dispatched',
+        title: call.isSimulated ? 'Simulated call started (MOCK)' : 'Call started',
+        description: `Dialing ${call.customerNumber}`,
         variant: 'success',
       });
     } catch (err) {
-      showToast({ title: 'Internal call failed', description: normalizeApiError(err).message, variant: 'error' });
+      showToast({
+        title: 'Could not start call',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
     } finally {
       setBusyAction(false);
     }
   };
 
-  const handleHangupCall = async () => {
+  const handleHangup = async () => {
     if (!activeCall) return;
-    if (activeCall.callCategory === 'INTERNAL_WEBRTC') {
-      setBusyAction(true);
-      try {
-        await webrtcClient.hangup();
-        const updated = await callService.updateInternalStatus(activeCall._id, {
+    setBusyAction(true);
+    try {
+      if (activeCall.isSimulated) {
+        const updated = await callService.simulateStatus(activeCall._id, {
           status: CALL_STATUS.COMPLETED,
           durationSeconds: Math.max(callSeconds, 5),
         });
         setActiveCall(updated);
-        if (!updated.outcome) {
-          localStorage.setItem(PENDING_DISP_KEY, updated._id);
-          setDispositionModalOpen(true);
-        }
-      } catch (err) {
-        showToast({ title: 'Hangup sync failed', description: normalizeApiError(err).message, variant: 'error' });
-      } finally {
-        setBusyAction(false);
+      } else {
+        const updated = await callService.hangup(activeCall._id);
+        setActiveCall(updated);
       }
-      return;
+      showToast({ title: 'Call ended — please save the call result below', variant: 'info' });
+    } catch (err) {
+      showToast({
+        title: 'Hang up failed',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
+    } finally {
+      setBusyAction(false);
     }
-    await handleSimulateTransition(CALL_STATUS.COMPLETED);
   };
 
-  const handleSubmitOutcome = async (e: React.FormEvent) => {
+  const handleToggleHold = async () => {
+    if (!activeCall) return;
+    const nextHold = activeCall.status !== CALL_STATUS.ON_HOLD;
+    setBusyAction(true);
+    try {
+      webrtcClient.setHeld(nextHold);
+      const updated = await callService.toggleHold(activeCall._id, nextHold);
+      setActiveCall(updated);
+      showToast({ title: nextHold ? 'Call on hold' : 'Call resumed', variant: 'info' });
+    } catch (err) {
+      showToast({
+        title: 'Hold failed',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleSimulateTransition = async (nextStatus: string) => {
+    if (!activeCall) return;
+    setBusyAction(true);
+    try {
+      const terminal = ['COMPLETED', 'NO_ANSWER', 'BUSY', 'FAILED', 'CANCELLED'].includes(
+        nextStatus
+      );
+      const updated = await callService.simulateStatus(activeCall._id, {
+        status: nextStatus,
+        ...(terminal ? { durationSeconds: Math.max(callSeconds, 10) } : {}),
+      });
+      setActiveCall(updated);
+    } catch (err) {
+      showToast({
+        title: 'Status update failed',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleSaveCallResult = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCall) return;
-    const requiresFollowUp = (FOLLOWUP_TRIGGER_OUTCOMES as readonly string[]).includes(outcome);
-    if (requiresFollowUp && !nextFollowUpAt) {
+
+    const needsFollowUp =
+      followUpRequired ||
+      (FOLLOWUP_TRIGGER_OUTCOMES as readonly string[]).includes(outcome);
+
+    if (needsFollowUp && !followUpDate) {
       showToast({
-        title: 'Follow-up date required',
-        description: `Please schedule Next Follow-up when selecting outcome ${outcome}.`,
+        title: 'Next follow-up date required',
+        description: 'Please select a date for the next follow-up.',
         variant: 'warning',
       });
       return;
     }
+
+    const scheduledIso =
+      needsFollowUp && followUpDate
+        ? new Date(`${followUpDate}T${followUpTime || '11:00'}:00`).toISOString()
+        : undefined;
+
     setBusyAction(true);
     try {
       await callService.submitOutcome(activeCall._id, {
         outcome,
         ...(callNotes ? { notes: callNotes } : {}),
-        ...(responseSummary ? { customerResponseSummary: responseSummary } : {}),
-        ...(nextFollowUpAt ? { nextFollowUpAt: new Date(nextFollowUpAt).toISOString() } : {}),
-        followUpPriority,
+        ...(customerResponse ? { customerResponseSummary: customerResponse } : {}),
+        ...(scheduledIso ? { nextFollowUpAt: scheduledIso } : {}),
+        followUpPriority: FOLLOWUP_PRIORITY.MEDIUM,
       });
-      showToast({
-        title: 'Outcome saved',
-        description: nextFollowUpAt || outcome === CALL_OUTCOME.CALLBACK_REQUESTED
-          ? 'Follow-up task scheduled automatically.'
-          : 'Lead record synchronized.',
-        variant: 'success',
-      });
+
+      setResultSavedMsg(
+        scheduledIso
+          ? 'Call result saved and next follow-up scheduled!'
+          : 'Call result saved successfully!'
+      );
+      showToast({ title: 'Call result saved', variant: 'success' });
       setCallNotes('');
-      setResponseSummary('');
-      setNextFollowUpAt('');
-      setDispositionModalOpen(false);
-      localStorage.removeItem(PENDING_DISP_KEY);
+      setCustomerResponse('');
+      setFollowUpDate('');
+      setFollowUpRequired(false);
+      await loadWorkspace();
     } catch (err) {
-      showToast({ title: 'Outcome error', description: normalizeApiError(err).message, variant: 'error' });
+      // Preserve entered fields on failure
+      showToast({
+        title: 'Could not save call result',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
     } finally {
       setBusyAction(false);
     }
   };
 
-  const { user } = useAuth();
-  const memory = (preCallBrief?.memory as Record<string, unknown>) || null;
-
   if (user?.role === ROLES.EMPLOYEE && !user.canMakeCalls) {
     return (
       <Card>
         <EmptyState
-          icon={<PhoneOff className="h-6 w-6 text-amber-400" />}
-          title="Calling Workspace Restricted"
-          description="Outbound calling is only available when an administrator enables calling permission (canMakeCalls) on your Employee profile."
+          icon={<PhoneOff className="h-6 w-6 text-amber-600" />}
+          title="Calling Not Enabled"
+          description="Ask your administrator to enable calling permission on your account."
         />
       </Card>
     );
   }
 
+  const selectedCustomer =
+    selectedLead && typeof selectedLead.customerId === 'object' && selectedLead.customerId
+      ? selectedLead.customerId
+      : null;
+
+  const customerCallHistory = recentCustomerCalls
+    .filter((c) => (selectedLead ? c.leadId && (typeof c.leadId === 'string' ? c.leadId === selectedLead._id : c.leadId._id === selectedLead._id) : true))
+    .slice(0, 4);
+
   return (
     <div className="space-y-5">
       {error && <ErrorBanner message={error} onRetry={loadWorkspace} />}
 
-      {/* Provider Mode Banner */}
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
-          providerStatus.isSimulated
-            ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
-            : 'border-[#00C878]/35 bg-[#00C878]/10 text-[#20E58B]'
-        }`}
-      >
-        <div className="flex items-center gap-2.5">
-          <Radio className="h-4 w-4 shrink-0" />
-          <span>
+      {/* Clear Provider & Phone Status Bar */}
+      <div className="neu-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <Radio className="h-4 w-4 text-[#38BDF8]" />
+          <span className="font-bold text-[#F8FAFC]">
             {providerStatus.isSimulated
-              ? 'TELEPHONY PROVIDER: MOCK (DEMO SIMULATION) — No real telephone network calls or audio streams are placed.'
-              : `TELEPHONY PROVIDER: ${providerStatus.activeProvider} ACTIVE`}
+              ? 'Simulation Mode (MOCK) — Practice calls only'
+              : `Live Calling (${providerStatus.activeProvider})`}
           </span>
+          <Badge variant={providerStatus.isSimulated ? 'amber' : 'emerald'}>
+            {providerStatus.isSimulated ? 'MOCK' : 'LIVE'}
+          </Badge>
+          {myExt?.assigned && (
+            <Badge variant="sky">My Extension: {myExt.extension?.extensionNumber}</Badge>
+          )}
+          <Badge variant={webrtcStatus === 'REGISTERED' || webrtcStatus === 'IN_CALL' ? 'emerald' : 'neutral'}>
+            Phone: {webrtcStatus}
+          </Badge>
+          {webrtcDetail && <span className="text-xs font-medium text-[#A5B4C8]">{webrtcDetail}</span>}
         </div>
-        <Badge variant={providerStatus.isSimulated ? 'amber' : 'emerald'}>
-          {providerStatus.isSimulated ? 'SIMULATED MODE' : 'LIVE PROVIDER'}
-        </Badge>
+        {!providerStatus.isSimulated && (
+          <Button size="sm" variant="secondary" onClick={handleConnectWebRtc}>
+            Connect Phone
+          </Button>
+        )}
       </div>
 
-      {/* Browser-to-Browser WebRTC Extension Bar */}
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-[#F5F8F6]">Browser WebRTC Extension Dialer</p>
-              <Badge variant={myExt?.assigned ? 'emerald' : 'neutral'}>
-                {myExt?.assigned ? `My Ext: ${myExt.extension?.extensionNumber}` : 'No Extension Assigned'}
-              </Badge>
-              <Badge variant={webrtcStatus === 'REGISTERED' || webrtcStatus === 'IN_CALL' ? 'emerald' : 'amber'}>
-                SIP.js: {webrtcStatus}
-              </Badge>
-            </div>
-            <p className="text-xs text-[#9BAAA2]">
-              {myExt?.webrtc?.centralOutboundNumber
-                ? `Central Outbound Caller ID: ${myExt.webrtc.centralOutboundNumber}`
-                : 'Uses central organization Asterisk PBX or WebSocket signaling fallback'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-52">
-              <Select
-                value={targetExtension}
-                onChange={(e) => setTargetExtension(e.target.value)}
-                placeholder="Call internal extension..."
-                options={peerExtensions
-                  .filter((ex) => ex.extensionNumber !== myExt?.extension?.extensionNumber)
-                  .map((ex) => ({
-                    label: `Ext ${ex.extensionNumber} — ${ex.displayName || ex.sipUsername}`,
-                    value: ex.extensionNumber,
-                  }))}
-              />
-            </div>
-            <Button size="sm" variant="secondary" onClick={handleConnectWebRtc}>
-              Connect WebRTC SIP
-            </Button>
-            <Button
-              size="sm"
-              disabled={!targetExtension}
-              loading={busyAction}
-              onClick={handleStartInternalCall}
-              leftIcon={<PhoneCall className="h-3.5 w-3.5" />}
-            >
-              Call Extension
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {!loading && leads.length === 0 ? (
-        <EmptyState
-          icon={<PhoneCall className="h-5 w-5" />}
-          title="No leads available to dial"
-          description="Create or assign a lead first, then launch it in the calling workspace."
-        />
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-12">
-          {/* LEFT COLUMN: Lead & Customer Details */}
-          <Card className="lg:col-span-4 space-y-4">
-            <CardHeader
-              title="Target Lead & Customer"
-              description="Select a lead from your authorized queue"
-            />
-            <Select
-              label="Active Lead Queue"
-              value={selectedLeadId}
-              onChange={(e) => setSelectedLeadId(e.target.value)}
-              options={leads.map((l) => ({
-                label: `${l.leadCode} • ${l.title}`,
-                value: l._id,
-              }))}
-            />
-
-            {selectedLead && (
-              <div className="neu-elevated space-y-3 rounded-2xl p-4 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-[#38BDF8]" />
-                    <span className="font-bold text-[#F4F7FC]">
-                      {typeof selectedLead.customerId === 'object' && selectedLead.customerId
-                        ? selectedLead.customerId.name
-                        : 'Customer'}
-                    </span>
-                  </div>
-                  <Badge variant={getStatusVariant(selectedLead.status)}>
-                    {selectedLead.status}
-                  </Badge>
-                </div>
-                <p className="font-mono text-base font-bold text-[#23C6B7]">
-                  {typeof selectedLead.customerId === 'object' && selectedLead.customerId
-                    ? selectedLead.customerId.primaryPhone
-                    : '—'}
-                </p>
-                <p className="text-xs font-medium text-[#A9B7CA]">
-                  Company:{' '}
-                  <span className="font-semibold text-[#F4F7FC]">
-                    {typeof selectedLead.customerId === 'object' && selectedLead.customerId?.company
-                      ? selectedLead.customerId.company
-                      : '—'}
-                  </span>
-                </p>
-                <p className="text-xs font-medium text-[#A9B7CA]">
-                  Lead Priority: <span className="font-semibold text-[#F4F7FC]">{selectedLead.priority}</span>
-                </p>
-              </div>
-            )}
-
-            <label className="neu-inset flex cursor-pointer items-start gap-2.5 rounded-2xl p-3.5 text-xs text-[#A9B7CA]">
-              <input
-                type="checkbox"
-                checked={recordingConsent}
-                onChange={(e) => setRecordingConsent(e.target.checked)}
-                className="mt-0.5 accent-[#23C6B7]"
-              />
-              <span>
-                Customer recording consent confirmed (recording metadata is only captured when org
-                and branch allow recording).
-              </span>
-            </label>
-
-            <form onSubmit={handleStartManualCall} className="space-y-3 border-t border-[#A9B7CA]/15 pt-3">
-              <Input
-                label="Manual Number Dialing"
-                placeholder="+919876543210"
-                value={manualDialNumber}
-                onChange={(e) => setManualDialNumber(e.target.value)}
-              />
-              <div className="grid grid-cols-3 gap-2">
-                {['1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '0', '#'].map((digit) => (
-                  <button
-                    key={digit}
-                    type="button"
-                    onClick={() => setManualDialNumber((prev) => `${prev}${digit}`)}
-                    className="neu-elevated h-10 rounded-xl font-mono text-sm font-bold text-[#F4F7FC] transition hover:border-[#38BDF8]/50 hover:text-[#38BDF8] active:scale-95"
-                  >
-                    {digit}
-                  </button>
-                ))}
-              </div>
-              <Button
-                type="submit"
-                size="sm"
-                variant="secondary"
-                className="w-full"
-                disabled={!manualDialNumber.trim()}
-                loading={busyAction}
-                leftIcon={<PhoneCall className="h-3.5 w-3.5" />}
-              >
-                Dial Number Manually
-              </Button>
-            </form>
-          </Card>
-
-          {/* CENTER COLUMN: Calling Controls & Outcome Form */}
-          <Card className="lg:col-span-4 space-y-5">
-            <CardHeader
-              title="Dialer & Call Controls"
-              description={activeCall ? `Call Code: ${activeCall.callCode}` : 'Ready to initiate call'}
-              action={activeCall?.isSimulated ? <Badge variant="amber">DEMO / MOCK</Badge> : undefined}
-            />
-
-            <div className="neu-inset rounded-3xl p-6 text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#9275F5] to-[#23C6B7] text-white shadow-md">
-                <Phone className="h-6 w-6" />
-              </div>
-              <p className="font-mono text-3xl font-extrabold text-[#F4F7FC]">
-                {formatDuration(
-                  activeCall && ['COMPLETED', 'FAILED', 'BUSY', 'NO_ANSWER'].includes(activeCall.status)
-                    ? activeCall.durationSeconds
-                    : callSeconds
-                )}
+      {/* Incoming Call Banner */}
+      {incomingSipInvite && (
+        <Card className="border-2 border-[#3B6FF5] bg-[#3B6FF5]/10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                Incoming Call
               </p>
-              <div className="mt-2 flex justify-center">
-                <Badge variant={getStatusVariant(activeCall?.status || 'NEW')}>
-                  {activeCall ? activeCall.status : 'IDLE'}
-                </Badge>
-              </div>
-              <div className="mt-4">
-                <CallWaveform
-                  active={Boolean(
-                    activeCall &&
-                      !['COMPLETED', 'FAILED', 'BUSY', 'NO_ANSWER', 'CANCELLED'].includes(
-                        activeCall.status
-                      )
-                  )}
-                  color="cyan"
-                  bars={16}
-                />
-              </div>
-
-              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                {(!activeCall ||
-                  ['COMPLETED', 'FAILED', 'BUSY', 'NO_ANSWER', 'CANCELLED'].includes(
-                    activeCall.status
-                  )) && (
-                  <Button
-                    onClick={handleStartCall}
-                    disabled={!selectedLead}
-                    loading={busyAction}
-                    leftIcon={<PhoneCall className="h-4 w-4" />}
-                  >
-                    {providerStatus.isSimulated ? 'Start Mock Call' : 'Start Call'}
-                  </Button>
-                )}
-
-                {activeCall &&
-                  ['INITIATED', 'RINGING', 'ANSWERED'].includes(activeCall.status) && (
-                    <>
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          const next = !muted;
-                          setMuted(next);
-                          webrtcClient.setMuted(next);
-                        }}
-                        leftIcon={muted ? <MicOff className="h-4 w-4 text-rose-300" /> : <Mic className="h-4 w-4" />}
-                      >
-                        {muted ? 'Unmute' : 'Mute'}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        onClick={handleHangupCall}
-                        loading={busyAction}
-                        leftIcon={<PhoneOff className="h-4 w-4" />}
-                      >
-                        End Call
-                      </Button>
-                    </>
-                  )}
-              </div>
-
-              {activeCall?.isSimulated &&
-                ['INITIATED', 'RINGING', 'ANSWERED'].includes(activeCall.status) && (
-                  <div className="mt-4 border-t border-white/[0.08] pt-3">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                      Simulate Telephony Callback
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-1.5">
-                      {[CALL_STATUS.RINGING, CALL_STATUS.ANSWERED, CALL_STATUS.NO_ANSWER, CALL_STATUS.BUSY].map(
-                        (st) => (
-                          <Button
-                            key={st}
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => handleSimulateTransition(st)}
-                          >
-                            {st}
-                          </Button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                )}
+              <p className="font-display text-lg font-extrabold text-[#F8FAFC]">
+                Caller: {incomingSipInvite.from}
+              </p>
             </div>
-
-            {activeCall && (
-              <form onSubmit={handleSubmitOutcome} className="space-y-3 border-t border-white/[0.08] pt-4">
-                <p className="text-xs font-semibold text-[#F5F8F6]">Log Call Outcome & Follow-up</p>
-                <Select
-                  label="Outcome"
-                  value={outcome}
-                  onChange={(e) => setOutcome(e.target.value)}
-                  options={Object.values(CALL_OUTCOME).map((o) => ({ label: o, value: o }))}
-                />
-                <Input
-                  label="Customer Response Summary"
-                  placeholder="Requested pricing sheet & Tuesday demo"
-                  value={responseSummary}
-                  onChange={(e) => setResponseSummary(e.target.value)}
-                />
-                <Input
-                  label="Call Notes"
-                  placeholder="Key discussion notes..."
-                  value={callNotes}
-                  onChange={(e) => setCallNotes(e.target.value)}
-                />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input
-                    label="Next Follow-up"
-                    type="datetime-local"
-                    value={nextFollowUpAt}
-                    onChange={(e) => setNextFollowUpAt(e.target.value)}
-                  />
-                  <Select
-                    label="Follow-up Priority"
-                    value={followUpPriority}
-                    onChange={(e) => setFollowUpPriority(e.target.value)}
-                    options={Object.values(FOLLOWUP_PRIORITY).map((p) => ({ label: p, value: p }))}
-                  />
-                </div>
-                <Button type="submit" className="w-full" loading={busyAction} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
-                  Save Outcome
-                </Button>
-              </form>
-            )}
-          </Card>
-
-          {/* RIGHT COLUMN: Smart Customer Memory */}
-          <Card className="lg:col-span-4 space-y-4">
-            <CardHeader
-              title="Smart Customer Memory"
-              description="Pre-call brief synthesized from verified interaction records"
-              action={<Brain className="h-4 w-4 text-[#20E58B]" />}
-            />
-
-            {!memory ? (
-              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-[#9BAAA2]">
-                Select a customer lead to view previous outcomes, commitments, and objections.
-              </div>
-            ) : (
-              <div className="space-y-3 text-xs">
-                <div className="rounded-xl bg-[#0B100E] p-3.5">
-                  <p className="font-semibold text-[#20E58B]">Previous Outcomes</p>
-                  {Array.isArray(memory.previousOutcomes) && memory.previousOutcomes.length > 0 ? (
-                    <div className="mt-2 space-y-1.5">
-                      {(memory.previousOutcomes as Array<Record<string, unknown>>).slice(0, 3).map((o, i) => (
-                        <div key={i} className="flex items-center justify-between border-b border-white/[0.05] pb-1">
-                          <span>{String(o.outcome)}</span>
-                          <span className="text-[10px] text-[#9BAAA2]">{formatDateTime(String(o.occurredAt))}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-[#9BAAA2]">No prior outcomes recorded.</p>
-                  )}
-                </div>
-
-                <div className="rounded-xl bg-[#0B100E] p-3.5">
-                  <p className="font-semibold text-[#F5F8F6]">Captured Requirements & Preferences</p>
-                  {Array.isArray(memory.requirements) && memory.requirements.length > 0 ? (
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#9BAAA2]">
-                      {(memory.requirements as Array<Record<string, unknown>>).map((r, i) => (
-                        <li key={i}>{String(r.text)}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-[#9BAAA2]">No captured requirements yet.</p>
-                  )}
-                </div>
-
-                <div className="rounded-xl bg-[#0B100E] p-3.5">
-                  <p className="flex items-center gap-1.5 font-semibold text-amber-300">
-                    <AlertCircle className="h-3.5 w-3.5" /> Known Objections
-                  </p>
-                  {Array.isArray(memory.objections) && memory.objections.length > 0 ? (
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#9BAAA2]">
-                      {(memory.objections as Array<Record<string, unknown>>).map((o, i) => (
-                        <li key={i}>{String(o.text)}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-[#9BAAA2]">No objections logged.</p>
-                  )}
-                </div>
-
-                <div className="rounded-xl bg-[#0B100E] p-3.5">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#F5F8F6]">
-                    <Clock className="h-3.5 w-3.5 text-[#20E58B]" /> Pending Follow-ups
-                  </p>
-                  {Array.isArray(memory.pendingActions) && memory.pendingActions.length > 0 ? (
-                    <div className="mt-1.5 space-y-1.5">
-                      {(memory.pendingActions as Array<Record<string, unknown>>).map((p, i) => (
-                        <p key={i} className="text-[#9BAAA2]">
-                          {formatDateTime(String(p.scheduledAt))} — {String(p.notes || 'Follow-up')}
-                        </p>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-[#9BAAA2]">No pending follow-ups.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </Card>
-        </div>
+            <div className="flex gap-2.5">
+              <Button
+                onClick={async () => {
+                  try {
+                    await webrtcClient.acceptInvitation(incomingSipInvite.invitation);
+                    setIncomingSipInvite(null);
+                  } catch (err) {
+                    showToast({
+                      title: 'Could not answer call',
+                      description: err instanceof Error ? err.message : 'Microphone error',
+                      variant: 'error',
+                    });
+                  }
+                }}
+                leftIcon={<PhoneCall className="h-4 w-4" />}
+              >
+                Answer
+              </Button>
+              <Button
+                variant="danger"
+                onClick={async () => {
+                  await webrtcClient.rejectInvitation(incomingSipInvite.invitation);
+                  setIncomingSipInvite(null);
+                }}
+                leftIcon={<PhoneOff className="h-4 w-4" />}
+              >
+                Reject
+              </Button>
+            </div>
+          </div>
+        </Card>
       )}
 
-      {/* Automatic Post-Call Disposition Modal (persists across refresh) */}
-      <Modal
-        open={dispositionModalOpen && Boolean(activeCall)}
-        onClose={() => setDispositionModalOpen(false)}
-        title={`Call Disconnected — Log Disposition (${activeCall?.callCode || ''})`}
-        description="Complete outcome, notes, and follow-up schedule to update CRM history."
-      >
-        <form onSubmit={handleSubmitOutcome} className="space-y-3">
-          <Select
-            label="Call Outcome"
-            value={outcome}
-            onChange={(e) => setOutcome(e.target.value)}
-            options={Object.values(CALL_OUTCOME).map((o) => ({ label: o, value: o }))}
+      {/* 3 CLEAR SECTIONS */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* SECTION A: CUSTOMER INFORMATION */}
+        <Card className="lg:col-span-4 space-y-4">
+          <CardHeader
+            title="1. Customer Information"
+            description="Review who you are calling before you dial."
+            action={<User className="h-4 w-4 text-[#38BDF8]" />}
           />
-          <Input
-            label="Customer Response Summary"
-            placeholder="Requested pricing sheet & Tuesday demo"
-            value={responseSummary}
-            onChange={(e) => setResponseSummary(e.target.value)}
-          />
-          <Input
-            label="Call Notes"
-            placeholder="Key discussion notes..."
-            value={callNotes}
-            onChange={(e) => setCallNotes(e.target.value)}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Next Follow-up"
-              type="datetime-local"
-              value={nextFollowUpAt}
-              onChange={(e) => setNextFollowUpAt(e.target.value)}
-            />
+
+          {leads.length > 0 && (
             <Select
-              label="Follow-up Priority"
-              value={followUpPriority}
-              onChange={(e) => setFollowUpPriority(e.target.value)}
-              options={Object.values(FOLLOWUP_PRIORITY).map((p) => ({ label: p, value: p }))}
+              label="Select Customer"
+              value={selectedLeadId}
+              onChange={(e) => handleSelectLead(e.target.value)}
+              options={leads.map((l) => {
+                const cust = typeof l.customerId === 'object' && l.customerId ? l.customerId : null;
+                return {
+                  label: `${cust?.name || l.title} (${cust?.primaryPhone || l.leadCode})`,
+                  value: l._id,
+                };
+              })}
             />
+          )}
+
+          {selectedLead ? (
+            <div className="neu-inset space-y-2.5 rounded-2xl p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Customer Name</span>
+                <span className="font-bold text-[#F8FAFC]">
+                  {selectedCustomer?.name || selectedLead.title}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Phone Number</span>
+                <button
+                  type="button"
+                  onClick={() => selectedCustomer?.primaryPhone && setPhoneInput(selectedCustomer.primaryPhone)}
+                  className="font-mono font-bold text-[#38BDF8] hover:underline"
+                >
+                  {selectedCustomer?.primaryPhone || '—'}
+                </button>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Lead Source</span>
+                <span className="font-semibold text-[#F8FAFC]">{selectedLead.source}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Lead Status</span>
+                <Badge variant={getStatusVariant(selectedLead.status)}>{selectedLead.status}</Badge>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Assigned To</span>
+                <span className="font-semibold text-[#F8FAFC]">
+                  {typeof selectedLead.assignedTo === 'object' && selectedLead.assignedTo
+                    ? selectedLead.assignedTo.fullName
+                    : user?.fullName}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A5B4C8]">Next Follow-up</span>
+                <span className="font-semibold text-[#F8FAFC]">
+                  {selectedLead.nextFollowUpAt ? formatDateTime(selectedLead.nextFollowUpAt) : 'Not scheduled'}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <p className="neu-inset rounded-xl p-3.5 text-sm font-medium text-[#A5B4C8]">
+              {loading
+                ? 'Loading customers...'
+                : 'No customer leads assigned. You can dial any phone number directly in Step 2.'}
+            </p>
+          )}
+
+          {/* Previous Call History */}
+          <div className="space-y-2 border-t border-slate-700/60/15 pt-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+              Recent Call History
+            </p>
+            {customerCallHistory.length === 0 ? (
+              <p className="text-xs font-medium text-[#A5B4C8]">No previous calls yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {customerCallHistory.map((c) => (
+                  <div key={c._id} className="neu-elevated rounded-xl px-3 py-2 text-xs">
+                    <div className="flex items-center justify-between font-bold text-[#F8FAFC]">
+                      <span>{c.customerNumber}</span>
+                      <span>{getFriendlyCallState(c.status)}</span>
+                    </div>
+                    <p className="mt-0.5 text-[#A5B4C8]">
+                      {formatDateTime(c.createdAt)} {c.notes ? `• ${c.notes}` : ''}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setDispositionModalOpen(false)}>
-              Later
-            </Button>
-            <Button type="submit" loading={busyAction} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
-              Save Disposition
-            </Button>
+        </Card>
+
+        {/* SECTION B: CALLING CONTROLS */}
+        <Card className="lg:col-span-4 space-y-4">
+          <CardHeader
+            title="2. Calling Controls"
+            description="Enter or verify the phone number, then click Call."
+            action={<Phone className="h-4 w-4 text-[#38BDF8]" />}
+          />
+
+          {/* Live Call Status Display */}
+          <div className="neu-inset rounded-3xl p-5 text-center">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#A5B4C8]">
+              Call Status
+            </p>
+            <div className="mt-2 flex justify-center">
+              <Badge variant={getStatusVariant(activeCall?.status || 'NEW')}>
+                {getFriendlyCallState(activeCall?.status)}
+              </Badge>
+            </div>
+            <p className="mt-2 font-mono text-3xl font-extrabold text-[#F8FAFC]">
+              {formatDuration(
+                isCallEnded && activeCall ? activeCall.durationSeconds : callSeconds
+              )}
+            </p>
+            {activeCall?.failureReason && (
+              <p className="mt-1.5 text-xs font-semibold text-rose-700">{activeCall.failureReason}</p>
+            )}
+            <div className="mt-3">
+              <CallWaveform
+                active={Boolean(isCallInProgress && activeCall?.status !== CALL_STATUS.ON_HOLD)}
+                color="cyan"
+                bars={14}
+              />
+            </div>
+
+            {isCallInProgress && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const next = !muted;
+                    setMuted(next);
+                    webrtcClient.setMuted(next);
+                  }}
+                  leftIcon={muted ? <MicOff className="h-4 w-4 text-rose-700" /> : <Mic className="h-4 w-4" />}
+                >
+                  {muted ? 'Unmute' : 'Mute'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleToggleHold}
+                  disabled={busyAction}
+                  leftIcon={
+                    activeCall?.status === CALL_STATUS.ON_HOLD ? (
+                      <PlayCircle className="h-4 w-4" />
+                    ) : (
+                      <PauseCircle className="h-4 w-4" />
+                    )
+                  }
+                >
+                  {activeCall?.status === CALL_STATUS.ON_HOLD ? 'Resume' : 'Hold'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={handleHangup}
+                  loading={busyAction}
+                  leftIcon={<PhoneOff className="h-4 w-4" />}
+                >
+                  Hang Up
+                </Button>
+              </div>
+            )}
+
+            {activeCall?.isSimulated && isCallInProgress && (
+              <div className="mt-3 border-t border-slate-700/60/15 pt-3">
+                <p className="mb-2 text-xs font-semibold text-amber-800">
+                  Practice Controls (MOCK Mode)
+                </p>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {[CALL_STATUS.RINGING, CALL_STATUS.ANSWERED, CALL_STATUS.BUSY, CALL_STATUS.NO_ANSWER].map(
+                    (st) => (
+                      <Button
+                        key={st}
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleSimulateTransition(st)}
+                      >
+                        {getFriendlyCallState(st)}
+                      </Button>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        </form>
-      </Modal>
+
+          {/* Dial Pad */}
+          <form onSubmit={handleStartCall} className="space-y-3">
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-4">
+                <Select
+                  label="Country"
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  options={[
+                    { label: '+91 (IN)', value: '+91' },
+                    { label: '+1 (US)', value: '+1' },
+                    { label: '+44 (UK)', value: '+44' },
+                    { label: '+971 (AE)', value: '+971' },
+                    { label: 'Custom', value: '' },
+                  ]}
+                />
+              </div>
+              <div className="col-span-8">
+                <Input
+                  label="Phone Number"
+                  placeholder="9876543210"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  className="font-mono text-base font-bold"
+                />
+              </div>
+            </div>
+
+            {phoneError && <p className="text-xs font-semibold text-rose-700">{phoneError}</p>}
+
+            <div className="grid grid-cols-3 gap-2">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '0', '#'].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  aria-label={`Dial ${digit}`}
+                  onClick={() => setPhoneInput((prev) => `${prev}${digit}`)}
+                  className="neu-elevated h-10 rounded-xl font-mono text-base font-bold text-[#F8FAFC] transition hover:text-[#3B6FF5] active:scale-95"
+                >
+                  {digit}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setPhoneInput((prev) => prev.slice(0, -1))}
+                disabled={!phoneInput}
+              >
+                Backspace
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setPhoneInput('')}
+                disabled={!phoneInput}
+              >
+                Clear
+              </Button>
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isCallInProgress || !normalizedE164}
+              loading={busyAction}
+              leftIcon={<PhoneCall className="h-4 w-4" />}
+            >
+              {providerStatus.isSimulated ? 'Call Customer (Mock)' : 'Call Customer'}
+            </Button>
+          </form>
+        </Card>
+
+        {/* SECTION C: CALL RESULT AND NEXT ACTION */}
+        <Card className="lg:col-span-4 space-y-4">
+          <CardHeader
+            title="3. What happened during this call?"
+            description="Record the result and schedule the next follow-up."
+            action={<CalendarClock className="h-4 w-4 text-[#38BDF8]" />}
+          />
+
+          {resultSavedMsg && (
+            <div className="space-y-3 rounded-2xl border border-emerald-600/35 bg-emerald-500/15 p-4">
+              <div className="flex items-center gap-2 font-bold text-emerald-900">
+                <CheckCircle2 className="h-5 w-5" />
+                <span>{resultSavedMsg}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link to="/follow-ups">
+                  <Button size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                    Go to Follow-ups
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {!activeCall ? (
+            <div className="neu-inset rounded-2xl p-6 text-center text-sm font-medium text-[#A5B4C8]">
+              Start and finish a call in Step 2, then record the call result here.
+            </div>
+          ) : (
+            <form onSubmit={handleSaveCallResult} className="space-y-3.5">
+              <Select
+                label="Call Outcome"
+                value={outcome}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setOutcome(val);
+                  if ((FOLLOWUP_TRIGGER_OUTCOMES as readonly string[]).includes(val)) {
+                    setFollowUpRequired(true);
+                  }
+                }}
+                options={OUTCOME_OPTIONS}
+              />
+
+              <Input
+                label="Customer Response"
+                placeholder="e.g. Wants pricing details on Thursday"
+                value={customerResponse}
+                onChange={(e) => setCustomerResponse(e.target.value)}
+              />
+
+              <Input
+                label="Call Notes"
+                placeholder="Write key points from the call..."
+                value={callNotes}
+                onChange={(e) => setCallNotes(e.target.value)}
+              />
+
+              <div className="space-y-2 rounded-2xl neu-inset p-3.5">
+                <p className="text-xs font-bold text-[#F8FAFC]">Follow-up Required?</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFollowUpRequired(true)}
+                    className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
+                      followUpRequired
+                        ? 'bg-[#3B6FF5] text-white'
+                        : 'neu-elevated text-[#A5B4C8]'
+                    }`}
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFollowUpRequired(false)}
+                    className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
+                      !followUpRequired
+                        ? 'bg-[#3B6FF5] text-white'
+                        : 'neu-elevated text-[#A5B4C8]'
+                    }`}
+                  >
+                    No
+                  </button>
+                </div>
+
+                {followUpRequired && (
+                  <div className="grid gap-2 pt-2 sm:grid-cols-2">
+                    <Input
+                      label="Next Follow-up Date"
+                      type="date"
+                      required
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                    />
+                    <Input
+                      label="Time"
+                      type="time"
+                      required
+                      value={followUpTime}
+                      onChange={(e) => setFollowUpTime(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                loading={busyAction}
+                leftIcon={<CheckCircle2 className="h-4 w-4" />}
+              >
+                Save Call Result
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
     </div>
   );
 };

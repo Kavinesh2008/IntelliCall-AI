@@ -63,8 +63,10 @@ const runDevSeed = async () => {
   validateEnv();
   await connectDB();
 
-  const devPassword =
-    process.env.DEV_SEED_PASSWORD || 'DevPass@1234';
+  const devPassword = process.env.DEV_SEED_PASSWORD;
+  if (!devPassword || devPassword.length < 12) {
+    throw new Error('Set DEV_SEED_PASSWORD (>= 12 chars) in environment before running seedDevData.');
+  }
   const passwordHash = await User.hashPassword(devPassword);
 
   const upsertUser = async (filter, doc) => {
@@ -80,7 +82,7 @@ const runDevSeed = async () => {
     { email: 'dev.superadmin@intellicall.local' },
     {
       employeeId: 'DEV-SA-001',
-      fullName: 'Dev Super Admin',
+      fullName: 'Vikram Menon',
       email: 'dev.superadmin@intellicall.local',
       phone: '+919800000001',
       role: ROLES.SUPER_ADMIN,
@@ -137,7 +139,7 @@ const runDevSeed = async () => {
     { email: 'dev.branchadmin@intellicall.local' },
     {
       employeeId: 'DEV-BA-001',
-      fullName: 'Dev Branch Admin',
+      fullName: 'Ananya Deshmukh',
       email: 'dev.branchadmin@intellicall.local',
       phone: '+919800000005',
       role: ROLES.BRANCH_ADMIN,
@@ -151,7 +153,7 @@ const runDevSeed = async () => {
     { email: 'dev.bm@intellicall.local' },
     {
       employeeId: 'DEV-BM-001',
-      fullName: 'Dev Branch Manager',
+      fullName: 'Karthik Sundaram',
       email: 'dev.bm@intellicall.local',
       phone: '+919800000006',
       role: ROLES.BRANCH_MANAGER,
@@ -186,7 +188,7 @@ const runDevSeed = async () => {
     { email: 'dev.tc1@intellicall.local' },
     {
       employeeId: 'DEV-TC-001',
-      fullName: 'Dev Telecaller One',
+      fullName: 'Priya Nair',
       email: 'dev.tc1@intellicall.local',
       phone: '+919800000011',
       role: ROLES.TELECALLER,
@@ -202,7 +204,7 @@ const runDevSeed = async () => {
     { email: 'dev.tc2@intellicall.local' },
     {
       employeeId: 'DEV-TC-002',
-      fullName: 'Dev Telecaller Two',
+      fullName: 'Arjun Verma',
       email: 'dev.tc2@intellicall.local',
       phone: '+919800000012',
       role: ROLES.TELECALLER,
@@ -218,7 +220,7 @@ const runDevSeed = async () => {
     { email: 'dev.emp@intellicall.local' },
     {
       employeeId: 'DEV-EMP-001',
-      fullName: 'Dev Operations Employee',
+      fullName: 'Sneha Iyer',
       email: 'dev.emp@intellicall.local',
       phone: '+919800000013',
       role: ROLES.EMPLOYEE,
@@ -232,7 +234,7 @@ const runDevSeed = async () => {
     { email: 'dev.inactive@intellicall.local' },
     {
       employeeId: 'DEV-EMP-INACT',
-      fullName: 'Dev Inactive Employee',
+      fullName: 'Rohan Deshmukh',
       email: 'dev.inactive@intellicall.local',
       phone: '+919800000099',
       role: ROLES.TELECALLER,
@@ -685,16 +687,6 @@ const runDevSeed = async () => {
     calls: callCount,
     followUps: fuCount,
     tasks: taskCount,
-  });
-  console.info('[SEED] Demo login password:', devPassword);
-  console.info('[SEED] Accounts:', {
-    SUPER_ADMIN: 'dev.superadmin@intellicall.local',
-    BRANCH_ADMIN: 'dev.branchadmin@intellicall.local',
-    BRANCH_MANAGER: 'dev.bm@intellicall.local',
-    TEAM_LEADER: 'dev.tl@intellicall.local',
-    TELECALLER: 'dev.tc1@intellicall.local (Ext 1001) / dev.tc2@intellicall.local (Ext 1002)',
-    EMPLOYEE: 'dev.emp@intellicall.local (Ext 1003)',
-    INACTIVE_ACCOUNT: 'dev.inactive@intellicall.local',
   });
 
   await disconnectDB();
