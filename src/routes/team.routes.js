@@ -24,7 +24,7 @@ router.use(authenticate, enforceOrganizationScope({ requireAssigned: true }));
 
 router.post(
   '/',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(createTeamValidator),
   teamController.createTeam
 );
@@ -39,35 +39,45 @@ router.get(
 
 router.patch(
   '/:teamId',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateTeamValidator),
   teamController.updateTeam
 );
 
 router.patch(
   '/:teamId/status',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateTeamStatusValidator),
   teamController.updateTeamStatus
 );
 
 router.patch(
   '/:teamId/leader',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(assignTeamLeaderValidator),
   teamController.assignTeamLeader
 );
 
 router.post(
   '/:teamId/members',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(addTeamMemberValidator),
   teamController.addTeamMember
 );
 
 router.delete(
   '/:teamId/members/:employeeId',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(teamMemberParamValidator),
   teamController.removeTeamMember
 );
@@ -80,14 +90,19 @@ router.get(
 
 router.get(
   '/:teamId/analytics',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(teamIdParamValidator),
   teamController.getTeamAnalytics
 );
 
 router.delete(
   '/:teamId',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(teamIdParamValidator),
   teamController.deleteTeam
 );

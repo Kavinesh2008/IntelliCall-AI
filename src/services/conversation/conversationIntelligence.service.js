@@ -169,12 +169,6 @@ export const getCallAnalysisByCallId = async ({ actor, callId }) => {
 };
 
 export const listCallAnalyses = async ({ actor, query }) => {
-  if (actor.role === ROLES.EMPLOYEE) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to view conversation analyses'
-    );
-  }
   const { page, limit, skip } = parsePagination(query);
   const filter = { organizationId: actor.organizationId };
 
@@ -190,7 +184,7 @@ export const listCallAnalyses = async ({ actor, query }) => {
     filter.branchId = query.branchId;
   }
 
-  if (actor.role === ROLES.TELECALLER) {
+  if (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) {
     const ownCallIds = await Call.find({
       organizationId: actor.organizationId,
       callerId: actor._id,

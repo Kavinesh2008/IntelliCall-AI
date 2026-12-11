@@ -7,15 +7,18 @@ import {
   DISTRIBUTION_STRATEGY,
   LEAD_STATUS,
 } from '../../constants/lead.js';
+import { NOTIFICATION_TYPES } from '../../constants/notification.js';
 import { ROLES } from '../../constants/roles.js';
 import { Branch } from '../../models/Branch.model.js';
 import { Lead } from '../../models/Lead.model.js';
 import { LeadAssignment } from '../../models/LeadAssignment.model.js';
 import { Team } from '../../models/Team.model.js';
 import { User } from '../../models/User.model.js';
+import { emitToUser } from '../../realtime/socketServer.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { withTransactionIfSupported } from '../../utils/dbTransaction.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import { createNotification } from '../notification.service.js';
 
 const ELIGIBLE_WORK_STATUSES = new Set([
   WORK_STATUS.AVAILABLE,
@@ -127,6 +130,7 @@ export const scoreCandidateForLead = ({
 const ensureDistributionPermission = (actor) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {
@@ -199,7 +203,7 @@ const getEligibleCandidatesForLead = async ({
   const userFilter = {
     organizationId,
     branchId,
-    role: ROLES.TELECALLER,
+    role: { $in: [ROLES.TELECALLER, ROLES.EMPLOYEE] },
     status: ACCOUNT_STATUS.ACTIVE,
     isAvailableForLeads: true,
     workStatus: { $in: [...ELIGIBLE_WORK_STATUSES] },
@@ -275,7 +279,7 @@ const executeAtomicLeadAssignment = async ({
 
   const isLeadActive = ACTIVE_LEAD_STATUSES.includes(lead.status);
 
-  return withTransactionIfSupported(async (session) => {
+  const txResult = await withTransactionIfSupported(async (session) => {
     const sessionOpts = session ? { session } : {};
 
     // Atomically reserve capacity slot on target employee
@@ -381,6 +385,28 @@ const executeAtomicLeadAssignment = async ({
 
     return { lead: updatedLead, assignment };
   });
+
+  emitToUser(targetUser._id, 'lead:assigned', {
+    leadId: txResult.lead._id.toString(),
+    leadCode: txResult.lead.leadCode,
+    title: txResult.lead.title,
+    mode,
+    strategy,
+  });
+
+  await createNotification({
+    organizationId: txResult.lead.organizationId,
+    branchId: txResult.lead.branchId,
+    recipientId: targetUser._id,
+    type: NOTIFICATION_TYPES.LEAD_ASSIGNED,
+    title: `Lead ${txResult.lead.leadCode} assigned to you`,
+    message: `${txResult.lead.title} (${mode} assignment)`,
+    entityType: 'Lead',
+    entityId: txResult.lead._id,
+    dedupeKey: `lead-assign:${txResult.lead._id.toString()}:${targetUser._id.toString()}:${Date.now()}`,
+  }).catch(() => {});
+
+  return txResult;
 };
 
 export const autoAssignLead = async ({ actor, payload }) => {

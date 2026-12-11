@@ -1,0 +1,9 @@
+{
+  "name": "IntelliCall AI — Enterprise Telecalling ERP & CRM",
+  "short_name": "IntelliCall",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#050807",
+  "theme_color": "#00C878",
+  "description": "Multi-branch CRM, lead management, and cloud telephony workspace"
+}

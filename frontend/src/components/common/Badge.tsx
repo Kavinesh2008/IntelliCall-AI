@@ -1,14 +1,15 @@
 import React from 'react';
 import { cn } from '../../utils/cn';
 
-type BadgeVariant = 'emerald' | 'neutral' | 'amber' | 'rose' | 'sky';
+type BadgeVariant = 'emerald' | 'neutral' | 'amber' | 'rose' | 'sky' | 'violet';
 
 const variantMap: Record<BadgeVariant, string> = {
-  emerald: 'border-[#00C878]/35 bg-[#00C878]/12 text-[#20E58B]',
-  neutral: 'border-white/10 bg-white/5 text-[#9BAAA2]',
-  amber: 'border-amber-500/35 bg-amber-500/12 text-amber-300',
-  rose: 'border-rose-500/35 bg-rose-500/12 text-rose-300',
-  sky: 'border-sky-500/35 bg-sky-500/12 text-sky-300',
+  emerald: 'border-[#35C98A]/35 bg-[#35C98A]/15 text-[#5CE0A8]',
+  neutral: 'border-[#A9B7CA]/25 bg-white/[0.06] text-[#A9B7CA]',
+  amber: 'border-[#F5B94C]/40 bg-[#F5B94C]/15 text-[#FCD37D]',
+  rose: 'border-[#F16D7A]/40 bg-[#F16D7A]/16 text-[#F89AA3]',
+  sky: 'border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#7DD3FC]',
+  violet: 'border-[#9275F5]/40 bg-[#9275F5]/16 text-[#C4B5FD]',
 };
 
 export const getStatusVariant = (value?: string | null): BadgeVariant => {
@@ -27,7 +28,11 @@ export const getStatusVariant = (value?: string | null): BadgeVariant => {
   ) {
     return 'emerald';
   }
-  if (['PENDING', 'FOLLOW_UP', 'RESCHEDULED', 'IN_PROGRESS', 'RINGING', 'MEDIUM', 'CALLBACK_REQUESTED'].includes(upper)) {
+  if (
+    ['PENDING', 'FOLLOW_UP', 'RESCHEDULED', 'IN_PROGRESS', 'RINGING', 'MEDIUM', 'CALLBACK_REQUESTED'].includes(
+      upper
+    )
+  ) {
     return 'amber';
   }
   if (
@@ -58,7 +63,7 @@ export const Badge: React.FC<{
 }> = ({ children, variant = 'neutral', className }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide',
+      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide',
       variantMap[variant],
       className
     )}

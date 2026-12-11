@@ -14,6 +14,7 @@ import {
   createEmployeeValidator,
   employeeIdParamValidator,
   listEmployeesValidator,
+  resetEmployeePasswordValidator,
   updateEmployeeStatusValidator,
   updateEmployeeValidator,
   updateEmployeeWorkStatusValidator,
@@ -25,14 +26,19 @@ router.use(authenticate, enforceOrganizationScope({ requireAssigned: true }));
 
 router.post(
   '/',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(createEmployeeValidator),
   employeeController.createEmployee
 );
 
 router.get(
   '/',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(listEmployeesValidator),
   employeeController.listEmployees
 );
@@ -45,7 +51,7 @@ router.get(
 
 router.patch(
   '/:employeeId',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateEmployeeValidator),
   employeeController.updateEmployeeProfile
 );
@@ -59,23 +65,30 @@ router.patch(
 
 router.patch(
   '/:employeeId/team',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(assignEmployeeTeamValidator),
   employeeController.assignEmployeeTeam
 );
 
 router.patch(
   '/:employeeId/role',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(changeEmployeeRoleValidator),
   employeeController.changeEmployeeRole
 );
 
 router.patch(
   '/:employeeId/status',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateEmployeeStatusValidator),
   employeeController.updateEmployeeStatus
+);
+
+router.post(
+  '/:employeeId/reset-password',
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  validate(resetEmployeePasswordValidator),
+  employeeController.resetEmployeePassword
 );
 
 router.patch(

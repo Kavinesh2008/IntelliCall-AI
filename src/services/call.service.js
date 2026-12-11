@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { env } from '../config/env.js';
+import { ACCOUNT_STATUS } from '../constants/accountStatus.js';
 import {
+  CALL_CATEGORY,
   CALL_DIRECTION,
   CALL_STATUS,
   CALL_STATUS_RANK,
@@ -9,6 +12,7 @@ import {
 } from '../constants/call.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { LEAD_STATUS } from '../constants/lead.js';
+import { NOTIFICATION_TYPES } from '../constants/notification.js';
 import { ROLES } from '../constants/roles.js';
 import { storageProvider } from '../integrations/storage/StorageProvider.js';
 import { getTelephonyProvider } from '../integrations/telephony/TelephonyFactory.js';
@@ -16,13 +20,17 @@ import { Branch } from '../models/Branch.model.js';
 import { Call } from '../models/Call.model.js';
 import { CallRecording } from '../models/CallRecording.model.js';
 import { Customer } from '../models/Customer.model.js';
+import { Extension, EXTENSION_STATUS } from '../models/Extension.model.js';
 import { Lead } from '../models/Lead.model.js';
 import { Organization } from '../models/Organization.model.js';
+import { TelephonyConfig } from '../models/TelephonyConfig.model.js';
 import { User } from '../models/User.model.js';
+import { emitToBranch, emitToUser } from '../realtime/socketServer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 import { normalizePhone } from '../utils/phone.js';
 import { ensureLeadAccess } from './lead.service.js';
+import { createNotification } from './notification.service.js';
 
 const USER_PUBLIC_FIELDS = 'employeeId fullName email phone role';
 
@@ -43,10 +51,10 @@ const extractId = (val) =>
   val && val._id ? String(val._id) : val ? String(val) : null;
 
 export const ensureCallAccess = async (actor, call) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access call records'
+      'Authentication role is required to access call records'
     );
   }
   const orgId = ensureActorOrg(actor);
@@ -68,13 +76,17 @@ export const ensureCallAccess = async (actor, call) => {
     );
   }
 
+  const isParticipant =
+    extractId(call.callerId) === extractId(actor._id) ||
+    extractId(call.calleeUserId) === extractId(actor._id);
+
   if (
-    actor.role === ROLES.TELECALLER &&
-    (!call.callerId || extractId(call.callerId) !== extractId(actor._id))
+    (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) &&
+    !isParticipant
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Access denied: telecallers can only access their own calls'
+      'Access denied: agents can only access their own calls'
     );
   }
 
@@ -89,44 +101,102 @@ export const ensureCallAccess = async (actor, call) => {
   }
 };
 
-export const initiateCall = async ({ actor, payload }) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+const ensureCanInitiateCall = (actor) => {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to initiate calls'
+      'Authentication role is required to initiate calls'
     );
   }
-
-  const lead = await Lead.findById(payload.leadId);
-  if (!lead) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Lead not found');
+  if (
+    actor.role === ROLES.SUPER_ADMIN ||
+    actor.role === ROLES.BRANCH_ADMIN ||
+    actor.role === ROLES.BRANCH_MANAGER ||
+    actor.role === ROLES.TEAM_LEADER
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      `${actor.role.replace('_', ' ')} has call monitoring access only and cannot initiate calls`
+    );
   }
-  await ensureLeadAccess(actor, lead);
+  if (actor.role === ROLES.EMPLOYEE && !actor.canMakeCalls) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Calling permission is not enabled for this employee account'
+    );
+  }
+};
 
-  const [organization, branch, customer] = await Promise.all([
-    Organization.findById(lead.organizationId),
-    Branch.findById(lead.branchId),
-    Customer.findById(lead.customerId),
+export const initiateCall = async ({ actor, payload }) => {
+  ensureCanInitiateCall(actor);
+
+  let lead = null;
+  let customer = null;
+  let organizationId = ensureActorOrg(actor);
+  let branchId = actor.branchId || payload.branchId || null;
+
+  if (payload.leadId) {
+    lead = await Lead.findById(payload.leadId);
+    if (!lead) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Lead not found');
+    }
+    await ensureLeadAccess(actor, lead);
+    organizationId = lead.organizationId;
+    branchId = lead.branchId;
+    customer = await Customer.findById(lead.customerId);
+    if (!customer) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Associated customer not found');
+    }
+  } else if (payload.customerNumber) {
+    if (!branchId) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'branchId is required for manual outbound dialing'
+      );
+    }
+    const normalizedTarget = normalizePhone(payload.customerNumber);
+    if (normalizedTarget) {
+      customer = await Customer.findOne({
+        organizationId,
+        branchId,
+        normalizedPhone: normalizedTarget,
+      });
+    }
+  }
+
+  const [organization, branch] = await Promise.all([
+    Organization.findById(organizationId),
+    Branch.findById(branchId),
   ]);
 
-  if (!customer) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Associated customer not found');
+  if (!branch || String(branch.organizationId) !== String(organizationId)) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Authorized branch not found');
   }
 
-  if (customer.preferences?.doNotDisturb) {
+  if (customer?.preferences?.doNotDisturb) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Cannot initiate call: customer has Do Not Disturb enabled'
     );
   }
 
-  const callerNumber = payload.callerNumber || actor.phone || branch?.phone;
+  const telephonyConfig = await TelephonyConfig.findOne({
+    organizationId,
+  }).select('+asterisk.ariPassword');
+
+  const callerNumber =
+    payload.callerNumber ||
+    telephonyConfig?.centralOutboundNumber?.number ||
+    actor.phone ||
+    branch?.phone;
   if (!callerNumber) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      'Caller phone number is required to initiate a call'
+      'Caller phone number or central outbound number is required to initiate a call'
     );
   }
+
+  const targetCustomerNumber = customer?.primaryPhone || payload.customerNumber;
 
   // Recording enabled only when org & branch permit it and disclosure/consent is recorded
   const policyPermitsRecording = Boolean(
@@ -139,19 +209,25 @@ export const initiateCall = async ({ actor, payload }) => {
       payload.recordingConsent === true
   );
 
-  const provider = getTelephonyProvider();
+  const selectedProviderName =
+    payload.provider || telephonyConfig?.activeProvider || env.telephonyProvider;
+  const provider = getTelephonyProvider(selectedProviderName);
   const call = await Call.create({
     callCode: generateCallCode(),
-    organizationId: lead.organizationId,
-    branchId: lead.branchId,
-    leadId: lead._id,
-    customerId: customer._id,
+    organizationId,
+    branchId: branch._id,
+    leadId: lead?._id || null,
+    customerId: customer?._id || null,
     callerId: actor._id,
+    callerExtension: actor.extensionNumber || null,
     direction: CALL_DIRECTION.OUTBOUND,
+    callCategory: provider.isSimulated
+      ? CALL_CATEGORY.MOCK
+      : CALL_CATEGORY.PSTN_EXTERNAL,
     provider: provider.name,
     isSimulated: provider.isSimulated,
     callerNumber,
-    customerNumber: customer.primaryPhone,
+    customerNumber: targetCustomerNumber,
     status: CALL_STATUS.INITIATED,
     recordingEnabled,
     notes: payload.notes || null,
@@ -161,8 +237,9 @@ export const initiateCall = async ({ actor, payload }) => {
   try {
     const providerResult = await provider.initiateCall({
       callerNumber,
-      customerNumber: customer.primaryPhone,
+      customerNumber: targetCustomerNumber,
       record: recordingEnabled,
+      asteriskConfig: telephonyConfig?.asterisk,
     });
 
     call.providerCallSid = providerResult.providerCallSid;
@@ -178,14 +255,14 @@ export const initiateCall = async ({ actor, payload }) => {
         organization?.settings?.recordingRetentionDays ||
         env.storage.recordingRetentionDays;
       const recording = await CallRecording.create({
-        organizationId: lead.organizationId,
-        branchId: lead.branchId,
+        organizationId,
+        branchId: branch._id,
         callId: call._id,
         provider: provider.name,
         isSimulated: provider.isSimulated,
         storageProvider: env.storage.provider,
         storageRef: storageProvider.buildRecordingReference({
-          organizationId: lead.organizationId,
+          organizationId,
           callId: call._id,
           providerRecordingSid: null,
         }),
@@ -199,21 +276,23 @@ export const initiateCall = async ({ actor, payload }) => {
       await call.save();
     }
 
-    await Lead.findByIdAndUpdate(lead._id, {
-      $set: { lastContactedAt: new Date(), updatedBy: actor._id },
-      $push: {
-        timeline: {
-          type: 'CALL_INITIATED',
-          summary: `${provider.isSimulated ? '[SIMULATED] ' : ''}Outbound call ${call.callCode} initiated`,
-          actorId: actor._id,
-          metadata: {
-            callId: call._id.toString(),
-            provider: provider.name,
-            isSimulated: provider.isSimulated,
+    if (lead) {
+      await Lead.findByIdAndUpdate(lead._id, {
+        $set: { lastContactedAt: new Date(), updatedBy: actor._id },
+        $push: {
+          timeline: {
+            type: 'CALL_INITIATED',
+            summary: `${provider.isSimulated ? '[SIMULATED] ' : ''}Outbound call ${call.callCode} initiated`,
+            actorId: actor._id,
+            metadata: {
+              callId: call._id.toString(),
+              provider: provider.name,
+              isSimulated: provider.isSimulated,
+            },
           },
         },
-      },
-    });
+      });
+    }
 
     return Call.findById(call._id)
       .populate('callerId', USER_PUBLIC_FIELDS)
@@ -224,6 +303,25 @@ export const initiateCall = async ({ actor, payload }) => {
     call.endedAt = new Date();
     call.failureReason = error.message;
     await call.save();
+
+  if (call.callerId) {
+    emitToUser(call.callerId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
+  if (call.calleeUserId) {
+    emitToUser(call.calleeUserId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
     throw error;
   }
 };
@@ -257,6 +355,25 @@ export const applyCallStatusUpdate = async ({
 
   if (isOutOfOrder) {
     await call.save();
+
+  if (call.callerId) {
+    emitToUser(call.callerId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
+  if (call.calleeUserId) {
+    emitToUser(call.calleeUserId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
     return { call, duplicate: false, ignoredOutOfOrder: true };
   }
 
@@ -275,6 +392,25 @@ export const applyCallStatusUpdate = async ({
   }
 
   await call.save();
+
+  if (call.callerId) {
+    emitToUser(call.callerId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
+  if (call.calleeUserId) {
+    emitToUser(call.calleeUserId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
 
   if (recordingSid || recordingStatus) {
     const existingRec = await CallRecording.findOne({ callId: call._id });
@@ -314,6 +450,25 @@ export const applyCallStatusUpdate = async ({
       });
       call.recordingId = rec._id;
       await call.save();
+
+  if (call.callerId) {
+    emitToUser(call.callerId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
+  if (call.calleeUserId) {
+    emitToUser(call.calleeUserId, 'call:status', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      status: call.status,
+      durationSeconds: call.durationSeconds,
+      isSimulated: call.isSimulated,
+    });
+  }
     }
   }
 
@@ -494,6 +649,20 @@ export const handleIncomingCallWebhook = async ({
     }
     branch = matchedBranches[0] || null;
     if (!branch) {
+      const configMatch = await TelephonyConfig.findOne({
+        'centralInboundNumber.number': rawTo,
+        'centralInboundNumber.isActive': true,
+      });
+      if (configMatch?.centralInboundNumber?.defaultBranchId) {
+        branch = await Branch.findById(configMatch.centralInboundNumber.defaultBranchId);
+      } else if (configMatch) {
+        branch = await Branch.findOne({
+          organizationId: configMatch.organizationId,
+          status: 'ACTIVE',
+        });
+      }
+    }
+    if (!branch) {
       throw new ApiError(
         HTTP_STATUS.NOT_FOUND,
         'Unable to route incoming call: matching branch not found'
@@ -516,6 +685,9 @@ export const handleIncomingCallWebhook = async ({
     customerId: customer?._id || null,
     callerId: customer?.assignedTo || branch.managerId || null,
     direction: CALL_DIRECTION.INBOUND,
+    callCategory: provider.isSimulated
+      ? CALL_CATEGORY.MOCK
+      : CALL_CATEGORY.PSTN_EXTERNAL,
     provider: provider.name,
     isSimulated: provider.isSimulated,
     providerCallSid,
@@ -527,16 +699,42 @@ export const handleIncomingCallWebhook = async ({
     ],
   });
 
+  const routedRecipientId = customer?.assignedTo || branch.managerId || branch.adminId;
+  if (routedRecipientId) {
+    emitToUser(routedRecipientId, 'call:incoming', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      direction: CALL_DIRECTION.INBOUND,
+      callCategory: call.callCategory,
+      customerNumber: rawFrom,
+      customerName: customer?.name || 'Unknown Caller',
+      isSimulated: call.isSimulated,
+    });
+    await createNotification({
+      organizationId: branch.organizationId,
+      branchId: branch._id,
+      recipientId: routedRecipientId,
+      type: NOTIFICATION_TYPES.INCOMING_CALL,
+      title: `Incoming call from ${customer?.name || rawFrom}`,
+      message: `Inbound call ${call.callCode} routed to ${branch.name}`,
+      entityType: 'Call',
+      entityId: call._id,
+      dedupeKey: `incoming-call:${call._id.toString()}`,
+    });
+  } else {
+    emitToBranch(branch._id, 'call:incoming', {
+      callId: call._id.toString(),
+      callCode: call.callCode,
+      direction: CALL_DIRECTION.INBOUND,
+      customerNumber: rawFrom,
+      customerName: customer?.name || 'Unknown Caller',
+    });
+  }
+
   return { call, duplicate: false };
 };
 
 export const listCalls = async ({ actor, query }) => {
-  if (actor.role === ROLES.EMPLOYEE) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to list calls'
-    );
-  }
   const organizationId = ensureActorOrg(actor);
   const { page, limit, skip } = parsePagination(query);
 
@@ -559,8 +757,8 @@ export const listCalls = async ({ actor, query }) => {
     filter.branchId = actor.branchId;
   }
 
-  if (actor.role === ROLES.TELECALLER) {
-    filter.callerId = actor._id;
+  if (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) {
+    filter.$or = [{ callerId: actor._id }, { calleeUserId: actor._id }];
   } else if (actor.role === ROLES.TEAM_LEADER && actor.teamId) {
     const teamMemberIds = await User.find({
       organizationId,
@@ -659,6 +857,24 @@ export const getAuthorizedRecordingAccess = async ({ actor, callId }) => {
   }
   await ensureCallAccess(actor, call);
 
+  if (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) {
+    const org = await Organization.findById(call.organizationId).select('settings');
+    if (!org?.settings?.allowAgentRecordingPlayback) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Recording playback is restricted to authorized supervisors by organization policy'
+      );
+    }
+  } else if (actor.role === ROLES.TEAM_LEADER) {
+    const org = await Organization.findById(call.organizationId).select('settings');
+    if (org?.settings?.allowTeamLeaderRecordingAccess === false) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Team leader recording access is disabled by organization policy'
+      );
+    }
+  }
+
   const recording = await CallRecording.findOne({ callId: call._id });
   if (!recording) {
     throw new ApiError(
@@ -686,6 +902,156 @@ export const getAuthorizedRecordingAccess = async ({ actor, callId }) => {
   return {
     recording,
     accessToken: accessGrant.token,
+    streamPath: `/api/v1/calls/recordings/stream/${accessGrant.token}`,
     expiresAt: accessGrant.expiresAt,
   };
+};
+
+export const resolveRecordingStreamFile = async ({ token }) => {
+  const verified = storageProvider.verifyShortLivedAccessToken(token);
+  if (!verified) {
+    throw new ApiError(
+      HTTP_STATUS.UNAUTHORIZED,
+      'Recording playback token is invalid or expired'
+    );
+  }
+
+  const [recording, actor] = await Promise.all([
+    CallRecording.findById(verified.recordingId),
+    User.findById(verified.actorId).select('status organizationId role branchId'),
+  ]);
+
+  if (!recording) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Recording metadata not found');
+  }
+  if (!actor || actor.status !== ACCOUNT_STATUS.ACTIVE) {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, 'User account is not active');
+  }
+
+  const localPath = storageProvider.resolveLocalFilePath(recording.storageRef);
+  if (!localPath || !fs.existsSync(localPath)) {
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      'Audio file is stored externally or in reference/simulated mode and is not streamed from local disk'
+    );
+  }
+
+  return { recording, filePath: localPath };
+};
+
+export const initiateInternalCall = async ({ actor, payload }) => {
+  ensureCanInitiateCall(actor);
+  const organizationId = ensureActorOrg(actor);
+  const { targetExtension, targetUserId, notes = null, webrtcOffer = null } = payload;
+
+  const targetExtensionFilter = {
+    organizationId,
+    status: EXTENSION_STATUS.ACTIVE,
+  };
+  if (targetExtension) {
+    targetExtensionFilter.extensionNumber = String(targetExtension).trim();
+  } else if (targetUserId) {
+    targetExtensionFilter.userId = targetUserId;
+  } else {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Either targetExtension or targetUserId is required for internal extension calling'
+    );
+  }
+
+  const calleeExtensionDoc = await Extension.findOne(targetExtensionFilter).populate(
+    'userId',
+    'employeeId fullName email role status branchId'
+  );
+  if (!calleeExtensionDoc || !calleeExtensionDoc.userId) {
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      'Target active employee extension not found in your organization'
+    );
+  }
+
+  if (String(calleeExtensionDoc.userId._id) === String(actor._id)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Cannot place an internal extension call to your own extension'
+    );
+  }
+
+  const callerExt = actor.extensionNumber || '0000';
+  const telephonyConfig = await TelephonyConfig.findOne({ organizationId }).select(
+    'activeProvider asterisk.wssUrl'
+  );
+  const isAsteriskWss = Boolean(telephonyConfig?.asterisk?.wssUrl);
+
+  const call = await Call.create({
+    callCode: generateCallCode(),
+    organizationId,
+    branchId: actor.branchId || calleeExtensionDoc.branchId,
+    callerId: actor._id,
+    calleeUserId: calleeExtensionDoc.userId._id,
+    callerExtension: callerExt,
+    calleeExtension: calleeExtensionDoc.extensionNumber,
+    direction: CALL_DIRECTION.INTERNAL,
+    callCategory: CALL_CATEGORY.INTERNAL_WEBRTC,
+    provider: isAsteriskWss ? 'ASTERISK' : 'MOCK',
+    isSimulated: !isAsteriskWss,
+    providerCallSid: `webrtc_${crypto.randomUUID()}`,
+    callerNumber: callerExt,
+    customerNumber: calleeExtensionDoc.extensionNumber,
+    status: CALL_STATUS.RINGING,
+    notes,
+    createdBy: actor._id,
+    webhookEvents: [{ eventKey: `internal-init:${Date.now()}`, status: CALL_STATUS.RINGING }],
+  });
+
+  emitToUser(calleeExtensionDoc.userId._id, 'call:incoming', {
+    callId: call._id.toString(),
+    callCode: call.callCode,
+    callCategory: CALL_CATEGORY.INTERNAL_WEBRTC,
+    fromUserId: actor._id.toString(),
+    fromName: actor.fullName,
+    fromExtension: callerExt,
+    toExtension: calleeExtensionDoc.extensionNumber,
+    webrtcOffer,
+    isSimulated: call.isSimulated,
+  });
+
+  await createNotification({
+    organizationId,
+    branchId: calleeExtensionDoc.branchId,
+    recipientId: calleeExtensionDoc.userId._id,
+    type: NOTIFICATION_TYPES.INCOMING_CALL,
+    title: `Incoming internal call from ${actor.fullName} (Ext ${callerExt})`,
+    message: `Extension ${callerExt} is calling your extension ${calleeExtensionDoc.extensionNumber}`,
+    entityType: 'Call',
+    entityId: call._id,
+    dedupeKey: `internal-ring:${call._id.toString()}`,
+  });
+
+  return Call.findById(call._id)
+    .populate('callerId', USER_PUBLIC_FIELDS)
+    .populate('calleeUserId', USER_PUBLIC_FIELDS);
+};
+
+export const updateInternalCallStatus = async ({ actor, callId, payload }) => {
+  const call = await Call.findById(callId);
+  if (!call) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Call record not found');
+  }
+  await ensureCallAccess(actor, call);
+
+  if (call.callCategory !== CALL_CATEGORY.INTERNAL_WEBRTC) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Internal status endpoint only applies to INTERNAL_WEBRTC calls'
+    );
+  }
+
+  return applyCallStatusUpdate({
+    call,
+    status: payload.status,
+    durationSeconds: payload.durationSeconds || 0,
+    failureReason: payload.failureReason || null,
+    eventKey: `internal:${call._id.toString()}:${payload.status}:${Date.now()}`,
+  });
 };

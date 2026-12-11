@@ -60,6 +60,12 @@ export const branchService = {
     return data.data.branch;
   },
 
+  async assignAdmin(branchId: string, adminId: string | null): Promise<Branch> {
+    if (isMockDataMode()) return this.update(branchId, { adminId });
+    const { data } = await apiClient.patch<ApiEnvelope<{ branch: Branch }>>(`/branches/${branchId}/admin`, { adminId });
+    return data.data.branch;
+  },
+
   async getOverview(branchId: string) {
     if (isMockDataMode()) {
       return {

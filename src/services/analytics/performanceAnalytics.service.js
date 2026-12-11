@@ -317,6 +317,7 @@ export const getEmployeeDashboard = async ({ actor, targetUserId, query }) => {
 export const getBranchOrOrgDashboard = async ({ actor, query }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {

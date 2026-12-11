@@ -147,6 +147,17 @@ export const assignBranchManagerValidator = {
     .strict(),
 };
 
+export const assignBranchAdminValidator = {
+  params: z.object({
+    branchId: objectIdSchema,
+  }),
+  body: z
+    .object({
+      adminId: objectIdSchema.nullable(),
+    })
+    .strict(),
+};
+
 export const listBranchesValidator = {
   query: z.object({
     page: z.coerce.number().int().min(1).optional(),

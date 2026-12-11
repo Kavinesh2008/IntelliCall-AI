@@ -22,6 +22,8 @@ import {
 
 const router = Router();
 
+router.get('/setup-status', authController.getSetupStatus);
+
 router.post(
   '/bootstrap-super-admin',
   loginRateLimiter,
@@ -32,7 +34,6 @@ router.post(
 router.post(
   '/register',
   loginRateLimiter,
-  validate(registerValidator),
   authController.register
 );
 
@@ -71,7 +72,7 @@ router.post(
 router.patch(
   '/users/:userId/status',
   authenticate,
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateAccountStatusValidator),
   authController.updateAccountStatus
 );

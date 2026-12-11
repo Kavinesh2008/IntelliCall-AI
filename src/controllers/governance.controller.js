@@ -175,6 +175,55 @@ export const exportReportCsv = asyncHandler(async (req, res) => {
   res.status(HTTP_STATUS.OK).send(csvContent);
 });
 
+export const exportReportExcel = asyncHandler(async (req, res) => {
+  const { filename, buffer } = await reportService.exportReportExcel({
+    actor: req.user,
+    query: req.query,
+  });
+
+  await auditLogService.recordAuditLog({
+    organizationId: req.user.organizationId,
+    branchId: req.user.branchId || null,
+    actorId: req.user._id,
+    actorRole: req.user.role,
+    action: 'REPORT_EXPORTED',
+    entityType: 'Report',
+    ipAddress: req.ip,
+    userAgent: req.headers['user-agent'],
+    metadata: { format: 'xlsx', reportType: req.query.reportType || 'employees' },
+  });
+
+  res.setHeader(
+    'Content-Type',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.status(HTTP_STATUS.OK).send(buffer);
+});
+
+export const exportReportPdf = asyncHandler(async (req, res) => {
+  const { filename, buffer } = await reportService.exportReportPdf({
+    actor: req.user,
+    query: req.query,
+  });
+
+  await auditLogService.recordAuditLog({
+    organizationId: req.user.organizationId,
+    branchId: req.user.branchId || null,
+    actorId: req.user._id,
+    actorRole: req.user.role,
+    action: 'REPORT_EXPORTED',
+    entityType: 'Report',
+    ipAddress: req.ip,
+    userAgent: req.headers['user-agent'],
+    metadata: { format: 'pdf', reportType: req.query.reportType || 'employees' },
+  });
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.status(HTTP_STATUS.OK).send(buffer);
+});
+
 export const listAuditLogs = asyncHandler(async (req, res) => {
   const { logs, meta } = await auditLogService.listAuditLogs({
     actor: req.user,

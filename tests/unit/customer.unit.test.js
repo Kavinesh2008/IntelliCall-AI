@@ -125,14 +125,14 @@ describe('Unit: Phase 7 Customer CRM, Phone & CSV Security', () => {
     );
   });
 
-  it('blocks EMPLOYEE access and telecaller cross-branch creation in customerService', async () => {
+  it('blocks EMPLOYEE privileged export/import and telecaller cross-branch creation in customerService', async () => {
     const orgId = new mongoose.Types.ObjectId();
     const b1 = new mongoose.Types.ObjectId();
     const b2 = new mongoose.Types.ObjectId();
 
     await assert.rejects(
       () =>
-        customerService.listCustomers({
+        customerService.exportCustomersToCsv({
           actor: {
             _id: new mongoose.Types.ObjectId(),
             role: ROLES.EMPLOYEE,
@@ -140,6 +140,21 @@ describe('Unit: Phase 7 Customer CRM, Phone & CSV Security', () => {
             branchId: b1,
           },
           query: {},
+        }),
+      (err) => err.statusCode === 403
+    );
+
+    await assert.rejects(
+      () =>
+        customerService.importCustomersFromCsv({
+          actor: {
+            _id: new mongoose.Types.ObjectId(),
+            role: ROLES.EMPLOYEE,
+            organizationId: orgId,
+            branchId: b1,
+          },
+          branchId: b1.toString(),
+          csvBuffer: Buffer.from('name,primaryPhone\nTest,+919999999999'),
         }),
       (err) => err.statusCode === 403
     );

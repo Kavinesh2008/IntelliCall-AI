@@ -1,10 +1,19 @@
+import http from 'node:http';
 import app from './app.js';
-import { connectDB, disconnectDB } from './config/db.js';
+import {
+  connectDB,
+  disconnectDB,
+  formatSafeConnectionError,
+} from './config/db.js';
 import { env, validateEnv } from './config/env.js';
 import {
   startDevJobScheduler,
   stopDevJobScheduler,
 } from './jobs/jobRunner.js';
+import {
+  closeWebSocketServer,
+  initWebSocketServer,
+} from './realtime/socketServer.js';
 
 let server;
 
@@ -13,6 +22,7 @@ const shutdown = async (signal, exitCode = 0) => {
 
   try {
     stopDevJobScheduler();
+    await closeWebSocketServer();
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -31,13 +41,24 @@ const startServer = async () => {
     await connectDB();
     startDevJobScheduler();
 
-    server = app.listen(env.port, () => {
+    server = http.createServer(app);
+    initWebSocketServer(server);
+
+    server.listen(env.port, () => {
       console.info(
         `[SERVER] IntelliCall AI backend listening on port ${env.port} (${env.nodeEnv})`
       );
+      console.info(`[WS] WebSocket endpoint ready at ws://localhost:${env.port}/ws`);
     });
   } catch (error) {
-    console.error('[SERVER] Failed to start:', error.message);
+    const safe = formatSafeConnectionError(error);
+    console.error(
+      `[SERVER] Failed to start (${safe.name}${safe.code ? `/${safe.code}` : ''}):`,
+      safe.message
+    );
+    if (safe.topologyType) {
+      console.error('[SERVER] Topology type:', safe.topologyType, 'Shards:', safe.shards);
+    }
     process.exit(1);
   }
 };

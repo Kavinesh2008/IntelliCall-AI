@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { Notification } from '../models/Notification.model.js';
+import { emitToUser } from '../realtime/socketServer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 
@@ -34,6 +35,8 @@ export const createNotification = async ({
     ...(dedupeKey ? { dedupeKey } : {}),
     metadata,
   });
+
+  emitToUser(recipientId, 'notification:new', { notification });
 
   return { notification, duplicate: false };
 };

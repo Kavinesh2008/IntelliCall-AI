@@ -14,7 +14,7 @@ const router = Router();
 router.use(
   authenticate,
   enforceOrganizationScope({ requireAssigned: true }),
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER)
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER)
 );
 
 router.get(

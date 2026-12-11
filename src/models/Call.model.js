@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import {
+  CALL_CATEGORY,
+  CALL_CATEGORY_LIST,
   CALL_DIRECTION,
   CALL_DIRECTION_LIST,
   CALL_OUTCOME_LIST,
@@ -55,11 +57,34 @@ const callSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    calleeUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    callerExtension: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    calleeExtension: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     direction: {
       type: String,
       enum: CALL_DIRECTION_LIST,
       default: CALL_DIRECTION.OUTBOUND,
       required: true,
+    },
+    callCategory: {
+      type: String,
+      enum: CALL_CATEGORY_LIST,
+      default: CALL_CATEGORY.MOCK,
+      required: true,
+      index: true,
     },
     provider: {
       type: String,

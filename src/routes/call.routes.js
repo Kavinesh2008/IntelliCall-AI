@@ -10,22 +10,40 @@ import { validate } from '../middlewares/validate.middleware.js';
 import {
   callIdParamValidator,
   initiateCallValidator,
+  initiateInternalCallValidator,
   listCallsValidator,
   simulateMockCallStatusValidator,
   submitCallOutcomeValidator,
+  updateInternalCallStatusValidator,
 } from '../validators/call.validator.js';
 
 const router = Router();
+
+router.get('/recordings/stream/:token', callController.streamRecordingByToken);
 
 router.use(
   authenticate,
   enforceOrganizationScope({ requireAssigned: true }),
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   )
+);
+
+router.post(
+  '/internal',
+  validate(initiateInternalCallValidator),
+  callController.initiateInternalCall
+);
+
+router.patch(
+  '/:callId/internal-status',
+  validate(updateInternalCallStatusValidator),
+  callController.updateInternalCallStatus
 );
 
 router.post('/', validate(initiateCallValidator), callController.initiateCall);

@@ -1,0 +1,16 @@
+; ============================================================================
+; IntelliCall AI - Asterisk HTTP / WebSocket Server Configuration Template
+; Place under /etc/asterisk/http.conf
+; ============================================================================
+
+[general]
+enabled=yes
+bindaddr=0.0.0.0
+bindport=8088
+prefix=
+
+; Enable TLS / WSS on port 8089 for browser WebRTC SIP.js clients
+tlsenable=yes
+tlsbindaddr=0.0.0.0:8089
+tlscertfile=/etc/asterisk/keys/asterisk.crt
+tlsprivatekey=/etc/asterisk/keys/asterisk.key

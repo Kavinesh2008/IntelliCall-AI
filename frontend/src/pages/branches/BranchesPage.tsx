@@ -207,11 +207,12 @@ export const BranchesPage: React.FC = () => {
             },
             {
               key: 'manager',
-              header: 'Branch Manager',
+              header: 'Leadership',
               render: (b) => (
-                <span className="text-xs text-[#9BAAA2]">
-                  {typeof b.managerId === 'object' && b.managerId ? b.managerId.fullName : 'Unassigned'}
-                </span>
+                <div className="text-xs text-[#9BAAA2]">
+                  <p>Admin: {typeof b.adminId === 'object' && b.adminId ? b.adminId.fullName : '—'}</p>
+                  <p>Manager: {typeof b.managerId === 'object' && b.managerId ? b.managerId.fullName : 'Unassigned'}</p>
+                </div>
               ),
             },
             {

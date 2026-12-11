@@ -14,6 +14,7 @@ import {
   LEAD_SOURCE,
   LEAD_SOURCE_LIST,
   LEAD_STATUS,
+  LEAD_STATUS_TRANSITIONS,
   TERMINAL_LEAD_STATUSES,
 } from '../constants/lead.js';
 import { ORGANIZATION_STATUS } from '../constants/organization.js';
@@ -34,6 +35,7 @@ import {
   parsePagination,
 } from '../utils/pagination.js';
 import { normalizePhone } from '../utils/phone.js';
+import { parseSpreadsheetBuffer, pickRowField } from '../utils/spreadsheet.js';
 
 const USER_PUBLIC_FIELDS = 'employeeId fullName email role status';
 const CUSTOMER_PUBLIC_FIELDS = 'customerCode name primaryPhone email company status';
@@ -57,13 +59,22 @@ const ensureActorOrg = (actor) => {
 };
 
 const ensureLeadPermission = (actor) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access Lead Management'
+      'Authentication role is required to access Lead Management'
     );
   }
 };
+
+const isSelfScopedAgent = (role) =>
+  role === ROLES.TELECALLER || role === ROLES.EMPLOYEE;
+
+const hasLeadAdminPrivilege = (role) =>
+  role === ROLES.SUPER_ADMIN ||
+  role === ROLES.BRANCH_ADMIN ||
+  role === ROLES.BRANCH_MANAGER ||
+  role === ROLES.TEAM_LEADER;
 
 const extractId = (val) =>
   val && val._id ? String(val._id) : val ? String(val) : null;
@@ -91,12 +102,12 @@ export const ensureLeadAccess = async (actor, lead) => {
   }
 
   if (
-    actor.role === ROLES.TELECALLER &&
+    isSelfScopedAgent(actor.role) &&
     (!lead.assignedTo || extractId(lead.assignedTo) !== extractId(actor._id))
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Access denied: telecallers can only access assigned leads'
+      'Access denied: agents can only access assigned leads'
     );
   }
 
@@ -240,11 +251,11 @@ export const createLead = async ({ actor, payload }) => {
   let assignedTo = payload.assignedTo ?? null;
   let assignedTeamId = payload.assignedTeamId ?? null;
 
-  if (actor.role === ROLES.TELECALLER) {
+  if (isSelfScopedAgent(actor.role)) {
     if (assignedTo && String(assignedTo) !== String(actor._id)) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Telecallers cannot assign leads to other employees'
+        'Agents cannot assign leads to other employees'
       );
     }
     assignedTo = actor._id;
@@ -378,7 +389,7 @@ export const listLeads = async ({ actor, query }) => {
   const organizationId = ensureActorOrg(actor);
   const { page, limit, skip } = parsePagination(query);
 
-  const filter = { organizationId };
+  const filter = { organizationId, isArchived: { $ne: true } };
 
   if (actor.role === ROLES.SUPER_ADMIN) {
     if (query.branchId) filter.branchId = query.branchId;
@@ -398,7 +409,7 @@ export const listLeads = async ({ actor, query }) => {
     filter.branchId = actor.branchId;
   }
 
-  if (actor.role === ROLES.TELECALLER) {
+  if (isSelfScopedAgent(actor.role)) {
     filter.assignedTo = actor._id;
   } else if (actor.role === ROLES.TEAM_LEADER && actor.teamId) {
     if (
@@ -571,6 +582,14 @@ export const changeLeadStatus = async ({
     );
   }
 
+  const allowedTransitions = LEAD_STATUS_TRANSITIONS[previousStatus] || [];
+  if (!allowedTransitions.includes(status)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `Invalid lead status transition from '${previousStatus}' to '${status}'`
+    );
+  }
+
   const wasActive = isLeadActiveStatus(previousStatus);
   const willBeActive = isLeadActiveStatus(status);
 
@@ -704,12 +723,117 @@ export const getLeadTimeline = async ({ actor, leadId }) => {
   };
 };
 
-export const importLeadsFromCsv = async ({ actor, branchId, csvBuffer }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER &&
-    actor.role !== ROLES.TEAM_LEADER
-  ) {
+export const previewLeadImport = async ({
+  actor,
+  fileBuffer,
+  originalName = 'leads.csv',
+}) => {
+  if (!hasLeadAdminPrivilege(actor.role)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Insufficient permissions to preview lead imports'
+    );
+  }
+
+  const rows = parseSpreadsheetBuffer({ buffer: fileBuffer, originalName });
+  if (rows.length === 0) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Spreadsheet must include a header row and at least one lead row'
+    );
+  }
+  if (rows.length > 1000) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Lead import is limited to 1000 rows per upload'
+    );
+  }
+
+  const organizationId = ensureActorOrg(actor);
+  const sampleRows = rows.slice(0, 15).map((row) => {
+    const title = pickRowField(row, 'title', 'leadTitle', 'Lead Title');
+    const customerName = pickRowField(row, 'customerName', 'name', 'Customer Name');
+    const phone = pickRowField(row, 'phone', 'primaryPhone', 'Primary Phone');
+    const normalized = normalizePhone(phone);
+    const issues = [];
+    if (title.length < 2) issues.push('Missing/short lead title');
+    if (!normalized || normalized.replace(/\D/g, '').length < 7) {
+      issues.push('Invalid phone number');
+    }
+    return {
+      rowNumber: row.__rowNumber,
+      title,
+      customerName,
+      phone,
+      email: pickRowField(row, 'email', 'Email'),
+      priority: pickRowField(row, 'priority', 'Priority') || 'MEDIUM',
+      source: pickRowField(row, 'source', 'Source') || 'CSV_IMPORT',
+      valid: issues.length === 0,
+      issues,
+    };
+  });
+
+  const validRowsCount = rows.filter((row) => {
+    const title = pickRowField(row, 'title', 'leadTitle', 'Lead Title');
+    const phone = pickRowField(row, 'phone', 'primaryPhone', 'Primary Phone');
+    const normalized = normalizePhone(phone);
+    return title.length >= 2 && normalized && normalized.replace(/\D/g, '').length >= 7;
+  }).length;
+
+  return {
+    organizationId: organizationId.toString(),
+    originalName,
+    totalRows: rows.length,
+    validRowsCount,
+    invalidRowsCount: rows.length - validRowsCount,
+    preview: sampleRows,
+  };
+};
+
+export const archiveLead = async ({ actor, leadId }) => {
+  if (!hasLeadAdminPrivilege(actor.role)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Insufficient permissions to archive leads'
+    );
+  }
+
+  const lead = await Lead.findById(leadId);
+  if (!lead) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Lead not found');
+  }
+  await ensureLeadAccess(actor, lead);
+
+  if (!lead.isArchived) {
+    const wasActive = isLeadActiveStatus(lead.status);
+    lead.isArchived = true;
+    lead.archivedAt = new Date();
+    lead.archivedBy = actor._id;
+    lead.updatedBy = actor._id;
+    lead.timeline.push({
+      type: 'LEAD_ARCHIVED',
+      summary: 'Lead soft-archived',
+      actorId: actor._id,
+    });
+    await lead.save();
+
+    if (lead.assignedTo && wasActive) {
+      await User.findByIdAndUpdate(lead.assignedTo, {
+        $inc: { activeLeadCount: -1 },
+      });
+    }
+  }
+
+  return lead;
+};
+
+export const importLeadsFromCsv = async ({
+  actor,
+  branchId,
+  csvBuffer,
+  originalName = 'leads.csv',
+}) => {
+  if (!hasLeadAdminPrivilege(actor.role)) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Insufficient permissions to import leads'
@@ -717,23 +841,25 @@ export const importLeadsFromCsv = async ({ actor, branchId, csvBuffer }) => {
   }
 
   if (!csvBuffer || csvBuffer.length === 0) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'CSV file is empty');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Spreadsheet file is empty');
   }
 
   const organizationId = ensureActorOrg(actor);
   const branch = await resolveBranchForWrite(actor, branchId);
-  const rows = parseCsvText(csvBuffer.toString('utf8'));
+  const rows = originalName.toLowerCase().endsWith('.csv')
+    ? parseCsvText(csvBuffer.toString('utf8'))
+    : parseSpreadsheetBuffer({ buffer: csvBuffer, originalName });
 
   if (rows.length === 0) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      'CSV must include a header row and at least one lead row'
+      'Spreadsheet must include a header row and at least one lead row'
     );
   }
   if (rows.length > 1000) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      'Lead CSV import is limited to 1000 rows per upload'
+      'Lead import is limited to 1000 rows per upload'
     );
   }
 
@@ -744,9 +870,9 @@ export const importLeadsFromCsv = async ({ actor, branchId, csvBuffer }) => {
 
   for (const row of rows) {
     const rowNumber = row.__rowNumber;
-    const title = (row.title || row.leadTitle || '').trim();
-    const customerName = (row.customerName || row.name || '').trim();
-    const rawPhone = (row.phone || row.primaryPhone || '').trim();
+    const title = pickRowField(row, 'title', 'leadTitle', 'Lead Title');
+    const customerName = pickRowField(row, 'customerName', 'name', 'Customer Name');
+    const rawPhone = pickRowField(row, 'phone', 'primaryPhone', 'Primary Phone');
 
     if (title.length < 2) {
       errors.push({ row: rowNumber, message: 'Lead title is required (min 2 chars)' });

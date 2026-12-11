@@ -129,4 +129,26 @@ export const reportService = {
     });
     return data;
   },
+
+  async exportExcel(params: Record<string, unknown>): Promise<Blob> {
+    if (isMockDataMode()) {
+      return new Blob(['Demo Excel Export'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+    const { data } = await apiClient.get<Blob>('/reports/export/excel', {
+      params,
+      responseType: 'blob',
+    });
+    return data;
+  },
+
+  async exportPdf(params: Record<string, unknown>): Promise<Blob> {
+    if (isMockDataMode()) {
+      return new Blob(['Demo PDF Export'], { type: 'application/pdf' });
+    }
+    const { data } = await apiClient.get<Blob>('/reports/export/pdf', {
+      params,
+      responseType: 'blob',
+    });
+    return data;
+  },
 };

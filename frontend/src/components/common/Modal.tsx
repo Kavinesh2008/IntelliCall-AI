@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -28,36 +29,46 @@ export const Modal: React.FC<ModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className={cn(
-          'relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-white/10 bg-[#101714] p-6 shadow-2xl',
-          maxWidthClass
-        )}
-      >
-        <div className="mb-5 flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#F5F8F6]">{title}</h2>
-            {description && <p className="mt-1 text-xs text-[#9BAAA2]">{description}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#9BAAA2] transition hover:bg-white/5 hover:text-[#F5F8F6]"
-            aria-label="Close dialog"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060B16]/80 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className={cn(
+              'neu-surface relative max-h-[90vh] w-full overflow-y-auto rounded-3xl p-6 text-[#F4F7FC]',
+              maxWidthClass
+            )}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+            <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#A9B7CA]/15 pb-4">
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#F4F7FC]">{title}</h2>
+                {description && <p className="mt-1 text-sm text-[#A9B7CA]">{description}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="neu-elevated rounded-xl p-2 text-[#A9B7CA] transition hover:text-[#F4F7FC]"
+                aria-label="Close dialog"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

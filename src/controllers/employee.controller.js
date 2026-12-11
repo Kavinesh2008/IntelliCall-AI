@@ -196,3 +196,33 @@ export const getEmployeeStats = asyncHandler(async (req, res) => {
       )
     );
 });
+
+export const resetEmployeePassword = asyncHandler(async (req, res) => {
+  const employee = await employeeService.resetEmployeePassword({
+    actor: req.user,
+    employeeId: req.params.employeeId,
+    newPassword: req.body.newPassword,
+  });
+
+  await auditLogService.recordAuditLog({
+    organizationId: req.user.organizationId,
+    branchId: employee.branchId || null,
+    actorId: req.user._id,
+    actorRole: req.user.role,
+    action: 'EMPLOYEE_PASSWORD_RESET',
+    entityType: 'User',
+    entityId: employee.id,
+    ipAddress: req.ip,
+    userAgent: req.headers['user-agent'],
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.OK,
+        'Employee credentials reset successfully. User must log in again.',
+        { employee }
+      )
+    );
+});

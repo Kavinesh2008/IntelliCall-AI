@@ -93,7 +93,11 @@ describe('Phase 2: Authentication and Authorization', () => {
       assert.equal(res.body.success, false);
     });
 
-    it('bootstraps the first SUPER_ADMIN once and blocks subsequent attempts', async () => {
+    it('bootstraps the first SUPER_ADMIN once, reports setup-status, and blocks subsequent attempts', async () => {
+      const beforeStatus = await request('/auth/setup-status');
+      assert.equal(beforeStatus.status, 200);
+      assert.equal(beforeStatus.body.data.superAdminExists, false);
+
       const first = await request('/auth/bootstrap-super-admin', {
         method: 'POST',
         headers: { 'x-bootstrap-key': env.bootstrapAdminKey },
@@ -108,6 +112,10 @@ describe('Phase 2: Authentication and Authorization', () => {
       assert.equal(first.body.data.user.role, ROLES.SUPER_ADMIN);
       assert.equal(first.body.data.user.passwordHash, undefined);
       assert.ok(first.body.data.accessToken);
+
+      const afterStatus = await request('/auth/setup-status');
+      assert.equal(afterStatus.status, 200);
+      assert.equal(afterStatus.body.data.superAdminExists, true);
 
       const second = await request('/auth/bootstrap-super-admin', {
         method: 'POST',
@@ -124,41 +132,21 @@ describe('Phase 2: Authentication and Authorization', () => {
     });
   });
 
-  describe('Public Registration & Validation', () => {
-    it('registers a non-privileged user without exposing passwordHash', async () => {
-      const res = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Priya Sharma',
-          email: 'priya@intellicall.ai',
-          password: 'Password123',
-          role: ROLES.TELECALLER,
-        },
-      });
-
-      assert.equal(res.status, 201);
-      assert.equal(res.body.data.user.role, ROLES.TELECALLER);
-      assert.equal(res.body.data.user.passwordHash, undefined);
-      assert.equal(res.body.data.user.resetPasswordTokenHash, undefined);
-
-      const stored = await User.findOne({ email: 'priya@intellicall.ai' }).select(
-        '+passwordHash'
-      );
-      assert.ok(stored.passwordHash);
-      assert.notEqual(stored.passwordHash, 'Password123');
-    });
-
-    it('blocks privileged role assignment during public registration', async () => {
+  describe('Public Registration Disabled (Hierarchical Admin Provisioning)', () => {
+    it('blocks public self-registration for all roles including TELECALLER, EMPLOYEE, BRANCH_ADMIN, TEAM_LEADER, and SUPER_ADMIN', async () => {
       for (const role of [
-        ROLES.SUPER_ADMIN,
-        ROLES.BRANCH_MANAGER,
+        ROLES.TELECALLER,
+        ROLES.EMPLOYEE,
         ROLES.TEAM_LEADER,
+        ROLES.BRANCH_ADMIN,
+        ROLES.BRANCH_MANAGER,
+        ROLES.SUPER_ADMIN,
       ]) {
         const res = await request('/auth/register', {
           method: 'POST',
           body: {
-            fullName: 'Malicious User',
-            email: `attacker_${role.toLowerCase()}@intellicall.ai`,
+            fullName: 'Public User',
+            email: `public_${role.toLowerCase()}@intellicall.ai`,
             password: 'Password123',
             role,
           },
@@ -168,69 +156,29 @@ describe('Phase 2: Authentication and Authorization', () => {
         assert.equal(res.body.success, false);
       }
     });
-
-    it('blocks self-assignment of organizationId or branchId on public registration', async () => {
-      const fakeOrgId = new mongoose.Types.ObjectId().toString();
-      const res = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Org Spoofer',
-          email: 'spoofer@intellicall.ai',
-          password: 'Password123',
-          organizationId: fakeOrgId,
-        },
-      });
-
-      assert.equal(res.status, 403);
-    });
-
-    it('rejects duplicate email registration with 409 Conflict', async () => {
-      await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'User One',
-          email: 'dup@intellicall.ai',
-          password: 'Password123',
-        },
-      });
-
-      const dup = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'User Two',
-          email: 'dup@intellicall.ai',
-          password: 'Password123',
-        },
-      });
-
-      assert.equal(dup.status, 409);
-    });
-
-    it('rejects invalid input with 400 Bad Request', async () => {
-      const res = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'A',
-          email: 'not-an-email',
-          password: 'weak',
-        },
-      });
-
-      assert.equal(res.status, 400);
-      assert.ok(Array.isArray(res.body.errors));
-      assert.ok(res.body.errors.length >= 2);
-    });
   });
 
   describe('Login, Session Revocation & Password Flows', () => {
-    it('logs in with valid credentials, updates lastLoginAt, and rejects invalid credentials', async () => {
-      await request('/auth/register', {
+    const createActiveUser = async ({ fullName, email, password = 'Password123', role = ROLES.TELECALLER }) => {
+      const passwordHash = await User.hashPassword(password);
+      const user = await User.create({
+        fullName,
+        email,
+        passwordHash,
+        role,
+        status: ACCOUNT_STATUS.ACTIVE,
+      });
+      const loginRes = await request('/auth/login', {
         method: 'POST',
-        body: {
-          fullName: 'Arjun Verma',
-          email: 'arjun@intellicall.ai',
-          password: 'Password123',
-        },
+        body: { email, password },
+      });
+      return { user, accessToken: loginRes.body.data.accessToken };
+    };
+
+    it('logs in with valid credentials, updates lastLoginAt, and rejects invalid credentials', async () => {
+      await createActiveUser({
+        fullName: 'Arjun Verma',
+        email: 'arjun@intellicall.ai',
       });
 
       const badPass = await request('/auth/login', {
@@ -256,13 +204,9 @@ describe('Phase 2: Authentication and Authorization', () => {
     });
 
     it('rejects missing, malformed, and expired JWT tokens', async () => {
-      const reg = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Token Tester',
-          email: 'token@intellicall.ai',
-          password: 'Password123',
-        },
+      const { user, accessToken } = await createActiveUser({
+        fullName: 'Token Tester',
+        email: 'token@intellicall.ai',
       });
 
       const missing = await request('/auth/me');
@@ -272,7 +216,7 @@ describe('Phase 2: Authentication and Authorization', () => {
       assert.equal(malformed.status, 401);
 
       const expiredToken = jwt.sign(
-        { sub: reg.body.data.user.id, tokenVersion: 0 },
+        { sub: user._id.toString(), tokenVersion: 0 },
         env.jwtSecret,
         { expiresIn: -10 }
       );
@@ -281,22 +225,17 @@ describe('Phase 2: Authentication and Authorization', () => {
       assert.match(expired.body.message, /expired/i);
 
       const valid = await request('/auth/me', {
-        token: reg.body.data.accessToken,
+        token: accessToken,
       });
       assert.equal(valid.status, 200);
       assert.equal(valid.body.data.user.email, 'token@intellicall.ai');
     });
 
     it('revokes active JWT on logout via tokenVersion increment', async () => {
-      const reg = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Logout User',
-          email: 'logout@intellicall.ai',
-          password: 'Password123',
-        },
+      const { accessToken: token } = await createActiveUser({
+        fullName: 'Logout User',
+        email: 'logout@intellicall.ai',
       });
-      const token = reg.body.data.accessToken;
 
       const logoutRes = await request('/auth/logout', {
         method: 'POST',
@@ -309,15 +248,10 @@ describe('Phase 2: Authentication and Authorization', () => {
     });
 
     it('changes password, revokes old tokens, and allows login with new password', async () => {
-      const reg = await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Pass Changer',
-          email: 'changepass@intellicall.ai',
-          password: 'Password123',
-        },
+      const { accessToken: oldToken } = await createActiveUser({
+        fullName: 'Pass Changer',
+        email: 'changepass@intellicall.ai',
       });
-      const oldToken = reg.body.data.accessToken;
 
       const badCurrent = await request('/auth/change-password', {
         method: 'PATCH',
@@ -359,13 +293,9 @@ describe('Phase 2: Authentication and Authorization', () => {
     });
 
     it('supports forgot-password and reset-password securely without leaking tokens in HTTP', async () => {
-      await request('/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: 'Reset User',
-          email: 'reset@intellicall.ai',
-          password: 'Password123',
-        },
+      await createActiveUser({
+        fullName: 'Reset User',
+        email: 'reset@intellicall.ai',
       });
 
       const forgotHttp = await request('/auth/forgot-password', {

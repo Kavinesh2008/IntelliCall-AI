@@ -47,13 +47,22 @@ const ensureActorOrg = (actor) => {
 };
 
 const ensureCrmPermission = (actor) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access Customer CRM'
+      'Authentication role is required to access Customer CRM'
     );
   }
 };
+
+const isSelfScopedAgent = (role) =>
+  role === ROLES.TELECALLER || role === ROLES.EMPLOYEE;
+
+const hasCustomerBulkPrivilege = (role) =>
+  role === ROLES.SUPER_ADMIN ||
+  role === ROLES.BRANCH_ADMIN ||
+  role === ROLES.BRANCH_MANAGER ||
+  role === ROLES.TEAM_LEADER;
 
 const extractId = (val) =>
   val && val._id ? String(val._id) : val ? String(val) : null;
@@ -81,13 +90,13 @@ const ensureCustomerAccess = async (actor, customer) => {
   }
 
   if (
-    actor.role === ROLES.TELECALLER &&
+    isSelfScopedAgent(actor.role) &&
     (!customer.assignedTo ||
       extractId(customer.assignedTo) !== extractId(actor._id))
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Access denied: telecallers can only access assigned customers'
+      'Access denied: agents can only access assigned customers'
     );
   }
 
@@ -252,11 +261,11 @@ export const createCustomer = async ({ actor, payload }) => {
   const branch = await resolveBranchForWrite(actor, payload.branchId);
 
   let assignedTo = payload.assignedTo ?? null;
-  if (actor.role === ROLES.TELECALLER) {
+  if (isSelfScopedAgent(actor.role)) {
     if (assignedTo && String(assignedTo) !== String(actor._id)) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Telecallers cannot assign customers to other employees'
+        'Agents cannot assign customers to other employees'
       );
     }
     assignedTo = actor._id;
@@ -399,7 +408,7 @@ const buildCustomerListFilter = async (actor, query) => {
     filter.branchId = actor.branchId;
   }
 
-  if (actor.role === ROLES.TELECALLER) {
+  if (isSelfScopedAgent(actor.role)) {
     filter.assignedTo = actor._id;
   } else if (actor.role === ROLES.TEAM_LEADER && actor.teamId) {
     const teamMemberIds = await User.find({
@@ -498,10 +507,10 @@ export const updateCustomer = async ({ actor, customerId, payload }) => {
   await ensureCustomerAccess(actor, customer);
 
   if (payload.assignedTo !== undefined) {
-    if (actor.role === ROLES.TELECALLER) {
+    if (isSelfScopedAgent(actor.role)) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Telecallers cannot reassign customers'
+        'Agents cannot reassign customers'
       );
     }
     if (payload.assignedTo) {
@@ -634,11 +643,7 @@ export const addCustomerNote = async ({ actor, customerId, content }) => {
 };
 
 export const listPotentialDuplicates = async ({ actor, query }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER &&
-    actor.role !== ROLES.TEAM_LEADER
-  ) {
+  if (!hasCustomerBulkPrivilege(actor.role)) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Insufficient permissions to review duplicate customers'
@@ -673,11 +678,7 @@ export const reviewPotentialDuplicate = async ({
   duplicateReviewStatus,
   note,
 }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER &&
-    actor.role !== ROLES.TEAM_LEADER
-  ) {
+  if (!hasCustomerBulkPrivilege(actor.role)) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Insufficient permissions to review duplicate customers'
@@ -766,11 +767,7 @@ export const importCustomersFromCsv = async ({
   branchId,
   csvBuffer,
 }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER &&
-    actor.role !== ROLES.TEAM_LEADER
-  ) {
+  if (!hasCustomerBulkPrivilege(actor.role)) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Insufficient permissions to import customers'
@@ -918,11 +915,7 @@ export const importCustomersFromCsv = async ({
 };
 
 export const exportCustomersToCsv = async ({ actor, query }) => {
-  if (
-    actor.role !== ROLES.SUPER_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER &&
-    actor.role !== ROLES.TEAM_LEADER
-  ) {
+  if (!hasCustomerBulkPrivilege(actor.role)) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Insufficient permissions to export customer records'

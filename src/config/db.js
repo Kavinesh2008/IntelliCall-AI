@@ -5,6 +5,64 @@ import { env } from './env.js';
 let listenersRegistered = false;
 let pendingConnectionPromise = null;
 
+const sanitizeMongoErrorText = (text) =>
+  String(text || '').replace(/mongodb(?:\+srv)?:\/\/[^\s@]+@/gi, 'mongodb+srv://[REDACTED]@');
+
+export const formatSafeConnectionError = (error) => {
+  if (!error) return { name: 'UnknownError', code: null, message: 'Unknown database error', shards: [] };
+
+  const shards = [];
+  if (error.reason?.servers instanceof Map) {
+    for (const [host, desc] of error.reason.servers.entries()) {
+      shards.push({
+        host,
+        type: desc?.type || 'Unknown',
+        errorName: desc?.error?.name || null,
+        errorCode: desc?.error?.code || null,
+        errorMessage: desc?.error?.message
+          ? sanitizeMongoErrorText(desc.error.message)
+          : null,
+      });
+    }
+  }
+
+  return {
+    name: error.name || 'Error',
+    code: error.code || null,
+    topologyType: error.reason?.type || null,
+    message: sanitizeMongoErrorText(error.message),
+    shards,
+  };
+};
+
+const ensureSrvDnsResolution = async (mongoUri) => {
+  if (!mongoUri.startsWith('mongodb+srv://')) {
+    return;
+  }
+
+  const hostMatch = mongoUri.match(/^mongodb\+srv:\/\/[^@]+@([^/?]+)/i);
+  const srvHost = hostMatch?.[1];
+  const currentServers = dns.getServers();
+  const isLoopbackOnly =
+    currentServers.length > 0 &&
+    currentServers.every((s) => s === '127.0.0.1' || s === '::1');
+
+  if (isLoopbackOnly) {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+    return;
+  }
+
+  if (!srvHost) return;
+
+  try {
+    await dns.promises.resolveSrv(`_mongodb._tcp.${srvHost}`);
+  } catch (dnsErr) {
+    if (['ECONNREFUSED', 'ETIMEOUT', 'EREFUSED'].includes(dnsErr?.code)) {
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+    }
+  }
+};
+
 const registerConnectionListeners = () => {
   if (listenersRegistered) {
     return;
@@ -23,7 +81,8 @@ const registerConnectionListeners = () => {
   });
 
   mongoose.connection.on('error', (error) => {
-    console.error('[DB] MongoDB connection error:', error.message);
+    const safe = formatSafeConnectionError(error);
+    console.error(`[DB] MongoDB connection error (${safe.name}${safe.code ? `/${safe.code}` : ''}): ${safe.message}`);
   });
 
   mongoose.connection.on('disconnected', () => {
@@ -35,7 +94,7 @@ const registerConnectionListeners = () => {
 
 /**
  * Connects to MongoDB Atlas using Mongoose with duplicate-connection prevention,
- * pool sizing, and optional dbName override (used for isolated test DBs).
+ * pool sizing, SRV DNS check, safe error diagnostics, and optional dbName override.
  */
 export const connectDB = async (overrideDbName = null) => {
   if (!env.mongoUri) {
@@ -55,13 +114,7 @@ export const connectDB = async (overrideDbName = null) => {
     return pendingConnectionPromise;
   }
 
-  // Fallback for Windows/Node environments where c-ares defaults to 127.0.0.1 and refuses SRV lookups
-  if (
-    env.mongoUri.startsWith('mongodb+srv://') &&
-    dns.getServers().every((server) => server === '127.0.0.1' || server === '::1')
-  ) {
-    dns.setServers(['8.8.8.8', '1.1.1.1']);
-  }
+  await ensureSrvDnsResolution(env.mongoUri);
 
   mongoose.set('strictQuery', true);
   registerConnectionListeners();
@@ -70,12 +123,18 @@ export const connectDB = async (overrideDbName = null) => {
     dbName: targetDbName,
     maxPoolSize: 20,
     minPoolSize: 2,
-    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 10000,
+    serverSelectionTimeoutMS: 15000,
     socketTimeoutMS: 45000,
+    family: 4,
   });
 
   try {
     return await pendingConnectionPromise;
+  } catch (error) {
+    const safe = formatSafeConnectionError(error);
+    console.error('[DB] Connection diagnostic details:', safe);
+    throw error;
   } finally {
     pendingConnectionPromise = null;
   }

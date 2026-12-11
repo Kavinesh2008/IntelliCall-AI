@@ -17,7 +17,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9BAAA2]"
+            className="mb-1.5 block text-sm font-medium text-[#A9B7CA]"
           >
             {label}
           </label>
@@ -27,24 +27,24 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              'w-full text-sm text-[#F5F8F6] placeholder:text-[#9BAAA2]/50 transition-colors focus:outline-none',
+              'w-full text-[15px] text-[#F4F7FC] placeholder:text-[#A9B7CA]/55 transition-all focus:outline-none',
               variant === 'underline'
-                ? 'border-b border-white/15 bg-transparent px-0 py-2.5 focus:border-[#20E58B]'
-                : 'h-10 rounded-xl border border-white/10 bg-[#0B100E] px-3.5 focus:border-[#00C878] focus:ring-2 focus:ring-[#00C878]/20',
-              rightSlot ? 'pr-10' : '',
-              error && (variant === 'underline' ? 'border-rose-500/70' : 'border-rose-500/60'),
+                ? 'border-b border-[#A9B7CA]/30 bg-transparent px-0 py-2.5 focus:border-[#38BDF8]'
+                : 'neu-inset h-11 rounded-2xl px-4 focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/25',
+              rightSlot ? 'pr-11' : '',
+              error && 'border-[#F16D7A] focus:ring-[#F16D7A]/25',
               className
             )}
             {...props}
           />
           {rightSlot && (
-            <div className="absolute right-2.5 flex items-center text-[#9BAAA2]">
+            <div className="absolute right-3 flex items-center text-[#A9B7CA]">
               {rightSlot}
             </div>
           )}
         </div>
-        {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
-        {!error && hint && <p className="mt-1 text-xs text-[#9BAAA2]">{hint}</p>}
+        {error && <p className="mt-1 text-xs font-medium text-[#F16D7A]">{error}</p>}
+        {!error && hint && <p className="mt-1 text-xs text-[#A9B7CA]">{hint}</p>}
       </div>
     );
   }

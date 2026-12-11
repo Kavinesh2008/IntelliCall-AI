@@ -4,13 +4,24 @@ import { env } from '../config/env.js';
 import { ACCOUNT_STATUS } from '../constants/accountStatus.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { ROLES, SELF_REGISTER_ROLES } from '../constants/roles.js';
+import { Branch } from '../models/Branch.model.js';
+import { Organization } from '../models/Organization.model.js';
 import { User } from '../models/User.model.js';
 import { ApiError } from '../utils/ApiError.js';
 
-export const sanitizeUser = (userDoc) => {
+export const sanitizeUser = (userDoc, scopeMeta = {}) => {
   if (!userDoc) {
     return null;
   }
+
+  const branchObj =
+    userDoc.branchId && typeof userDoc.branchId === 'object' && userDoc.branchId.name
+      ? userDoc.branchId
+      : null;
+  const orgObj =
+    userDoc.organizationId && typeof userDoc.organizationId === 'object' && userDoc.organizationId.name
+      ? userDoc.organizationId
+      : null;
 
   return {
     id: userDoc._id.toString(),
@@ -20,17 +31,25 @@ export const sanitizeUser = (userDoc) => {
     phone: userDoc.phone || null,
     role: userDoc.role,
     organizationId: userDoc.organizationId
-      ? userDoc.organizationId.toString()
+      ? (userDoc.organizationId._id || userDoc.organizationId).toString()
       : null,
-    branchId: userDoc.branchId ? userDoc.branchId.toString() : null,
+    organizationName: scopeMeta.organizationName ?? orgObj?.name ?? null,
+    branchId: userDoc.branchId
+      ? (userDoc.branchId._id || userDoc.branchId).toString()
+      : null,
+    branchName: scopeMeta.branchName ?? branchObj?.name ?? null,
+    branchCode: scopeMeta.branchCode ?? branchObj?.code ?? null,
     teamId: userDoc.teamId ? userDoc.teamId.toString() : null,
     designation: userDoc.designation || null,
+    extensionNumber: userDoc.extensionNumber || null,
+    extensionId: userDoc.extensionId ? userDoc.extensionId.toString() : null,
     joiningDate: userDoc.joiningDate || null,
     workStatus: userDoc.workStatus || null,
     isAvailableForLeads:
       userDoc.isAvailableForLeads !== undefined
         ? userDoc.isAvailableForLeads
         : true,
+    canMakeCalls: Boolean(userDoc.canMakeCalls),
     maxLeadCapacity: userDoc.maxLeadCapacity ?? 50,
     activeLeadCount: userDoc.activeLeadCount ?? 0,
     skills: Array.isArray(userDoc.skills) ? userDoc.skills : [],
@@ -71,12 +90,21 @@ const timingSafeEquals = (left, right) => {
 const hashResetToken = (rawToken) =>
   crypto.createHash('sha256').update(rawToken).digest('hex');
 
+export const getInitialSetupStatus = async () => {
+  const superAdminExists = Boolean(
+    await User.exists({ role: ROLES.SUPER_ADMIN })
+  );
+  return { superAdminExists };
+};
+
 export const bootstrapSuperAdmin = async ({
   fullName,
   email,
   password,
   phone,
   bootstrapKey,
+  organizationName,
+  organizationCode,
 }) => {
   if (!env.bootstrapAdminKey) {
     throw new ApiError(
@@ -119,6 +147,26 @@ export const bootstrapSuperAdmin = async ({
     lastLoginAt: new Date(),
   });
 
+  if (organizationName) {
+    const derivedCode = (
+      organizationCode ||
+      organizationName
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 8)
+        .toUpperCase() ||
+      'ORG1'
+    ).toUpperCase();
+    const org = await Organization.create({
+      name: organizationName,
+      code: derivedCode,
+      contactEmail: email,
+      contactPhone: phone || '+910000000000',
+      createdBy: superAdmin._id,
+    });
+    superAdmin.organizationId = org._id;
+    await superAdmin.save();
+  }
+
   const accessToken = signAccessToken(superAdmin);
 
   return {
@@ -127,55 +175,11 @@ export const bootstrapSuperAdmin = async ({
   };
 };
 
-export const registerUser = async ({
-  fullName,
-  email,
-  password,
-  phone,
-  role,
-  organizationId,
-  branchId,
-}) => {
-  if (role && !SELF_REGISTER_ROLES.includes(role)) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Public registration cannot assign privileged roles'
-    );
-  }
-
-  if (organizationId || branchId) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Public registration cannot self-assign organization or branch'
-    );
-  }
-
-  const existingUser = await User.exists({ email });
-  if (existingUser) {
-    throw new ApiError(
-      HTTP_STATUS.CONFLICT,
-      'An account with this email already exists'
-    );
-  }
-
-  const passwordHash = await User.hashPassword(password);
-  const user = await User.create({
-    fullName,
-    email,
-    passwordHash,
-    phone: phone || null,
-    role: role || ROLES.EMPLOYEE,
-    organizationId: null,
-    branchId: null,
-    status: ACCOUNT_STATUS.ACTIVE,
-  });
-
-  const accessToken = signAccessToken(user);
-
-  return {
-    user: sanitizeUser(user),
-    accessToken,
-  };
+export const registerUser = async () => {
+  throw new ApiError(
+    HTTP_STATUS.FORBIDDEN,
+    'Public self-registration is disabled. Accounts must be created by an authorized administrator.'
+  );
 };
 
 export const loginUser = async ({ email, password }) => {
@@ -202,9 +206,26 @@ export const loginUser = async ({ email, password }) => {
   const accessToken = signAccessToken(user);
 
   return {
-    user: sanitizeUser(user),
+    user: await sanitizeUserWithScope(user),
     accessToken,
   };
+};
+
+export const sanitizeUserWithScope = async (userDoc) => {
+  if (!userDoc) return null;
+  const [org, branch] = await Promise.all([
+    userDoc.organizationId
+      ? Organization.findById(userDoc.organizationId).select('name code').lean()
+      : null,
+    userDoc.branchId
+      ? Branch.findById(userDoc.branchId).select('name code').lean()
+      : null,
+  ]);
+  return sanitizeUser(userDoc, {
+    organizationName: org?.name ?? null,
+    branchName: branch?.name ?? null,
+    branchCode: branch?.code ?? null,
+  });
 };
 
 export const logoutUser = async (userId) => {
@@ -321,7 +342,10 @@ export const updateUserAccountStatus = async ({
     );
   }
 
-  if (actor.role === ROLES.BRANCH_MANAGER) {
+  if (
+    actor.role === ROLES.BRANCH_MANAGER ||
+    actor.role === ROLES.BRANCH_ADMIN
+  ) {
     const actorBranchId = actor.branchId ? String(actor.branchId) : null;
     const targetBranchId = targetUser.branchId
       ? String(targetUser.branchId)
@@ -336,11 +360,13 @@ export const updateUserAccountStatus = async ({
 
     if (
       targetUser.role === ROLES.SUPER_ADMIN ||
-      targetUser.role === ROLES.BRANCH_MANAGER
+      targetUser.role === ROLES.BRANCH_ADMIN ||
+      (actor.role === ROLES.BRANCH_MANAGER &&
+        targetUser.role === ROLES.BRANCH_MANAGER)
     ) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Branch managers cannot modify Super Admin or Branch Manager accounts'
+        'Branch administrators/managers cannot modify higher or peer admin accounts'
       );
     }
   }

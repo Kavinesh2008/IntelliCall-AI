@@ -178,7 +178,9 @@ export const createBranch = async ({ actor, payload }) => {
     return createdBranch;
   });
 
-  return Branch.findById(branch._id).populate('managerId', MANAGER_PUBLIC_FIELDS);
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
 };
 
 export const listBranches = async ({ actor, query }) => {
@@ -301,12 +303,15 @@ export const updateBranch = async ({ actor, branchId, payload }) => {
   branch.updatedBy = actor._id;
   await branch.save();
 
-  return Branch.findById(branch._id).populate('managerId', MANAGER_PUBLIC_FIELDS);
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
 };
 
 export const updateBranchSettings = async ({ actor, branchId, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -337,7 +342,9 @@ export const updateBranchSettings = async ({ actor, branchId, payload }) => {
   branch.updatedBy = actor._id;
   await branch.save();
 
-  return Branch.findById(branch._id).populate('managerId', MANAGER_PUBLIC_FIELDS);
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
 };
 
 export const updateBranchStatus = async ({ actor, branchId, status }) => {
@@ -359,7 +366,9 @@ export const updateBranchStatus = async ({ actor, branchId, status }) => {
   branch.updatedBy = actor._id;
   await branch.save();
 
-  return Branch.findById(branch._id).populate('managerId', MANAGER_PUBLIC_FIELDS);
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
 };
 
 export const assignBranchManager = async ({ actor, branchId, managerId }) => {
@@ -396,7 +405,72 @@ export const assignBranchManager = async ({ actor, branchId, managerId }) => {
     }
   });
 
-  return Branch.findById(branch._id).populate('managerId', MANAGER_PUBLIC_FIELDS);
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
+};
+
+export const assignBranchAdmin = async ({ actor, branchId, adminId }) => {
+  if (actor.role !== ROLES.SUPER_ADMIN) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Only Super Admin can assign branch administrators'
+    );
+  }
+
+  const branch = await Branch.findById(branchId);
+  if (!branch) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Branch not found');
+  }
+
+  ensureBranchAccess(actor, branch);
+
+  if (adminId) {
+    const adminUser = await User.findById(adminId);
+    if (!adminUser) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Branch Admin user not found');
+    }
+    if (
+      !adminUser.organizationId ||
+      String(adminUser.organizationId) !== String(branch.organizationId)
+    ) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Cannot assign a branch administrator from another organization'
+      );
+    }
+    if (adminUser.status !== ACCOUNT_STATUS.ACTIVE) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Assigned branch administrator account must be active'
+      );
+    }
+    if (adminUser.role !== ROLES.BRANCH_ADMIN) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Assigned user must have the BRANCH_ADMIN role'
+      );
+    }
+  }
+
+  await withTransactionIfSupported(async (session) => {
+    const sessionOpts = session ? { session } : {};
+    branch.adminId = adminId || null;
+    branch.updatedBy = actor._id;
+    await branch.save(sessionOpts);
+
+    if (adminId) {
+      await User.findByIdAndUpdate(
+        adminId,
+        { branchId: branch._id },
+        sessionOpts
+      );
+    }
+  });
+
+  return Branch.findById(branch._id)
+    .populate('managerId', MANAGER_PUBLIC_FIELDS)
+    .populate('adminId', MANAGER_PUBLIC_FIELDS);
 };
 
 const countBranchRecordsIfModelExists = async (
@@ -414,6 +488,7 @@ const countBranchRecordsIfModelExists = async (
 export const getBranchOverview = async ({ actor, branchId }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {

@@ -113,6 +113,24 @@ export const assignBranchManager = asyncHandler(async (req, res) => {
     );
 });
 
+export const assignBranchAdmin = asyncHandler(async (req, res) => {
+  const branch = await branchService.assignBranchAdmin({
+    actor: req.user,
+    branchId: req.params.branchId,
+    adminId: req.body.adminId,
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.OK,
+        'Branch administrator updated successfully',
+        { branch }
+      )
+    );
+});
+
 export const getBranchOverview = asyncHandler(async (req, res) => {
   const overview = await branchService.getBranchOverview({
     actor: req.user,

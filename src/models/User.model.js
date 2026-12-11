@@ -82,6 +82,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    extensionNumber: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    extensionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Extension',
+      default: null,
+    },
     joiningDate: {
       type: Date,
       default: Date.now,
@@ -97,6 +107,10 @@ const userSchema = new mongoose.Schema(
     isAvailableForLeads: {
       type: Boolean,
       default: true,
+    },
+    canMakeCalls: {
+      type: Boolean,
+      default: false,
     },
     maxLeadCapacity: {
       type: Number,

@@ -1,5 +1,5 @@
 import { ACCOUNT_STATUS } from '../constants/accountStatus.js';
-import { CALL_OUTCOME } from '../constants/call.js';
+import { CALL_OUTCOME, FOLLOWUP_TRIGGER_OUTCOMES } from '../constants/call.js';
 import { FOLLOWUP_PRIORITY, FOLLOWUP_STATUS } from '../constants/followUp.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { LEAD_STATUS } from '../constants/lead.js';
@@ -16,10 +16,10 @@ import { changeLeadStatus, ensureLeadAccess } from './lead.service.js';
 const USER_PUBLIC_FIELDS = 'employeeId fullName email role';
 
 const ensureFollowUpPermission = (actor) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access follow-ups'
+      'Authentication role is required to access follow-ups'
     );
   }
   if (!actor.organizationId) {
@@ -29,6 +29,9 @@ const ensureFollowUpPermission = (actor) => {
     );
   }
 };
+
+const isSelfScopedAgent = (role) =>
+  role === ROLES.TELECALLER || role === ROLES.EMPLOYEE;
 
 const ensureFollowUpAccess = (actor, followUp) => {
   ensureFollowUpPermission(actor);
@@ -51,12 +54,12 @@ const ensureFollowUpAccess = (actor, followUp) => {
   }
 
   if (
-    actor.role === ROLES.TELECALLER &&
+    isSelfScopedAgent(actor.role) &&
     String(followUp.assignedTo) !== String(actor._id)
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Access denied: telecallers can only access their own follow-ups'
+      'Access denied: agents can only access their own follow-ups'
     );
   }
 };
@@ -160,6 +163,40 @@ export const submitCallOutcome = async ({ actor, callId, payload }) => {
   }
   await ensureCallAccess(actor, call);
 
+  // Prevent duplicate dispositions from repeated provider, WebSocket, or client events
+  if (call.outcomeSubmittedAt && call.outcome) {
+    if (call.outcome === payload.outcome) {
+      const existingFollowUp = payload.dedupeKey
+        ? await FollowUp.findOne({
+            organizationId: call.organizationId,
+            dedupeKey: payload.dedupeKey,
+          })
+        : null;
+      return {
+        call,
+        followUp: existingFollowUp,
+        duplicateFollowUpSkipped: true,
+        duplicateDisposition: true,
+      };
+    }
+
+    throw new ApiError(
+      HTTP_STATUS.CONFLICT,
+      `Call disposition has already been recorded as '${call.outcome}'`
+    );
+  }
+
+  if (
+    FOLLOWUP_TRIGGER_OUTCOMES.includes(payload.outcome) &&
+    !payload.nextFollowUpAt &&
+    call.leadId
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `nextFollowUpAt is required when call outcome is '${payload.outcome}'`
+    );
+  }
+
   call.outcome = payload.outcome;
   call.outcomeSubmittedAt = new Date();
   if (payload.notes !== undefined) call.notes = payload.notes;
@@ -169,9 +206,12 @@ export const submitCallOutcome = async ({ actor, callId, payload }) => {
   await call.save();
 
   const outcomeToLeadStatus = {
+    [CALL_OUTCOME.ANSWERED]: LEAD_STATUS.CONTACTED,
     [CALL_OUTCOME.INTERESTED]: LEAD_STATUS.INTERESTED,
     [CALL_OUTCOME.NOT_INTERESTED]: LEAD_STATUS.NOT_INTERESTED,
     [CALL_OUTCOME.CALLBACK_REQUESTED]: LEAD_STATUS.FOLLOW_UP,
+    [CALL_OUTCOME.CALL_BACK_REQUESTED]: LEAD_STATUS.FOLLOW_UP,
+    [CALL_OUTCOME.FOLLOW_UP_REQUIRED]: LEAD_STATUS.FOLLOW_UP,
     [CALL_OUTCOME.CONVERTED]: LEAD_STATUS.CONVERTED,
   };
 
@@ -216,7 +256,7 @@ export const submitCallOutcome = async ({ actor, callId, payload }) => {
   if (
     call.leadId &&
     (payload.nextFollowUpAt ||
-      payload.outcome === CALL_OUTCOME.CALLBACK_REQUESTED)
+      FOLLOWUP_TRIGGER_OUTCOMES.includes(payload.outcome))
   ) {
     const scheduledAt =
       payload.nextFollowUpAt || new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -267,7 +307,7 @@ export const listFollowUps = async ({ actor, query }) => {
     filter.branchId = actor.branchId;
   }
 
-  if (actor.role === ROLES.TELECALLER) {
+  if (isSelfScopedAgent(actor.role)) {
     filter.assignedTo = actor._id;
   } else if (query.assignedTo) {
     filter.assignedTo = query.assignedTo;
@@ -376,6 +416,7 @@ export const rescheduleFollowUp = async ({ actor, followUpId, payload }) => {
 export const escalateFollowUp = async ({ actor, followUpId, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {

@@ -10,7 +10,7 @@ dotenv.config({ path: envFilePath });
 
 const parseCorsOrigins = (rawOrigins) => {
   if (!rawOrigins) {
-    return ['http://localhost:3000'];
+    return ['http://localhost:3000', 'http://localhost:5173'];
   }
   return rawOrigins
     .split(',')
@@ -39,8 +39,29 @@ export const env = {
     baseUrl: process.env.EXOTEL_BASE_URL || 'https://api.exotel.com',
     webhookSecret: process.env.EXOTEL_WEBHOOK_SECRET || '',
   },
+  plivo: {
+    authId: process.env.PLIVO_AUTH_ID || '',
+    authToken: process.env.PLIVO_AUTH_TOKEN || '',
+    callerId: process.env.PLIVO_CALLER_ID || '',
+    baseUrl: process.env.PLIVO_BASE_URL || 'https://api.plivo.com',
+    webhookSecret: process.env.PLIVO_WEBHOOK_SECRET || '',
+  },
+  asterisk: {
+    ariBaseUrl: process.env.ASTERISK_ARI_URL || '',
+    ariUsername: process.env.ASTERISK_ARI_USERNAME || '',
+    ariPassword: process.env.ASTERISK_ARI_PASSWORD || '',
+    amiHost: process.env.ASTERISK_AMI_HOST || '',
+    amiPort: Number(process.env.ASTERISK_AMI_PORT) || 5038,
+    amiUsername: process.env.ASTERISK_AMI_USERNAME || '',
+    amiPassword: process.env.ASTERISK_AMI_PASSWORD || '',
+    wsUrl: process.env.ASTERISK_WSS_URL || '',
+    sipDomain: process.env.ASTERISK_SIP_DOMAIN || '',
+    webhookSecret: process.env.ASTERISK_WEBHOOK_SECRET || '',
+    recordingBasePath: process.env.ASTERISK_RECORDING_PATH || '/var/spool/asterisk/monitor',
+  },
   storage: {
     provider: (process.env.STORAGE_PROVIDER || 'local-ref').toLowerCase(),
+    localPath: process.env.STORAGE_LOCAL_PATH || 'uploads/recordings',
     bucket: process.env.STORAGE_BUCKET || '',
     accessKey: process.env.STORAGE_ACCESS_KEY || '',
     secretKey: process.env.STORAGE_SECRET_KEY || '',

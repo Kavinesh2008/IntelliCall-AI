@@ -22,7 +22,13 @@ import { getId } from '../../utils/format';
 export const EmployeesPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const canCreate = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.BRANCH_MANAGER;
+  const canCreate = [
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+  ].includes(user?.role as typeof ROLES.SUPER_ADMIN);
+  const canManageExtensions =
+    user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.BRANCH_ADMIN;
 
   const [employees, setEmployees] = useState<AuthUser[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -36,12 +42,16 @@ export const EmployeesPage: React.FC = () => {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [extTarget, setExtTarget] = useState<AuthUser | null>(null);
+  const [extInput, setExtInput] = useState('');
+  const [pwTarget, setPwTarget] = useState<AuthUser | null>(null);
+  const [pwInput, setPwInput] = useState('');
   const [formState, setFormState] = useState({
     fullName: '',
     email: '',
     password: '',
     phone: '',
-    role: ROLES.TELECALLER as string,
+    role: user?.role === ROLES.SUPER_ADMIN ? (ROLES.BRANCH_ADMIN as string) : (ROLES.TELECALLER as string),
     branchId: '',
     designation: '',
     maxLeadCapacity: 50,
@@ -113,9 +123,47 @@ export const EmployeesPage: React.FC = () => {
     }
   };
 
+  const handleAssignExtSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extTarget) return;
+    setSubmitting(true);
+    try {
+      const { callService } = await import('../../services/calls/callService');
+      await callService.assignExtension({
+        employeeId: getId(extTarget),
+        ...(extInput.trim() ? { extensionNumber: extInput.trim() } : {}),
+        replaceExisting: Boolean(extTarget.extensionNumber),
+      });
+      showToast({ title: 'Extension assigned', variant: 'success' });
+      setExtTarget(null);
+      setExtInput('');
+      await loadData();
+    } catch (err) {
+      showToast({ title: 'Extension assignment failed', description: normalizeApiError(err).message, variant: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResetPwSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pwTarget) return;
+    setSubmitting(true);
+    try {
+      await employeeService.resetPassword(getId(pwTarget), pwInput);
+      showToast({ title: 'Employee password updated', variant: 'success' });
+      setPwTarget(null);
+      setPwInput('');
+    } catch (err) {
+      showToast({ title: 'Password reset failed', description: normalizeApiError(err).message, variant: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const creatableRoles =
     user?.role === ROLES.SUPER_ADMIN
-      ? [ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER, ROLES.TELECALLER, ROLES.EMPLOYEE]
+      ? [ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER]
       : [ROLES.TEAM_LEADER, ROLES.TELECALLER, ROLES.EMPLOYEE];
 
   return (
@@ -192,8 +240,17 @@ export const EmployeesPage: React.FC = () => {
             },
             {
               key: 'role',
-              header: 'Role',
-              render: (e) => <Badge variant="emerald">{e.role.replace('_', ' ')}</Badge>,
+              header: 'Role & Extension',
+              render: (e) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="emerald">{e.role.replace('_', ' ')}</Badge>
+                  {e.extensionNumber && (
+                    <span className="rounded-md border border-white/10 bg-[#0B100E] px-2 py-0.5 font-mono text-[11px] text-[#20E58B]">
+                      Ext {e.extensionNumber}
+                    </span>
+                  )}
+                </div>
+              ),
             },
             {
               key: 'workload',
@@ -222,9 +279,33 @@ export const EmployeesPage: React.FC = () => {
               className: 'text-right',
               render: (e) =>
                 canCreate && getId(e) !== getId(user) && e.role !== ROLES.SUPER_ADMIN ? (
-                  <Button size="sm" variant="outline" onClick={() => handleToggleStatus(e)}>
-                    {e.status === ACCOUNT_STATUS.ACTIVE ? 'Deactivate' : 'Activate'}
-                  </Button>
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    {canManageExtensions && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setExtTarget(e);
+                          setExtInput(e.extensionNumber || '');
+                        }}
+                      >
+                        {e.extensionNumber ? 'Change Ext' : 'Assign Ext'}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setPwTarget(e);
+                        setPwInput('');
+                      }}
+                    >
+                      Reset PW
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleToggleStatus(e)}>
+                      {e.status === ACCOUNT_STATUS.ACTIVE ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
                 ) : (
                   <span className="text-xs text-[#9BAAA2]">—</span>
                 ),
@@ -310,6 +391,45 @@ export const EmployeesPage: React.FC = () => {
             <Button type="submit" loading={submitting}>
               Create Employee
             </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(extTarget)}
+        onClose={() => setExtTarget(null)}
+        title={extTarget ? `Assign Extension • ${extTarget.fullName}` : 'Assign Extension'}
+      >
+        <form onSubmit={handleAssignExtSubmit} className="space-y-4">
+          <Input
+            label="Extension Number (blank to auto-generate 1001+)"
+            placeholder="1001"
+            value={extInput}
+            onChange={(e) => setExtInput(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setExtTarget(null)}>Cancel</Button>
+            <Button type="submit" loading={submitting}>Save Extension</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(pwTarget)}
+        onClose={() => setPwTarget(null)}
+        title={pwTarget ? `Reset Password • ${pwTarget.fullName}` : 'Reset Password'}
+      >
+        <form onSubmit={handleResetPwSubmit} className="space-y-4">
+          <Input
+            label="New Password (min 8 chars, upper, lower, digit)"
+            type="password"
+            required
+            value={pwInput}
+            onChange={(e) => setPwInput(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setPwTarget(null)}>Cancel</Button>
+            <Button type="submit" loading={submitting}>Update Password</Button>
           </div>
         </form>
       </Modal>

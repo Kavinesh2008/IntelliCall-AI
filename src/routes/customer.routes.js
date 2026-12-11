@@ -25,9 +25,11 @@ router.use(
   enforceOrganizationScope({ requireAssigned: true }),
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   )
 );
 
@@ -45,21 +47,36 @@ router.get(
 
 router.get(
   '/duplicates',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(listCustomersValidator),
   customerController.listPotentialDuplicates
 );
 
 router.get(
   '/export',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(listCustomersValidator),
   customerController.exportCustomersToCsv
 );
 
 router.post(
   '/import',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   uploadSingleCsv('file'),
   validate(importCustomersQueryValidator),
   customerController.importCustomersFromCsv
@@ -85,7 +102,12 @@ router.post(
 
 router.patch(
   '/:customerId/duplicate-review',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(reviewDuplicateValidator),
   customerController.reviewPotentialDuplicate
 );

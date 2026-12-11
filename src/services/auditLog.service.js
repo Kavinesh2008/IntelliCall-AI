@@ -74,6 +74,7 @@ export const recordAuditLog = async ({
 export const listAuditLogs = async ({ actor, query }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -92,11 +93,14 @@ export const listAuditLogs = async ({ actor, query }) => {
   const { page, limit, skip } = parsePagination(query);
   const filter = { organizationId: actor.organizationId };
 
-  if (actor.role === ROLES.BRANCH_MANAGER) {
+  if (
+    actor.role === ROLES.BRANCH_ADMIN ||
+    actor.role === ROLES.BRANCH_MANAGER
+  ) {
     if (!actor.branchId) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Branch Manager is not assigned to an authorized branch'
+        'Branch administrator/manager is not assigned to an authorized branch'
       );
     }
     if (query.branchId && String(query.branchId) !== String(actor.branchId)) {

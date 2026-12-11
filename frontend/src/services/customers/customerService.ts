@@ -101,6 +101,17 @@ export const customerService = {
     return { customers: data.data.customers, meta: data.meta || makeMeta(data.data.customers.length) };
   },
 
+  async reviewDuplicate(customerId: string, payload: { duplicateReviewStatus: 'CONFIRMED_UNIQUE' | 'CONFIRMED_DUPLICATE'; note?: string }) {
+    if (isMockDataMode()) {
+      return { _id: customerId, ...payload };
+    }
+    const { data } = await apiClient.patch<ApiEnvelope<{ customer: Customer }>>(
+      `/customers/${customerId}/duplicate-review`,
+      payload
+    );
+    return data.data.customer;
+  },
+
   async importCsv(file: File, branchId?: string) {
     if (isMockDataMode()) {
       return { importedCount: 3, flaggedDuplicatesCount: 0, errorsCount: 0 };

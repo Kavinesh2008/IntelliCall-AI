@@ -35,7 +35,7 @@ export const reportQueryValidator = {
       .enum(['true', 'false'])
       .transform((v) => v === 'true')
       .optional(),
-    reportType: z.enum(['employees', 'branches']).optional(),
+    reportType: z.enum(['employees', 'branches', 'teams', 'overview']).optional(),
   }),
 };
 

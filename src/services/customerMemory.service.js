@@ -10,10 +10,10 @@ import { FollowUp } from '../models/FollowUp.model.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const ensureCustomerMemoryAccess = (actor, customer) => {
-  if (actor.role === ROLES.EMPLOYEE) {
+  if (!actor || !actor.role) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access customer memory'
+      'Authentication role is required to access customer memory'
     );
   }
   if (String(customer.organizationId) !== String(actor.organizationId)) {
@@ -32,12 +32,12 @@ const ensureCustomerMemoryAccess = (actor, customer) => {
     );
   }
   if (
-    actor.role === ROLES.TELECALLER &&
+    (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) &&
     (!customer.assignedTo || String(customer.assignedTo) !== String(actor._id))
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Access denied: telecallers can only view memory for assigned customers'
+      'Access denied: agents can only view memory for assigned customers'
     );
   }
 };

@@ -22,9 +22,11 @@ router.use(
   enforceOrganizationScope({ requireAssigned: true }),
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   )
 );
 
@@ -54,7 +56,12 @@ router.patch(
 
 router.patch(
   '/:followUpId/escalate',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(escalateFollowUpValidator),
   followUpController.escalateFollowUp
 );

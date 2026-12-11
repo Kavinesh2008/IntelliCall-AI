@@ -8,6 +8,7 @@ import {
 } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
+  assignBranchAdminValidator,
   assignBranchManagerValidator,
   branchIdParamValidator,
   createBranchValidator,
@@ -45,7 +46,7 @@ router.patch(
 
 router.patch(
   '/:branchId/settings',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
   validate(updateBranchSettingsValidator),
   branchController.updateBranchSettings
 );
@@ -64,9 +65,21 @@ router.patch(
   branchController.assignBranchManager
 );
 
+router.patch(
+  '/:branchId/admin',
+  authorizeRoles(ROLES.SUPER_ADMIN),
+  validate(assignBranchAdminValidator),
+  branchController.assignBranchAdmin
+);
+
 router.get(
   '/:branchId/overview',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(branchIdParamValidator),
   branchController.getBranchOverview
 );

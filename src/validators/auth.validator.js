@@ -28,6 +28,15 @@ export const bootstrapSuperAdminValidator = {
     password: strongPasswordSchema,
     phone: z.string().trim().min(7).max(20).optional(),
     bootstrapKey: z.string().trim().min(1).optional(),
+    organizationName: z.string().trim().min(2).max(120).optional(),
+    organizationCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .min(2)
+      .max(30)
+      .regex(/^[A-Z0-9_-]+$/, 'Organization code must be alphanumeric/hyphen/underscore')
+      .optional(),
   }),
 };
 

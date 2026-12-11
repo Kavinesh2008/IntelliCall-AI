@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -11,6 +12,7 @@ import { isMockDataMode } from '../../config/env';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { normalizeApiError } from '../../services/api/error';
+import { authService } from '../../services/auth/authService';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Please enter a valid work email'),
@@ -27,6 +29,14 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [superAdminExists, setSuperAdminExists] = useState<boolean>(true);
+
+  useEffect(() => {
+    authService
+      .getSetupStatus()
+      .then((res) => setSuperAdminExists(Boolean(res.superAdminExists)))
+      .catch(() => setSuperAdminExists(true));
+  }, []);
 
   const fromPath =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
@@ -39,12 +49,27 @@ export const LoginPage: React.FC = () => {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '', rememberMe: true },
+    defaultValues: {
+      email: (() => {
+        try {
+          return localStorage.getItem('intellicall_remember_email') || '';
+        } catch {
+          return '';
+        }
+      })(),
+      password: '',
+      rememberMe: true,
+    },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
+      if (values.rememberMe) {
+        localStorage.setItem('intellicall_remember_email', values.email);
+      } else {
+        localStorage.removeItem('intellicall_remember_email');
+      }
       const user = await login(values);
       showToast({
         title: `Welcome back, ${user.fullName}`,
@@ -59,48 +84,46 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#050807] emerald-beam-bg">
-      {/* Subtle diagonal emerald beam inspired by reference design */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 right-1/4 h-[620px] w-[420px] rotate-[34deg] rounded-full bg-gradient-to-b from-[#20E58B]/25 via-[#00C878]/15 to-transparent blur-3xl"
-      />
-
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#0B1220] emerald-beam-bg">
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-12 lg:px-10">
         <div className="grid w-full items-center gap-12 lg:grid-cols-12">
           {/* Left Hero Typography */}
-          <div className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.55 }}
+            className="lg:col-span-6"
+          >
             <Link to="/" className="inline-block">
               <BrandLogo />
             </Link>
 
-            <h1 className="mt-10 font-display text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-[#F5F8F6] sm:text-6xl lg:text-[4.5rem]">
+            <h1 className="mt-10 font-display text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-[#F4F7FC] sm:text-6xl lg:text-[4.75rem]">
               INTELLICALL
               <br />
-              <span className="text-[#20E58B]">AI</span>
+              <span className="bg-gradient-to-r from-[#9275F5] via-[#38BDF8] to-[#23C6B7] bg-clip-text text-transparent">AI</span>
             </h1>
 
-            <p className="mt-5 font-display text-lg font-semibold text-[#F5F8F6]">
+            <p className="mt-6 font-display text-xl font-bold text-[#F4F7FC]">
               Every Conversation. One Intelligent Workspace.
             </p>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-[#9BAAA2]">
-              Connect with customers, manage leads and empower your teams through intelligent
-              communication.
+            <p className="mt-2.5 max-w-md text-base leading-relaxed text-[#A9B7CA]">
+              Connect with customers, manage leads and empower your teams through one unified
+              enterprise telecalling workspace.
             </p>
-          </div>
+          </motion.div>
 
-          {/* Right Frosted Glass Card */}
+          {/* Right Frosted Dark Glass Card */}
           <div className="lg:col-span-6 lg:flex lg:justify-end">
             <div className="glass-card w-full max-w-md rounded-3xl p-8 sm:p-10">
               {serverError && (
-                <div className="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+                <div className="mb-5 rounded-2xl border border-[#F16D7A]/45 bg-[#F16D7A]/15 px-4 py-3 text-sm font-medium text-[#F99AA3]">
                   {serverError}
                 </div>
               )}
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
                 <Input
-                  variant="underline"
                   label="Email"
                   type="email"
                   autoComplete="email"
@@ -110,7 +133,6 @@ export const LoginPage: React.FC = () => {
                 />
 
                 <Input
-                  variant="underline"
                   label="Password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -120,7 +142,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className="rounded-md p-1 text-[#9BAAA2] hover:text-[#F5F8F6]"
+                      className="rounded-md p-1 text-[#A9B7CA] hover:text-[#F4F7FC]"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -129,31 +151,31 @@ export const LoginPage: React.FC = () => {
                   {...register('password')}
                 />
 
-                <div className="flex items-center justify-between text-xs">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-[#9BAAA2]">
+                <div className="flex items-center justify-between text-sm">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-[#A9B7CA]">
                     <input
                       type="checkbox"
-                      className="h-3.5 w-3.5 rounded border-white/20 bg-[#0B100E] accent-[#00C878]"
+                      className="h-4 w-4 rounded accent-[#38BDF8]"
                       {...register('rememberMe')}
                     />
                     Remember session
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="font-medium text-[#9BAAA2] transition hover:text-[#20E58B]"
+                    className="font-semibold text-[#38BDF8] transition hover:underline"
                   >
                     Forgot password?
                   </Link>
                 </div>
 
-                <Button type="submit" size="pill" className="w-full text-sm" loading={isSubmitting}>
+                <Button type="submit" size="pill" className="w-full" loading={isSubmitting}>
                   Sign in
                 </Button>
               </form>
 
               {isMockDataMode() && (
-                <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
-                  <div className="mb-2 flex items-center gap-1.5 font-semibold text-amber-300">
+                <div className="mt-6 rounded-2xl border border-[#F5B94C]/35 bg-[#F5B94C]/12 p-3.5 text-xs">
+                  <div className="mb-2 flex items-center gap-1.5 font-bold text-[#FCD37D]">
                     <Sparkles className="h-3.5 w-3.5" />
                     Demo Quick-Fill (VITE_DATA_MODE=mock)
                   </div>
@@ -171,7 +193,7 @@ export const LoginPage: React.FC = () => {
                           setValue('email', preset.email);
                           setValue('password', 'DemoPass123');
                         }}
-                        className="rounded-lg border border-white/10 bg-[#0B100E]/70 px-2.5 py-1 text-[11px] text-[#F5F8F6] hover:border-[#20E58B]/50"
+                        className="neu-elevated rounded-xl px-2.5 py-1 text-[11px] font-semibold text-[#F4F7FC]"
                       >
                         {preset.label}
                       </button>
@@ -180,12 +202,21 @@ export const LoginPage: React.FC = () => {
                 </div>
               )}
 
-              <p className="mt-6 text-center text-xs text-[#9BAAA2]">
-                New team member?{' '}
-                <Link to="/register" className="font-semibold text-[#20E58B] hover:underline">
-                  Create an account
-                </Link>
-              </p>
+              {!superAdminExists ? (
+                <p className="mt-6 text-center text-sm text-[#A9B7CA]">
+                  First-time deployment?{' '}
+                  <Link
+                    to="/setup"
+                    className="inline-flex items-center gap-1 font-bold text-[#38BDF8] hover:underline"
+                  >
+                    <ShieldCheck className="h-4 w-4" /> Initial Super Admin Setup
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-6 text-center text-sm text-[#A9B7CA]">
+                  Accounts are provisioned by your organization administrator.
+                </p>
+              )}
             </div>
           </div>
         </div>

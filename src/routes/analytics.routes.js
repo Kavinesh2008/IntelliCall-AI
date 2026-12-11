@@ -32,7 +32,12 @@ router.get(
 
 router.get(
   '/overview',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(managementAnalyticsQueryValidator),
   intelligenceController.getManagementAnalytics
 );
@@ -41,9 +46,11 @@ router.get(
   '/leads',
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   ),
   validate(listLeadIntelligenceValidator),
   intelligenceController.listLeadIntelligence
@@ -53,9 +60,11 @@ router.get(
   '/leads/:leadId',
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   ),
   validate(leadIdParamValidator),
   intelligenceController.evaluateLeadIntelligence

@@ -139,6 +139,48 @@ export const submitCallOutcome = asyncHandler(async (req, res) => {
     );
 });
 
+export const initiateInternalCall = asyncHandler(async (req, res) => {
+  const call = await callService.initiateInternalCall({
+    actor: req.user,
+    payload: req.body,
+  });
+
+  res
+    .status(HTTP_STATUS.CREATED)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.CREATED,
+        'Internal WebRTC extension call initiated',
+        { call }
+      )
+    );
+});
+
+export const updateInternalCallStatus = asyncHandler(async (req, res) => {
+  const result = await callService.updateInternalCallStatus({
+    actor: req.user,
+    callId: req.params.callId,
+    payload: req.body,
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.OK,
+        'Internal WebRTC call status updated',
+        result
+      )
+    );
+});
+
+export const streamRecordingByToken = asyncHandler(async (req, res) => {
+  const { filePath } = await callService.resolveRecordingStreamFile({
+    token: req.params.token,
+  });
+  res.sendFile(filePath);
+});
+
 export const getTelephonyStatus = asyncHandler(async (_req, res) => {
   const status = getTelephonyProviderStatus();
 

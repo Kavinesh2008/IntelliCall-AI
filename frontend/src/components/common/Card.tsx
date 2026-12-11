@@ -9,8 +9,8 @@ export const Card: React.FC<CardProps> = ({ elevated = false, className, childre
   return (
     <div
       className={cn(
-        'rounded-2xl border border-white/[0.08] p-5',
-        elevated ? 'bg-[#151E19]' : 'bg-[#101714]',
+        'rounded-3xl p-5 sm:p-6 transition-all duration-200',
+        elevated ? 'neu-elevated' : 'neu-surface',
         className
       )}
       {...props}
@@ -26,10 +26,12 @@ export const CardHeader: React.FC<{
   action?: React.ReactNode;
   className?: string;
 }> = ({ title, description, action, className }) => (
-  <div className={cn('mb-4 flex flex-wrap items-start justify-between gap-3', className)}>
+  <div className={cn('mb-5 flex flex-wrap items-start justify-between gap-3', className)}>
     <div>
-      <h3 className="font-display text-base font-semibold text-[#F5F8F6]">{title}</h3>
-      {description && <p className="mt-0.5 text-xs text-[#9BAAA2]">{description}</p>}
+      <h3 className="font-display text-lg font-bold tracking-tight text-[#F4F7FC] sm:text-[19px]">
+        {title}
+      </h3>
+      {description && <p className="mt-0.5 text-sm text-[#A9B7CA]">{description}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
   </div>

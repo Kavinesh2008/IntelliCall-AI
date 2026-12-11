@@ -108,11 +108,11 @@ export const getLeadTimeline = asyncHandler(async (req, res) => {
     );
 });
 
-export const importLeadsFromCsv = asyncHandler(async (req, res) => {
-  const result = await leadService.importLeadsFromCsv({
+export const previewLeadImport = asyncHandler(async (req, res) => {
+  const result = await leadService.previewLeadImport({
     actor: req.user,
-    branchId: req.query.branchId || req.body?.branchId,
-    csvBuffer: req.file?.buffer,
+    fileBuffer: req.file?.buffer,
+    originalName: req.file?.originalname || 'leads.csv',
   });
 
   res
@@ -120,8 +120,40 @@ export const importLeadsFromCsv = asyncHandler(async (req, res) => {
     .json(
       new ApiResponse(
         HTTP_STATUS.OK,
-        'Lead CSV import processed successfully',
+        'Lead spreadsheet preview generated successfully',
         result
       )
+    );
+});
+
+export const importLeadsFromCsv = asyncHandler(async (req, res) => {
+  const result = await leadService.importLeadsFromCsv({
+    actor: req.user,
+    branchId: req.query.branchId || req.body?.branchId,
+    csvBuffer: req.file?.buffer,
+    originalName: req.file?.originalname || 'leads.csv',
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.OK,
+        'Lead spreadsheet import processed successfully',
+        result
+      )
+    );
+});
+
+export const archiveLead = asyncHandler(async (req, res) => {
+  const lead = await leadService.archiveLead({
+    actor: req.user,
+    leadId: req.params.leadId,
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(HTTP_STATUS.OK, 'Lead archived successfully', { lead })
     );
 });

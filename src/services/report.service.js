@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import PDFDocument from 'pdfkit';
+import * as XLSX from 'xlsx';
 import { CALL_STATUS } from '../constants/call.js';
 import { FOLLOWUP_STATUS } from '../constants/followUp.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
@@ -20,6 +22,7 @@ import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 const ensureReportPermission = (actor) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {
@@ -56,6 +59,15 @@ const resolveScopedMatch = (actor, query = {}) => {
       );
     }
     match.branchId = new mongoose.Types.ObjectId(actor.branchId);
+    if (actor.role === ROLES.TEAM_LEADER && actor.teamId) {
+      if (query.teamId && String(query.teamId) !== String(actor.teamId)) {
+        throw new ApiError(
+          HTTP_STATUS.FORBIDDEN,
+          'Access denied: cross-team reporting is forbidden'
+        );
+      }
+      match.teamId = new mongoose.Types.ObjectId(actor.teamId);
+    }
   } else if (query.branchId) {
     match.branchId = new mongoose.Types.ObjectId(query.branchId);
   }
@@ -223,10 +235,15 @@ export const getEmployeePerformanceReport = async ({ actor, query }) => {
   const { page, limit, skip } = parsePagination(query);
   const includeSimulated = query.includeSimulated === true;
 
+  const effectiveTeamId =
+    actor.role === ROLES.TEAM_LEADER && actor.teamId
+      ? actor.teamId
+      : query.teamId || null;
+
   const userFilter = {
     organizationId: baseMatch.organizationId,
     ...(baseMatch.branchId ? { branchId: baseMatch.branchId } : {}),
-    ...(query.teamId ? { teamId: new mongoose.Types.ObjectId(query.teamId) } : {}),
+    ...(effectiveTeamId ? { teamId: new mongoose.Types.ObjectId(effectiveTeamId) } : {}),
     ...(query.employeeId
       ? { _id: new mongoose.Types.ObjectId(query.employeeId) }
       : {}),
@@ -357,6 +374,9 @@ export const getTeamPerformanceReport = async ({ actor, query }) => {
   const teamFilter = {
     organizationId: baseMatch.organizationId,
     ...(baseMatch.branchId ? { branchId: baseMatch.branchId } : {}),
+    ...(actor.role === ROLES.TEAM_LEADER && actor.teamId
+      ? { _id: new mongoose.Types.ObjectId(actor.teamId) }
+      : {}),
   };
 
   const [teams, total] = await Promise.all([
@@ -396,7 +416,7 @@ export const getTeamPerformanceReport = async ({ actor, query }) => {
   };
 };
 
-export const exportReportCsv = async ({ actor, query }) => {
+const resolveTabularReportDataset = async ({ actor, query }) => {
   const reportType = query.reportType || 'employees';
 
   if (reportType === 'branches') {
@@ -414,10 +434,22 @@ export const exportReportCsv = async ({ actor, query }) => {
       { key: 'completedCalls', label: 'Completed Calls' },
       { key: 'avgCallDurationSeconds', label: 'Avg Duration (s)' },
     ];
-    return {
-      filename: 'intellicall-branch-report.csv',
-      csvContent: serializeToCsv(headers, branches),
-    };
+    return { reportType, baseFilename: 'intellicall-branch-report', headers, rows: branches };
+  }
+
+  if (reportType === 'teams') {
+    const { teams } = await getTeamPerformanceReport({
+      actor,
+      query: { ...query, page: 1, limit: 100 },
+    });
+    const headers = [
+      { key: 'teamCode', label: 'Team Code' },
+      { key: 'teamName', label: 'Team Name' },
+      { key: 'memberCount', label: 'Members' },
+      { key: 'totalLeads', label: 'Total Leads' },
+      { key: 'convertedLeads', label: 'Converted Leads' },
+    ];
+    return { reportType, baseFilename: 'intellicall-team-report', headers, rows: teams };
   }
 
   const { employees } = await getEmployeePerformanceReport({
@@ -440,7 +472,106 @@ export const exportReportCsv = async ({ actor, query }) => {
   ];
 
   return {
-    filename: 'intellicall-employee-performance-report.csv',
-    csvContent: serializeToCsv(headers, employees),
+    reportType: 'employees',
+    baseFilename: 'intellicall-employee-performance-report',
+    headers,
+    rows: employees,
+  };
+};
+
+export const exportReportCsv = async ({ actor, query }) => {
+  const { baseFilename, headers, rows } = await resolveTabularReportDataset({
+    actor,
+    query,
+  });
+
+  return {
+    filename: `${baseFilename}.csv`,
+    csvContent: serializeToCsv(headers, rows),
+  };
+};
+
+export const exportReportExcel = async ({ actor, query }) => {
+  const { reportType, baseFilename, headers, rows } = await resolveTabularReportDataset({
+    actor,
+    query,
+  });
+
+  const sheetData = rows.map((row) => {
+    const entry = {};
+    headers.forEach((h) => {
+      entry[h.label] = row[h.key] ?? '';
+    });
+    return entry;
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(
+    sheetData.length > 0 ? sheetData : [Object.fromEntries(headers.map((h) => [h.label, '']))]
+  );
+  XLSX.utils.book_append_sheet(wb, ws, reportType.toUpperCase());
+  const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+  return {
+    filename: `${baseFilename}.xlsx`,
+    buffer,
+  };
+};
+
+export const exportReportPdf = async ({ actor, query }) => {
+  const { reportType, baseFilename, headers, rows } = await resolveTabularReportDataset({
+    actor,
+    query,
+  });
+
+  const buffer = await new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 40, size: 'A4', layout: 'landscape' });
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    doc.fontSize(16).fillColor('#0B100E').text('IntelliCall AI — Business Intelligence Report');
+    doc
+      .fontSize(10)
+      .fillColor('#4A5568')
+      .text(
+        `Report Type: ${reportType.toUpperCase()}   |   Generated: ${new Date().toISOString()}   |   Rows: ${rows.length}`
+      );
+    doc.moveDown(0.8);
+
+    const visibleHeaders = headers.slice(0, 7);
+    const colWidth = Math.floor((doc.page.width - 80) / visibleHeaders.length);
+    let y = doc.y;
+
+    doc.fontSize(8.5).fillColor('#006644');
+    visibleHeaders.forEach((h, idx) => {
+      doc.text(h.label, 40 + idx * colWidth, y, { width: colWidth - 6, ellipsis: true });
+    });
+    y += 16;
+    doc.moveTo(40, y).lineTo(doc.page.width - 40, y).strokeColor('#CCCCCC').stroke();
+    y += 6;
+
+    doc.fontSize(8).fillColor('#111111');
+    rows.slice(0, 80).forEach((row) => {
+      if (y > doc.page.height - 50) {
+        doc.addPage();
+        y = 40;
+      }
+      visibleHeaders.forEach((h, idx) => {
+        doc.text(String(row[h.key] ?? ''), 40 + idx * colWidth, y, {
+          width: colWidth - 6,
+          ellipsis: true,
+        });
+      });
+      y += 15;
+    });
+
+    doc.end();
+  });
+
+  return {
+    filename: `${baseFilename}.pdf`,
+    buffer,
   };
 };

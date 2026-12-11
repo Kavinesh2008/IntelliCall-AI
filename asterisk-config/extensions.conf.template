@@ -1,0 +1,25 @@
+; ============================================================================
+; IntelliCall AI - Asterisk Dialplan Template
+; Place under /etc/asterisk/extensions.conf
+; ============================================================================
+
+[from-internal]
+; Internal 4-digit extension-to-extension browser WebRTC calling with MixMonitor recording
+exten => _1XXX,1,NoOp(IntelliCall internal extension call from ${CALLERID(num)} to ${EXTEN})
+ same => n,Set(REC_FILE=/var/spool/asterisk/monitor/${UNIQUEID}.wav)
+ same => n,MixMonitor(${REC_FILE},b)
+ same => n,Dial(PJSIP/${EXTEN},45,tT)
+ same => n,Hangup()
+
+; External outbound calling via the single central outbound trunk caller ID
+exten => _X.,1,NoOp(IntelliCall outbound PSTN call via central outbound number)
+ same => n,Set(CALLERID(num)=${CENTRAL_OUTBOUND_NUMBER})
+ same => n,MixMonitor(/var/spool/asterisk/monitor/${UNIQUEID}.wav,b)
+ same => n,Dial(PJSIP/${EXTEN}@central-sip-trunk,60,tT)
+ same => n,Hangup()
+
+[from-pstn]
+; Central inbound DID routed into Stasis / ARI application or queue
+exten => _X.,1,NoOp(IntelliCall central inbound call from ${CALLERID(num)} to ${EXTEN})
+ same => n,Stasis(intellicall-stasis,${CALLERID(num)},${EXTEN})
+ same => n,Hangup()

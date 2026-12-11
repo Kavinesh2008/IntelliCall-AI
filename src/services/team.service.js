@@ -59,7 +59,7 @@ const ensureTeamAccess = (actor, team, { requireManagerial = false } = {}) => {
     );
   }
 
-  if (actor.role === ROLES.BRANCH_MANAGER) {
+  if (actor.role === ROLES.BRANCH_ADMIN || actor.role === ROLES.BRANCH_MANAGER) {
     return;
   }
 
@@ -130,6 +130,7 @@ const validateTeamLeaderCandidate = async (
 export const createTeam = async ({ actor, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -141,11 +142,11 @@ export const createTeam = async ({ actor, payload }) => {
   const organizationId = ensureActorOrg(actor);
 
   let resolvedBranchId = payload.branchId;
-  if (actor.role === ROLES.BRANCH_MANAGER) {
+  if (actor.role === ROLES.BRANCH_ADMIN || actor.role === ROLES.BRANCH_MANAGER) {
     if (!actor.branchId) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Branch Manager is not assigned to an active branch'
+        'Branch supervisor is not assigned to an active branch'
       );
     }
     if (
@@ -363,6 +364,7 @@ export const getTeamById = async ({ actor, teamId }) => {
 export const updateTeam = async ({ actor, teamId, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -435,6 +437,7 @@ export const updateTeam = async ({ actor, teamId, payload }) => {
 export const updateTeamStatus = async ({ actor, teamId, status }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -460,6 +463,7 @@ export const updateTeamStatus = async ({ actor, teamId, status }) => {
 export const assignTeamLeader = async ({ actor, teamId, teamLeaderId }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -552,6 +556,7 @@ export const addTeamMember = async ({
 
   if (
     employee.role === ROLES.SUPER_ADMIN ||
+    employee.role === ROLES.BRANCH_ADMIN ||
     employee.role === ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -778,6 +783,7 @@ export const getTeamAnalytics = async ({ actor, teamId }) => {
 export const deleteTeam = async ({ actor, teamId }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(

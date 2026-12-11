@@ -115,14 +115,14 @@ describe('Unit: Phase 2 Authentication & Authorization', () => {
     assert.equal(okLoginReq.body.email, 'user@intellicall.ai');
   });
 
-  it('blocks privileged role assignment and org/branch spoofing in registerUser', async () => {
+  it('blocks all public registration via registerUser (hierarchical admin provisioning only)', async () => {
     await assert.rejects(
       () =>
         authService.registerUser({
-          fullName: 'Evil Admin',
-          email: 'evil@intellicall.ai',
+          fullName: 'Public User',
+          email: 'public@intellicall.ai',
           password: 'Password123',
-          role: ROLES.SUPER_ADMIN,
+          role: ROLES.TELECALLER,
         }),
       (err) => err.statusCode === 403
     );
@@ -130,10 +130,10 @@ describe('Unit: Phase 2 Authentication & Authorization', () => {
     await assert.rejects(
       () =>
         authService.registerUser({
-          fullName: 'Org Spoofer',
-          email: 'spoofer@intellicall.ai',
+          fullName: 'Evil Admin',
+          email: 'evil@intellicall.ai',
           password: 'Password123',
-          organizationId: new mongoose.Types.ObjectId().toString(),
+          role: ROLES.SUPER_ADMIN,
         }),
       (err) => err.statusCode === 403
     );

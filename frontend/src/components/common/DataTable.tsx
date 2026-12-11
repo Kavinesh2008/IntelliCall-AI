@@ -38,31 +38,31 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
-      <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+    <div className="overflow-x-auto rounded-2xl border border-[#A9B7CA]/15 bg-[#0D1627]/75">
+      <table className="w-full min-w-[680px] border-collapse text-left text-[15px]">
         <thead>
-          <tr className="border-b border-white/[0.08] bg-[#0B100E]">
+          <tr className="border-b border-[#A9B7CA]/15 bg-[#111D30]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9BAAA2] ${col.className || ''}`}
+                className={`px-4 py-3.5 text-xs font-bold uppercase tracking-[0.08em] text-[#A9B7CA] ${col.className || ''}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.06]">
+        <tbody className="divide-y divide-[#A9B7CA]/10">
           {data.map((row) => (
             <tr
               key={rowKey(row)}
               onClick={() => onRowClick?.(row)}
-              className={`bg-[#101714]/70 transition-colors hover:bg-[#151E19] ${
+              className={`bg-[#0D1627]/60 transition-colors hover:bg-[#172840]/75 ${
                 onRowClick ? 'cursor-pointer' : ''
               }`}
             >
               {columns.map((col) => (
-                <td key={col.key} className={`px-4 py-3.5 align-middle text-[#F5F8F6] ${col.className || ''}`}>
+                <td key={col.key} className={`px-4 py-4 align-middle text-[#F4F7FC] ${col.className || ''}`}>
                   {col.render(row)}
                 </td>
               ))}

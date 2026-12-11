@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { env } from '../../config/env.js';
 
 /**
@@ -67,6 +69,38 @@ export class LocalReferenceStorageProvider extends StorageProvider {
     } catch {
       return null;
     }
+  }
+
+  getLocalRootDir() {
+    return path.resolve(process.cwd(), env.storage.localPath || 'uploads/recordings');
+  }
+
+  async saveLocalRecording({ organizationId, callId, filename, buffer }) {
+    const safeOrg = String(organizationId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeCall = String(callId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeName = path.basename(filename || `call-${safeCall}.webm`).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const relPath = path.join(safeOrg, safeCall, safeName);
+    const rootDir = this.getLocalRootDir();
+    const absPath = path.resolve(rootDir, relPath);
+    if (!absPath.startsWith(rootDir)) {
+      throw new Error('Invalid local recording path');
+    }
+    await fs.mkdir(path.dirname(absPath), { recursive: true });
+    await fs.writeFile(absPath, buffer);
+    return `local-dev://${relPath.replace(/\\/g, '/')}`;
+  }
+
+  resolveLocalFilePath(storageRef) {
+    if (!storageRef || !storageRef.startsWith('local-dev://')) {
+      return null;
+    }
+    const rel = storageRef.slice('local-dev://'.length);
+    const rootDir = this.getLocalRootDir();
+    const absPath = path.resolve(rootDir, rel);
+    if (!absPath.startsWith(rootDir)) {
+      return null;
+    }
+    return absPath;
   }
 }
 

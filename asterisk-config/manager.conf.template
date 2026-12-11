@@ -1,0 +1,16 @@
+; ============================================================================
+; IntelliCall AI - Asterisk Manager Interface (AMI) Template
+; Restrict bindaddr to localhost or private VPC in production
+; ============================================================================
+
+[general]
+enabled = yes
+port = 5038
+bindaddr = 127.0.0.1
+
+[intellicall_ami]
+secret = REPLACE_WITH_STRONG_AMI_PASSWORD
+deny = 0.0.0.0/0.0.0.0
+permit = 127.0.0.1/255.255.255.0
+read = system,call,log,verbose,command,agent,user,reporting
+write = system,call,command,agent,user,originate

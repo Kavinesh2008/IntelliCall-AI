@@ -48,6 +48,7 @@ export const createEmployeeValidator = {
       joiningDate: z.coerce.date().optional(),
       maxLeadCapacity: z.number().int().min(1).max(1000).optional(),
       isAvailableForLeads: z.boolean().optional(),
+      canMakeCalls: z.boolean().optional(),
       skills: tagArraySchema.optional(),
       languages: tagArraySchema.optional(),
     })
@@ -74,6 +75,7 @@ export const updateEmployeeValidator = {
       joiningDate: z.coerce.date().optional(),
       maxLeadCapacity: z.number().int().min(1).max(1000).optional(),
       isAvailableForLeads: z.boolean().optional(),
+      canMakeCalls: z.boolean().optional(),
       skills: tagArraySchema.optional(),
       languages: tagArraySchema.optional(),
     })
@@ -123,6 +125,17 @@ export const updateEmployeeStatusValidator = {
   body: z
     .object({
       status: z.enum(ACCOUNT_STATUS_LIST),
+    })
+    .strict(),
+};
+
+export const resetEmployeePasswordValidator = {
+  params: z.object({
+    employeeId: objectIdSchema,
+  }),
+  body: z
+    .object({
+      newPassword: strongPasswordSchema,
     })
     .strict(),
 };

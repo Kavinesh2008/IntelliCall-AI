@@ -10,26 +10,27 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize;
   loading?: boolean;
   leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[#20E58B] to-[#00C878] text-[#04120B] font-semibold shadow-[0_0_24px_rgba(0,200,120,0.28)] hover:brightness-105 active:scale-[0.99]',
+    'bg-gradient-to-r from-[#9275F5] via-[#6366F1] to-[#23C6B7] text-white font-semibold shadow-[0_8px_24px_rgba(146,117,245,0.34)] hover:brightness-110 active:scale-[0.98]',
   secondary:
-    'bg-[#151E19] text-[#F5F8F6] border border-white/10 hover:bg-[#1B2721] hover:border-white/15',
+    'bg-[#172840] text-[#F4F7FC] border border-[#A9B7CA]/20 hover:border-[#38BDF8]/45 hover:bg-[#1D314E]',
   outline:
-    'bg-transparent text-[#F5F8F6] border border-white/15 hover:border-[#00C878]/50 hover:bg-[#00C878]/10',
+    'bg-transparent text-[#F4F7FC] border border-[#A9B7CA]/25 hover:border-[#23C6B7]/60 hover:bg-[#23C6B7]/10',
   ghost:
-    'bg-transparent text-[#9BAAA2] hover:text-[#F5F8F6] hover:bg-white/5',
+    'bg-transparent text-[#A9B7CA] hover:text-[#F4F7FC] hover:bg-white/[0.06]',
   danger:
-    'bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25',
+    'bg-[#F16D7A]/18 text-[#F99AA3] border border-[#F16D7A]/40 hover:bg-[#F16D7A]/28',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs rounded-lg',
-  md: 'h-10 px-4 text-sm rounded-xl',
-  lg: 'h-11 px-6 text-sm rounded-xl',
-  pill: 'h-12 px-6 text-sm rounded-full',
+  sm: 'h-9 px-3.5 text-[13px] rounded-xl',
+  md: 'h-11 px-4.5 text-[15px] rounded-2xl',
+  lg: 'h-12 px-6 text-base rounded-2xl',
+  pill: 'h-12 px-7 text-[15px] rounded-full',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -37,6 +38,7 @@ export const Button: React.FC<ButtonProps> = ({
   size = 'md',
   loading = false,
   leftIcon,
+  rightIcon,
   className,
   disabled,
   children,
@@ -46,7 +48,7 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00C878]/60 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className
@@ -55,6 +57,7 @@ export const Button: React.FC<ButtonProps> = ({
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : leftIcon}
       {children}
+      {!loading && rightIcon}
     </button>
   );
 };

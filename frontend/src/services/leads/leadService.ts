@@ -81,9 +81,28 @@ export const leadService = {
     return data.data;
   },
 
+  async previewImport(file: File) {
+    if (isMockDataMode()) {
+      return {
+        totalRows: 2,
+        validRowsCount: 2,
+        invalidRowsCount: 0,
+        preview: [
+          { rowNumber: 2, title: 'Sample Enterprise Lead', customerName: 'Demo Contact', phone: '+919876543210', priority: 'HIGH', valid: true, issues: [] },
+        ],
+      };
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<ApiEnvelope<Record<string, unknown>>>('/leads/import/preview', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data.data;
+  },
+
   async importCsv(file: File, branchId?: string) {
     if (isMockDataMode()) {
-      return { importedCount: 2, createdCustomersCount: 2, linkedCustomersCount: 0, errorsCount: 0 };
+      return { importedCount: 2, createdCustomersCount: 2, linkedCustomersCount: 0, failedCount: 0, errors: [] };
     }
     const formData = new FormData();
     formData.append('file', file);
@@ -91,6 +110,20 @@ export const leadService = {
       params: branchId ? { branchId } : undefined,
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return data.data;
+  },
+
+  async archive(leadId: string) {
+    if (isMockDataMode()) return { _id: leadId };
+    const { data } = await apiClient.delete<ApiEnvelope<{ lead: Lead }>>(`/leads/${leadId}`);
+    return data.data.lead;
+  },
+
+  async bulkAssign(payload: { leadIds: string[]; assignedTo: string; reason?: string }) {
+    if (isMockDataMode()) {
+      return { assignedCount: payload.leadIds.length, failedCount: 0 };
+    }
+    const { data } = await apiClient.post<ApiEnvelope<Record<string, unknown>>>('/lead-assignments/bulk', payload);
     return data.data;
   },
 

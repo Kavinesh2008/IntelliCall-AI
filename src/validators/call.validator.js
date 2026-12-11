@@ -17,16 +17,48 @@ export const callIdParamValidator = {
   }),
 };
 
+export const initiateInternalCallValidator = {
+  body: z
+    .object({
+      targetExtension: z.string().trim().regex(/^\d{3,6}$/).optional(),
+      targetUserId: objectIdSchema.optional(),
+      notes: z.string().trim().max(1000).optional(),
+      webrtcOffer: z.any().optional(),
+    })
+    .strict()
+    .refine((body) => Boolean(body.targetExtension || body.targetUserId), {
+      message: 'targetExtension or targetUserId is required',
+    }),
+};
+
+export const updateInternalCallStatusValidator = {
+  params: z.object({
+    callId: objectIdSchema,
+  }),
+  body: z
+    .object({
+      status: z.enum(CALL_STATUS_LIST),
+      durationSeconds: z.number().int().min(0).max(86400).optional(),
+      failureReason: z.string().trim().max(300).optional(),
+    })
+    .strict(),
+};
+
 export const initiateCallValidator = {
   body: z
     .object({
-      leadId: objectIdSchema,
+      leadId: objectIdSchema.optional(),
+      customerNumber: z.string().trim().min(7).max(25).optional(),
+      branchId: objectIdSchema.optional(),
       callerNumber: z.string().trim().min(7).max(20).optional(),
       recordingConsent: z.boolean().optional(),
       enableRecording: z.boolean().optional(),
       notes: z.string().trim().max(2000).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((body) => Boolean(body.leadId || body.customerNumber), {
+      message: 'Either leadId or customerNumber is required to initiate a call',
+    }),
 };
 
 export const simulateMockCallStatusValidator = {

@@ -22,11 +22,16 @@ const BRANCH_MANAGER_CREATABLE_ROLES = new Set([
   ROLES.EMPLOYEE,
 ]);
 
-const SUPER_ADMIN_CREATABLE_ROLES = new Set([
+const BRANCH_ADMIN_CREATABLE_ROLES = new Set([
   ROLES.BRANCH_MANAGER,
   ROLES.TEAM_LEADER,
   ROLES.TELECALLER,
   ROLES.EMPLOYEE,
+]);
+
+const SUPER_ADMIN_CREATABLE_ROLES = new Set([
+  ROLES.BRANCH_ADMIN,
+  ROLES.BRANCH_MANAGER,
 ]);
 
 const ensureActorOrg = (actor) => {
@@ -59,7 +64,11 @@ const ensureTargetAccess = (actor, targetUser, { allowSelfOnlyForBasic = false }
     return;
   }
 
-  if (actor.role === ROLES.BRANCH_MANAGER || actor.role === ROLES.TEAM_LEADER) {
+  if (
+    actor.role === ROLES.BRANCH_ADMIN ||
+    actor.role === ROLES.BRANCH_MANAGER ||
+    actor.role === ROLES.TEAM_LEADER
+  ) {
     if (
       !actor.branchId ||
       !targetUser.branchId ||
@@ -158,6 +167,7 @@ const validateTeamIfRegistered = async (teamId, organizationId, branchId) => {
 export const createEmployee = async ({ actor, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -187,6 +197,19 @@ export const createEmployee = async ({ actor, payload }) => {
         'Cannot create additional SUPER_ADMIN accounts via employee management'
       );
     }
+  } else if (actor.role === ROLES.BRANCH_ADMIN) {
+    if (!actor.branchId) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Branch Admin is not assigned to an active branch'
+      );
+    }
+    if (!BRANCH_ADMIN_CREATABLE_ROLES.has(payload.role)) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Branch Admins can only create BRANCH_MANAGER, TEAM_LEADER, TELECALLER, or EMPLOYEE accounts'
+      );
+    }
   } else if (actor.role === ROLES.BRANCH_MANAGER) {
     if (!actor.branchId) {
       throw new ApiError(
@@ -204,14 +227,14 @@ export const createEmployee = async ({ actor, payload }) => {
 
   // Determine & validate branchId
   let resolvedBranchId = payload.branchId || null;
-  if (actor.role === ROLES.BRANCH_MANAGER) {
+  if (actor.role === ROLES.BRANCH_ADMIN || actor.role === ROLES.BRANCH_MANAGER) {
     if (
       resolvedBranchId &&
       String(resolvedBranchId) !== String(actor.branchId)
     ) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Branch Managers can only create employees in their own assigned branch'
+        'Branch supervisors can only create employees in their own assigned branch'
       );
     }
     resolvedBranchId = actor.branchId;
@@ -220,6 +243,7 @@ export const createEmployee = async ({ actor, payload }) => {
   if (resolvedBranchId) {
     await validateActiveBranchInOrg(resolvedBranchId, organizationId);
   } else if (
+    payload.role === ROLES.BRANCH_ADMIN ||
     payload.role === ROLES.BRANCH_MANAGER ||
     payload.role === ROLES.TEAM_LEADER ||
     payload.role === ROLES.TELECALLER
@@ -296,6 +320,7 @@ export const createEmployee = async ({ actor, payload }) => {
 export const listEmployees = async ({ actor, query }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER &&
     actor.role !== ROLES.TEAM_LEADER
   ) {
@@ -400,6 +425,7 @@ export const getEmployeeById = async ({ actor, employeeId }) => {
 export const updateEmployeeProfile = async ({ actor, employeeId, payload }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -416,14 +442,27 @@ export const updateEmployeeProfile = async ({ actor, employeeId, payload }) => {
   ensureTargetAccess(actor, employee);
 
   if (
+    actor.role === ROLES.BRANCH_ADMIN &&
+    (employee.role === ROLES.SUPER_ADMIN ||
+      (employee.role === ROLES.BRANCH_ADMIN &&
+        String(employee._id) !== String(actor._id)))
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Branch Admins cannot modify Super Admin or peer Branch Admin profiles'
+    );
+  }
+
+  if (
     actor.role === ROLES.BRANCH_MANAGER &&
     (employee.role === ROLES.SUPER_ADMIN ||
+      employee.role === ROLES.BRANCH_ADMIN ||
       (employee.role === ROLES.BRANCH_MANAGER &&
         String(employee._id) !== String(actor._id)))
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Branch Managers cannot modify Super Admin or peer Branch Manager profiles'
+      'Branch Managers cannot modify Super Admin, Branch Admin, or peer Branch Manager profiles'
     );
   }
 
@@ -494,6 +533,7 @@ export const assignEmployeeBranch = async ({ actor, employeeId, branchId }) => {
 export const assignEmployeeTeam = async ({ actor, employeeId, teamId }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -534,6 +574,7 @@ export const changeEmployeeRole = async ({ actor, employeeId, role }) => {
 
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -563,8 +604,21 @@ export const changeEmployeeRole = async ({ actor, employeeId, role }) => {
     );
   }
 
+  if (actor.role === ROLES.BRANCH_ADMIN) {
+    if (
+      employee.role === ROLES.BRANCH_ADMIN ||
+      !BRANCH_ADMIN_CREATABLE_ROLES.has(role)
+    ) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Branch Admins can only assign BRANCH_MANAGER, TEAM_LEADER, TELECALLER, or EMPLOYEE roles within their branch'
+      );
+    }
+  }
+
   if (actor.role === ROLES.BRANCH_MANAGER) {
     if (
+      employee.role === ROLES.BRANCH_ADMIN ||
       employee.role === ROLES.BRANCH_MANAGER ||
       !BRANCH_MANAGER_CREATABLE_ROLES.has(role)
     ) {
@@ -595,6 +649,7 @@ export const updateEmployeeStatus = async ({ actor, employeeId, status }) => {
 
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
     actor.role !== ROLES.BRANCH_MANAGER
   ) {
     throw new ApiError(
@@ -611,13 +666,25 @@ export const updateEmployeeStatus = async ({ actor, employeeId, status }) => {
   ensureTargetAccess(actor, employee);
 
   if (
+    actor.role === ROLES.BRANCH_ADMIN &&
+    (employee.role === ROLES.SUPER_ADMIN ||
+      employee.role === ROLES.BRANCH_ADMIN)
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Branch Admins cannot deactivate or suspend Super Admin or Branch Admin accounts'
+    );
+  }
+
+  if (
     actor.role === ROLES.BRANCH_MANAGER &&
     (employee.role === ROLES.SUPER_ADMIN ||
+      employee.role === ROLES.BRANCH_ADMIN ||
       employee.role === ROLES.BRANCH_MANAGER)
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Branch Managers cannot deactivate or suspend Super Admin or Branch Manager accounts'
+      'Branch Managers cannot deactivate or suspend Super Admin, Branch Admin, or Branch Manager accounts'
     );
   }
 
@@ -626,6 +693,65 @@ export const updateEmployeeStatus = async ({ actor, employeeId, status }) => {
     employee.tokenVersion += 1;
     employee.isAvailableForLeads = false;
   }
+  employee.updatedBy = actor._id;
+  await employee.save();
+
+  return sanitizeUser(employee);
+};
+
+export const resetEmployeePassword = async ({ actor, employeeId, newPassword }) => {
+  if (
+    actor.role !== ROLES.SUPER_ADMIN &&
+    actor.role !== ROLES.BRANCH_ADMIN &&
+    actor.role !== ROLES.BRANCH_MANAGER
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Insufficient permissions to reset employee credentials'
+    );
+  }
+
+  const employee = await User.findById(employeeId).select('+passwordHash');
+  if (!employee) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Employee not found');
+  }
+
+  ensureTargetAccess(actor, employee);
+
+  if (
+    employee.role === ROLES.SUPER_ADMIN &&
+    String(employee._id) !== String(actor._id)
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Cannot reset another Super Admin password'
+    );
+  }
+  if (
+    actor.role === ROLES.BRANCH_ADMIN &&
+    employee.role === ROLES.BRANCH_ADMIN &&
+    String(employee._id) !== String(actor._id)
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Branch Admins cannot reset peer Branch Admin passwords'
+    );
+  }
+  if (
+    actor.role === ROLES.BRANCH_MANAGER &&
+    (employee.role === ROLES.BRANCH_ADMIN ||
+      (employee.role === ROLES.BRANCH_MANAGER &&
+        String(employee._id) !== String(actor._id)))
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Branch Managers cannot reset Branch Admin or peer Branch Manager passwords'
+    );
+  }
+
+  employee.passwordHash = await User.hashPassword(newPassword);
+  employee.passwordChangedAt = new Date();
+  employee.tokenVersion += 1;
   employee.updatedBy = actor._id;
   await employee.save();
 

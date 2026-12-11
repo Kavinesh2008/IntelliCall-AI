@@ -3,6 +3,13 @@ import * as authService from '../services/auth.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+export const getSetupStatus = asyncHandler(async (_req, res) => {
+  const status = await authService.getInitialSetupStatus();
+  res
+    .status(HTTP_STATUS.OK)
+    .json(new ApiResponse(HTTP_STATUS.OK, 'Initial setup status retrieved', status));
+});
+
 export const bootstrapSuperAdmin = asyncHandler(async (req, res) => {
   const bootstrapKey =
     req.headers['x-bootstrap-key'] || req.body.bootstrapKey;
@@ -61,7 +68,7 @@ export const logout = asyncHandler(async (req, res) => {
 export const getCurrentUser = asyncHandler(async (req, res) => {
   res.status(HTTP_STATUS.OK).json(
     new ApiResponse(HTTP_STATUS.OK, 'Authenticated user retrieved', {
-      user: authService.sanitizeUser(req.user),
+      user: await authService.sanitizeUserWithScope(req.user),
     })
   );
 });

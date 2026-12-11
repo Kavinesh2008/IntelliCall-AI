@@ -107,4 +107,27 @@ All endpoints return standardized `ApiResponse` envelopes:
 ## Notifications, BI Reports & Audit Logs (`/api/v1/notifications`, `/api/v1/reports`, `/api/v1/audit-logs`)
 - `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/:notificationId/read`, `PATCH /api/v1/notifications/read-all`, `DELETE /api/v1/notifications/:notificationId`.
 - `GET /api/v1/reports/overview`, `GET /api/v1/reports/branches`, `GET /api/v1/reports/teams`, `GET /api/v1/reports/employees`, `GET /api/v1/reports/export`.
-- `GET /api/v1/audit-logs` (`SUPER_ADMIN`, `BRANCH_MANAGER` scoped).
+- `GET /api/v1/audit-logs` (`SUPER_ADMIN`, `BRANCH_ADMIN`, `BRANCH_MANAGER` scoped).
+
+## MY CONNECT Hackathon Extensions (6-Role RBAC, Asterisk PBX, WebRTC, Spreadsheets, PDF/Excel Reports)
+- **Roles:** `SUPER_ADMIN`, `BRANCH_ADMIN`, `BRANCH_MANAGER`, `TEAM_LEADER`, `TELECALLER`, `EMPLOYEE`.
+- **Branches & Employees:**
+  - `PATCH /api/v1/branches/:branchId/admin` (`SUPER_ADMIN` assigns Branch Admin).
+  - `POST /api/v1/employees/:employeeId/reset-password` (Admin password reset with audit logging).
+- **Central Telephony & Asterisk PBX (`SUPER_ADMIN` only):**
+  - `GET /api/v1/telephony/config`, `PUT /api/v1/telephony/config`
+  - `PATCH /api/v1/telephony/central-numbers` (strictly 2 central lines: `centralInboundNumber` and `centralOutboundNumber`)
+  - `POST /api/v1/telephony/test-connection` (real ARI `/ari/asterisk/info` check)
+  - `GET /api/v1/telephony/asterisk/pjsip-config` (generated WebRTC PJSIP snippet)
+- **Employee Extensions & Browser WebRTC:**
+  - `GET /api/v1/telephony/extensions`
+  - `POST /api/v1/telephony/extensions/assign` (`SUPER_ADMIN` / `BRANCH_ADMIN`)
+  - `PATCH /api/v1/telephony/extensions/:extensionId/deactivate` (`SUPER_ADMIN` / `BRANCH_ADMIN`)
+  - `GET /api/v1/telephony/my-extension` (own SIP credentials + WSS info for SIP.js)
+  - `POST /api/v1/calls/internal`, `PATCH /api/v1/calls/:callId/internal-status`
+  - `GET /api/v1/calls/recordings/stream/:token`
+- **Excel/CSV Import & Reports:**
+  - `POST /api/v1/leads/import/preview` (`.csv`, `.xlsx`, `.xls` validation preview)
+  - `DELETE /api/v1/leads/:leadId` (soft archive)
+  - `GET /api/v1/reports/export/excel` (`.xlsx`), `GET /api/v1/reports/export/pdf` (`.pdf`)
+- **Real-time WebSocket:** `ws://<host>:5000/ws?token=<JWT>` (`ws:connected`, `notification:new`, `call:incoming`, `call:status`, `lead:assigned`, `webrtc:*` signaling).

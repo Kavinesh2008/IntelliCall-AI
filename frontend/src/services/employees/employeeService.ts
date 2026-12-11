@@ -97,4 +97,15 @@ export const employeeService = {
     const { data } = await apiClient.get<ApiEnvelope<Record<string, unknown>>>(`/employees/${employeeId}/stats`);
     return data.data;
   },
+
+  async resetPassword(employeeId: string, newPassword: string) {
+    if (isMockDataMode()) {
+      return { ok: true };
+    }
+    const { data } = await apiClient.post<ApiEnvelope<Record<string, unknown>>>(
+      `/employees/${employeeId}/reset-password`,
+      { newPassword }
+    );
+    return data.data;
+  },
 };

@@ -6,7 +6,7 @@ import {
   authorizeRoles,
   enforceOrganizationScope,
 } from '../middlewares/auth.middleware.js';
-import { uploadSingleCsv } from '../middlewares/upload.middleware.js';
+import { uploadSingleSpreadsheet } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   addLeadNoteValidator,
@@ -25,9 +25,11 @@ router.use(
   enforceOrganizationScope({ requireAssigned: true }),
   authorizeRoles(
     ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
     ROLES.BRANCH_MANAGER,
     ROLES.TEAM_LEADER,
-    ROLES.TELECALLER
+    ROLES.TELECALLER,
+    ROLES.EMPLOYEE
   )
 );
 
@@ -36,9 +38,26 @@ router.post('/', validate(createLeadValidator), leadController.createLead);
 router.get('/', validate(listLeadsValidator), leadController.listLeads);
 
 router.post(
+  '/import/preview',
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
+  uploadSingleSpreadsheet('file'),
+  leadController.previewLeadImport
+);
+
+router.post(
   '/import',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER),
-  uploadSingleCsv('file'),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
+  uploadSingleSpreadsheet('file'),
   validate(importLeadsQueryValidator),
   leadController.importLeadsFromCsv
 );
@@ -49,6 +68,18 @@ router.patch(
   '/:leadId',
   validate(updateLeadValidator),
   leadController.updateLead
+);
+
+router.delete(
+  '/:leadId',
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
+  validate(leadIdParamValidator),
+  leadController.archiveLead
 );
 
 router.patch(

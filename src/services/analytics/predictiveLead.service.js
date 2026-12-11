@@ -218,13 +218,6 @@ export const evaluateLeadIntelligence = async ({ actor, leadId }) => {
 };
 
 export const listPrioritizedLeads = async ({ actor, query }) => {
-  if (actor.role === ROLES.EMPLOYEE) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Employees do not have permission to access lead intelligence'
-    );
-  }
-
   const filter = {
     organizationId: actor.organizationId,
     status: { $in: ACTIVE_LEAD_STATUSES },
@@ -234,7 +227,7 @@ export const listPrioritizedLeads = async ({ actor, query }) => {
   } else if (query.branchId) {
     filter.branchId = query.branchId;
   }
-  if (actor.role === ROLES.TELECALLER) {
+  if (actor.role === ROLES.TELECALLER || actor.role === ROLES.EMPLOYEE) {
     filter.assignedTo = actor._id;
   }
 

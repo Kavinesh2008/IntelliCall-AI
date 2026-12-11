@@ -21,9 +21,12 @@ import { downloadCsvBlob, formatDateTime } from '../../utils/format';
 export const CustomersPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const canMgmtCsv = [ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER].includes(
-    user?.role as typeof ROLES.SUPER_ADMIN
-  );
+  const canMgmtCsv = [
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER,
+  ].includes(user?.role as typeof ROLES.SUPER_ADMIN);
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | undefined>();

@@ -148,7 +148,7 @@ const createTenantFixture = async (suffix = 'A', phone = '+918011110000') => {
     branchId: branch._id,
     name: `Team ${suffix} Alpha`,
     code: `ALPHA${suffix}`,
-    leaderId: teamLeadA._id,
+    teamLeaderId: teamLeadA._id,
     createdBy: manager._id,
   });
   teamLeadA.teamId = teamA._id;
@@ -247,6 +247,7 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
     const tenantB = await createTenantFixture('B', sharedPhone);
 
     const custB = await Customer.create({
+      customerCode: 'CUS-B001',
       organizationId: tenantB.org._id,
       branchId: tenantB.branch._id,
       name: 'Customer B',
@@ -256,12 +257,19 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
       createdBy: tenantB.manager._id,
     });
 
+    const custARes = await request('/customers', {
+      method: 'POST',
+      token: tenantA.tokens.manager,
+      body: { name: 'Lead Cust A', primaryPhone: '+919876500001' },
+    });
+    assert.equal(custARes.status, 201);
+
     const leadARes = await request('/leads', {
       method: 'POST',
       token: tenantA.tokens.manager,
       body: {
         title: 'Tenant A Call Lead',
-        customer: { name: 'Lead Cust A', primaryPhone: '+919876500001' },
+        customerId: custARes.body.data.customer._id,
         assignedTo: tenantA.tcA._id.toString(),
       },
     });
@@ -488,9 +496,9 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
       token: tenant.tokens.manager,
       body: validForm,
     });
-    assert.equal(okImport.status, 201);
+    assert.equal(okImport.status, 200);
     assert.equal(okImport.body.data.importedCount, 2);
-    assert.equal(okImport.body.data.errorsCount, 1);
+    assert.equal(okImport.body.data.failedCount, 1);
 
     const dbCount = await Lead.countDocuments({ organizationId: tenant.org._id });
     assert.equal(dbCount, 2);
@@ -547,13 +555,20 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
   it('follow-ups & call outcomes: validates CRUD/escalation/dedup & atomically decrements activeLeadCount on CONVERTED outcome', async () => {
     const tenant = await createTenantFixture('F');
 
-    // Create lead assigned to tcA (increments activeLeadCount -> 1)
+    // Create customer & lead assigned to tcA (increments activeLeadCount -> 1)
+    const custFRes = await request('/customers', {
+      method: 'POST',
+      token: tenant.tokens.manager,
+      body: { name: 'Kabir Sen', primaryPhone: '+919866661111' },
+    });
+    assert.equal(custFRes.status, 201);
+
     const leadRes = await request('/leads', {
       method: 'POST',
       token: tenant.tokens.manager,
       body: {
         title: 'Conversion FollowUp Lead',
-        customer: { name: 'Kabir Sen', primaryPhone: '+919866661111' },
+        customerId: custFRes.body.data.customer._id,
         assignedTo: tenant.tcA._id.toString(),
         assignedTeamId: tenant.teamA._id.toString(),
       },
@@ -564,12 +579,11 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
     const initialTcA = await User.findById(tenant.tcA._id);
     assert.equal(initialTcA.activeLeadCount, 1);
 
-    // Unauthenticated / Employee forbidden
+    // Unauthenticated rejected (401); Employee gets only own self-scoped list (empty)
     assert.equal((await request('/follow-ups')).status, 401);
-    assert.equal(
-      (await request('/follow-ups', { token: tenant.tokens.employee })).status,
-      403
-    );
+    const empFuRes = await request('/follow-ups', { token: tenant.tokens.employee });
+    assert.equal(empFuRes.status, 200);
+    assert.equal(empFuRes.body.data.followUps.length, 0);
 
     // Invalid create payload -> 400
     assert.equal(
@@ -797,12 +811,33 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
 
     // --- Part B: TEAM_LEADER strict team isolation ---
     // Create Customer + Lead + Call owned by Team A (tcA) and Team B (tcB) in the same branch
+    const custAlphaRes = await request('/customers', {
+      method: 'POST',
+      token: tenant.tokens.manager,
+      body: {
+        name: 'Cust Alpha',
+        primaryPhone: '+919877770001',
+        assignedTo: tenant.tcA._id.toString(),
+      },
+    });
+    const custBetaRes = await request('/customers', {
+      method: 'POST',
+      token: tenant.tokens.manager,
+      body: {
+        name: 'Cust Beta',
+        primaryPhone: '+919877770002',
+        assignedTo: tenant.tcB._id.toString(),
+      },
+    });
+    assert.equal(custAlphaRes.status, 201);
+    assert.equal(custBetaRes.status, 201);
+
     const leadARes = await request('/leads', {
       method: 'POST',
       token: tenant.tokens.manager,
       body: {
         title: 'Team A Lead',
-        customer: { name: 'Cust Alpha', primaryPhone: '+919877770001' },
+        customerId: custAlphaRes.body.data.customer._id,
         assignedTo: tenant.tcA._id.toString(),
         assignedTeamId: tenant.teamA._id.toString(),
       },
@@ -812,7 +847,7 @@ describe('Integration: Extended HTTP Suites (Webhooks, CSV Import, Reports Expor
       token: tenant.tokens.manager,
       body: {
         title: 'Team B Lead',
-        customer: { name: 'Cust Beta', primaryPhone: '+919877770002' },
+        customerId: custBetaRes.body.data.customer._id,
         assignedTo: tenant.tcB._id.toString(),
         assignedTeamId: tenant.teamB._id.toString(),
       },

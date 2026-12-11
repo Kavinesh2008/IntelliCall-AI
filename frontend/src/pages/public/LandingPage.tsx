@@ -1,217 +1,164 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
-  Activity,
   ArrowRight,
   BarChart3,
-  Bell,
-  Brain,
   Building2,
   CalendarClock,
   CheckCircle2,
-  Database,
-  FileSpreadsheet,
   GitBranch,
-  Headphones,
-  Layers,
   Menu,
   PhoneCall,
+  PhoneIncoming,
   ShieldCheck,
   Sparkles,
-  Target,
   Users,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { Button } from '../../components/common/Button';
-import { Badge } from '../../components/common/Badge';
+import { CallWaveform } from '../../components/common/CallWaveform';
+import { TelecallingHeroIllustration } from '../../components/common/Illustrations';
+import { AnimatedCounter, ScrollReveal } from '../../components/common/MotionPrimitives';
 
-const previewBars = [42, 58, 51, 76, 68, 88, 94];
-
-const features = [
+const STORY_SCENES = [
   {
-    icon: Building2,
-    title: 'Organization & Branch Management',
+    id: 1,
+    tag: 'Scene 01 • Lead Capture',
+    title: 'A new customer lead enters the CRM',
     description:
-      'Isolate multi-tenant data cleanly across organizations, branches, timezones, and operating hours.',
+      'Every enquiry—from web forms, campaigns, or Excel imports—is validated, checked for duplicates, and routed to the right branch automatically.',
+    badge: 'New Lead',
+    pill: 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/35',
   },
   {
-    icon: Users,
-    title: 'Employee & Team Management',
+    id: 2,
+    tag: 'Scene 02 • Lead Assignment',
+    title: 'Routed from Branch → Team → Telecaller',
     description:
-      'Configure pods, team leaders, capacity caps, work availability, and role permissions.',
+      'Branch Admins and Team Leaders distribute leads across available telecallers with full ownership history and strict branch isolation.',
+    badge: 'Assigned',
+    pill: 'bg-[#9275F5]/18 text-[#C4B5FD] border-[#9275F5]/40',
   },
   {
-    icon: Layers,
-    title: 'Customer Relationship Management',
+    id: 3,
+    tag: 'Scene 03 • Calling',
+    title: 'Crystal-clear calling with live waveform & timer',
     description:
-      'Centralized customer records with normalized phone deduplication, CSV import/export, and timelines.',
+      'Telecallers dial directly from the workspace or lead card with real-time status events, call timer, mute, and authorized recording policies.',
+    badge: 'Answered • 01:42',
+    pill: 'bg-[#23C6B7]/15 text-[#23C6B7] border-[#23C6B7]/35',
   },
   {
-    icon: GitBranch,
-    title: 'Lead Management & Smart Assignment',
+    id: 4,
+    tag: 'Scene 04 • Call Outcome',
+    title: 'Automatic post-call disposition capture',
     description:
-      'Explainable rule-based routing by active workload, availability, skills, language, and round-robin.',
+      'The moment a call ends, the disposition modal opens automatically—capturing Interested, Not Interested, or Callback Required without duplicates.',
+    badge: 'Callback Required',
+    pill: 'bg-[#F5B94C]/18 text-[#FCD37D] border-[#F5B94C]/40',
   },
   {
-    icon: PhoneCall,
-    title: 'Cloud Telephony & Call Tracking',
+    id: 5,
+    tag: 'Scene 05 • Follow-up',
+    title: 'Scheduled on an interactive team calendar',
     description:
-      'Provider-independent outbound/inbound call tracking with verified webhooks and Exotel readiness.',
+      'Callbacks land immediately on the telecaller and branch follow-up calendar with overdue alerts and one-click rescheduling.',
+    badge: 'Scheduled',
+    pill: 'bg-[#35C98A]/18 text-[#5CE0A8] border-[#35C98A]/35',
   },
   {
-    icon: CalendarClock,
-    title: 'Follow-up & Task Management',
+    id: 6,
+    tag: 'Scene 06 • Performance',
+    title: 'Real-time visibility across every branch',
     description:
-      'Automated follow-up scheduling from call outcomes, rescheduling, overdue alerts, and team escalations.',
-  },
-  {
-    icon: Brain,
-    title: 'AI Conversation Intelligence',
-    description:
-      'Structured call analysis pipeline for transcripts, summaries, customer intent, objections, and sentiment.',
-  },
-  {
-    icon: Database,
-    title: 'Smart Customer Memory',
-    description:
-      'Surface pre-call briefs with previous objections, commitments, and preferences before dialing.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Employee Performance Analytics',
-    description:
-      'Deterministic conversion rates, talk time, completed calls, and follow-up discipline by scope.',
-  },
-  {
-    icon: FileSpreadsheet,
-    title: 'Reports & Business Intelligence',
-    description:
-      'Branch comparison, team productivity, and formula-injection-safe CSV exports powered by MongoDB.',
-  },
-  {
-    icon: Bell,
-    title: 'Notifications & Audit Logs',
-    description:
-      'In-app operational alerts and immutable, credential-redacted security audit trails.',
+      'Track call outcomes, lead conversions, and follow-up completion across Coimbatore Central, Bengaluru North, and Chennai South—with CSV, Excel, and PDF exports.',
+    badge: 'Live BI',
+    pill: 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/35',
   },
 ];
 
-const steps = [
+const PREVIEW_ROLES = [
   {
-    step: '01',
-    title: 'Set up your organization & teams',
-    description:
-      'Configure your organization limits, branches, working hours, teams, and role-scoped employees.',
-  },
-  {
-    step: '02',
-    title: 'Add customers & distribute leads',
-    description:
-      'Import CSV batches safely, detect duplicates, and balance lead ownership across eligible telecallers.',
-  },
-  {
-    step: '03',
-    title: 'Connect & track conversations',
-    description:
-      'Review Smart Customer Memory pre-call briefs, log outcomes, schedule callbacks, and track recordings.',
-  },
-  {
-    step: '04',
-    title: 'Analyze performance & scale results',
-    description:
-      'Monitor real conversion rates, branch benchmarks, follow-up SLA adherence, and audit governance.',
-  },
-];
-
-const roleCards = [
-  {
-    role: 'Super Administrators',
-    focus: 'Full Organization Control',
-    points: [
-      'Create organizations, branches, and branch managers',
-      'Monitor company-wide BI reports & CSV exports',
-      'Inspect immutable security audit trails',
+    key: 'SUPER_ADMIN',
+    label: 'Super Admin',
+    headline: 'Organization & Multi-Branch Governance',
+    metrics: [
+      { label: 'Active Branches', val: '3 Branches' },
+      { label: 'Central Virtual Lines', val: '1 Inbound • 1 Outbound' },
+      { label: 'Telephony Status', val: 'Central PBX Ready' },
     ],
   },
   {
-    role: 'Branch Managers',
-    focus: 'Regional Execution',
-    points: [
-      'Manage branch employees, teams, and operating hours',
-      'Balance lead capacity across branch telecallers',
-      'Compare team conversion & follow-up performance',
+    key: 'BRANCH_ADMIN',
+    label: 'Branch Admin',
+    headline: 'Coimbatore Central (BRANCH1) Operations',
+    metrics: [
+      { label: 'Branch Teams', val: '4 Active Teams' },
+      { label: 'Leads Pipeline', val: '128 Scoped Leads' },
+      { label: 'Follow-up SLA', val: '92% On-Time' },
     ],
   },
   {
-    role: 'Team Leaders',
-    focus: 'Team Coaching & SLA',
-    points: [
-      'Track pod-scoped telecallers, leads, and call logs',
-      'Escalate overdue follow-ups and rebalance queues',
-      'Review conversation insights and task deadlines',
+    key: 'TEAM_LEADER',
+    label: 'Team Leader',
+    headline: 'Enterprise Outbound Team Supervision',
+    metrics: [
+      { label: 'Team Members', val: '8 Telecallers' },
+      { label: 'Calls Today', val: '64 Connected' },
+      { label: 'Overdue Alerts', val: '2 Pending Review' },
     ],
   },
   {
-    role: 'Telecallers',
-    focus: 'High-Velocity Calling',
-    points: [
-      'Dial assigned leads with pre-call customer memory',
-      'Record structured outcomes and next follow-ups',
-      'Monitor personal talk time & conversion targets',
-    ],
-  },
-  {
-    role: 'Employees',
-    focus: 'Coordinated Delivery',
-    points: [
-      'Manage assigned operational tasks and comments',
-      'Stay updated via real-time in-app notifications',
-      'Update personal availability and profile security',
+    key: 'TELECALLER',
+    label: 'Telecaller',
+    headline: 'Personal Calling Workspace & Callbacks',
+    metrics: [
+      { label: 'Assigned Queue', val: '18 Active Leads' },
+      { label: 'Extension', val: 'Ext 1001 Ready' },
+      { label: 'Today Follow-ups', val: '5 Scheduled' },
     ],
   },
 ];
 
 export const LandingPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeScene, setActiveScene] = useState<number>(1);
+  const [selectedOutcome, setSelectedOutcome] = useState<string>('Callback Required');
+  const [previewRole, setPreviewRole] = useState<string>('SUPER_ADMIN');
 
-  const navLinks = [
-    { label: 'Product', href: '#product' },
-    { label: 'Features', href: '#features' },
-    { label: 'Solutions', href: '#solutions' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Contact', href: '#contact' },
-  ];
+  const currentPreview = PREVIEW_ROLES.find((r) => r.key === previewRole) || PREVIEW_ROLES[0];
 
   return (
-    <div className="min-h-screen bg-[#050807] text-[#F5F8F6]">
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#050807]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0B1220] text-[#F4F7FC]">
+      {/* Sticky Navigation */}
+      <header className="sticky top-0 z-40 border-b border-[#A9B7CA]/15 bg-[#0B1220]/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
           <Link to="/" className="shrink-0">
             <BrandLogo />
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm text-[#9BAAA2] md:flex">
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="transition-colors hover:text-[#20E58B]"
-              >
-                {item.label}
-              </a>
-            ))}
+          <nav className="hidden items-center gap-8 text-[15px] font-medium text-[#A9B7CA] md:flex">
+            <a href="#workflow" className="transition hover:text-[#F4F7FC]">
+              Workflow Story
+            </a>
+            <a href="#showcase" className="transition hover:text-[#F4F7FC]">
+              Workspace Previews
+            </a>
+            <a href="#analytics-preview" className="transition hover:text-[#F4F7FC]">
+              Platform Features
+            </a>
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
             <Link to="/login">
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="md">
                 Sign In
               </Button>
             </Link>
-            <Link to="/register">
-              <Button size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+            <Link to="/login">
+              <Button size="md" rightIcon={<ArrowRight className="h-4 w-4" />}>
                 Get Started
               </Button>
             </Link>
@@ -219,404 +166,408 @@ export const LandingPage: React.FC = () => {
 
           <button
             type="button"
-            className="rounded-lg p-2 text-[#9BAAA2] hover:bg-white/5 hover:text-[#F5F8F6] md:hidden"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle navigation menu"
+            className="neu-elevated rounded-xl p-2 text-[#F4F7FC] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-white/[0.08] bg-[#0B100E] px-4 py-4 md:hidden">
-            <div className="flex flex-col space-y-3 text-sm">
-              {navLinks.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-2 py-1.5 text-[#9BAAA2] hover:bg-white/5 hover:text-[#20E58B]"
-                >
-                  {item.label}
-                </a>
-              ))}
-              <div className="flex gap-2.5 pt-2">
-                <Link to="/login" className="flex-1">
-                  <Button variant="secondary" className="w-full">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link to="/register" className="flex-1">
-                  <Button className="w-full">Get Started</Button>
-                </Link>
-              </div>
+          <div className="border-t border-[#A9B7CA]/15 bg-[#111D30] px-5 py-4 md:hidden">
+            <div className="flex flex-col gap-3 text-base">
+              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#A9B7CA]">
+                Workflow Story
+              </a>
+              <a href="#showcase" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#A9B7CA]">
+                Workspace Previews
+              </a>
+              <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                <Button className="mt-2 w-full">Enter IntelliCall Workspace</Button>
+              </Link>
             </div>
           </div>
         )}
       </header>
 
       {/* Hero Section */}
-      <section id="product" className="relative overflow-hidden border-b border-white/[0.06] emerald-beam-bg">
-        <div className="pointer-events-none absolute -top-24 left-1/3 h-96 w-96 animate-pulse-slow rounded-full bg-[#00C878]/15 blur-3xl" />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-24">
-          <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#00C878]/30 bg-[#00C878]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#20E58B]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Intelligent Telecalling Platform
+      <section className="relative overflow-hidden border-b border-[#A9B7CA]/15 py-16 sm:py-24 lg:py-28 emerald-beam-bg">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-7"
+          >
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#9275F5]/40 bg-[#9275F5]/12 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#C4B5FD]">
+              <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" /> Enterprise Telecalling ERP & CRM
             </div>
 
-            <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Every Conversation.{' '}
-              <span className="text-[#20E58B]">Every Customer.</span>{' '}
-              One Intelligent Platform.
+            <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.03] tracking-tight text-[#F4F7FC] sm:text-6xl lg:text-[4.75rem]">
+              Every Conversation.
+              <br />
+              <span className="bg-gradient-to-r from-[#9275F5] via-[#38BDF8] to-[#23C6B7] bg-clip-text text-transparent">
+                One Intelligent Workspace.
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#9BAAA2] sm:text-lg">
-              Manage leads, empower telecalling teams, automate follow-ups and transform customer
-              conversations into actionable intelligence with IntelliCall AI.
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#A9B7CA] sm:text-xl">
+              Manage your branches, connect your teams, organize customer relationships and streamline
+              every calling operation from one centralized platform.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link to="/register">
-                <Button size="lg" className="px-7">
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Link to="/login">
+                <Button size="pill" rightIcon={<ArrowRight className="h-4 w-4" />}>
                   Get Started
-                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <a href="#features">
-                <Button variant="outline" size="lg">
+              <a href="#workflow">
+                <Button variant="outline" size="pill">
                   Explore Platform
                 </Button>
               </a>
             </div>
 
-            <p className="mt-6 text-xs text-[#9BAAA2]">
-              Role-scoped multi-tenant architecture built for Super Admins, Branch Managers, Team
-              Leaders, and Telecallers.
-            </p>
-          </div>
-
-          {/* Right Product Preview Mockup */}
-          <div className="lg:col-span-6">
-            <div className="glass-card rounded-3xl p-5 sm:p-6">
-              <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#20E58B]" />
-                  <span className="text-xs font-semibold text-[#F5F8F6]">
-                    Operations Command Center
-                  </span>
-                </div>
-                <Badge variant="neutral">PREVIEW MOCKUP</Badge>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { label: 'Total Leads', value: '1,284', delta: 'Multi-branch' },
-                  { label: 'Active Calls', value: '18', delta: '24 telecallers' },
-                  { label: 'Follow-ups Due', value: '42', delta: '94% SLA' },
-                  { label: 'Team Conversion', value: '24.6%', delta: '+3.1% MoM' },
-                ].map((metric) => (
-                  <div
-                    key={metric.label}
-                    className="rounded-xl border border-white/[0.08] bg-[#0B100E]/85 p-3"
-                  >
-                    <p className="text-[11px] text-[#9BAAA2]">{metric.label}</p>
-                    <p className="mt-1 font-display text-lg font-bold text-[#F5F8F6]">
-                      {metric.value}
-                    </p>
-                    <p className="text-[10px] text-[#20E58B]">{metric.delta}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Preview Chart */}
-              <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0B100E]/85 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#9BAAA2]">
-                    Weekly Connected Calls Trend (Sample Preview)
-                  </span>
-                  <span className="text-xs font-semibold text-[#20E58B]">+18.4%</span>
-                </div>
-                <div className="flex h-24 items-end gap-2">
-                  {previewBars.map((h, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                      <div
-                        className="w-full rounded-t-md bg-gradient-to-t from-[#00C878]/40 to-[#20E58B]"
-                        style={{ height: `${h}%` }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Recent Activity */}
-              <div className="mt-4 space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BAAA2]">
-                  Recent Call Activity (Preview)
+            <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-[#A9B7CA]/15 pt-6">
+              <div>
+                <p className="font-display text-2xl font-bold text-[#F4F7FC] sm:text-3xl">
+                  <AnimatedCounter value={6} />
                 </p>
-                {[
-                  {
-                    customer: 'FinScale Technologies',
-                    outcome: 'INTERESTED',
-                    agent: 'Bengaluru HQ • Priya N.',
-                    duration: '04:12',
-                  },
-                  {
-                    customer: 'MedCore Diagnostics',
-                    outcome: 'CALLBACK_REQUESTED',
-                    agent: 'Mumbai Hub • Rohan K.',
-                    duration: '02:45',
-                  },
-                ].map((row) => (
-                  <div
-                    key={row.customer}
-                    className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#101714]/80 px-3.5 py-2.5 text-xs"
-                  >
-                    <div>
-                      <p className="font-medium text-[#F5F8F6]">{row.customer}</p>
-                      <p className="text-[11px] text-[#9BAAA2]">{row.agent}</p>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Badge variant="emerald">{row.outcome}</Badge>
-                      <span className="font-mono text-[#9BAAA2]">{row.duration}</span>
-                    </div>
+                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Enforced Roles</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-bold text-[#23C6B7] sm:text-3xl">
+                  <AnimatedCounter value={3} />
+                </p>
+                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Branch Architecture</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-bold text-[#38BDF8] sm:text-3xl">
+                  <AnimatedCounter value={100} suffix="%" />
+                </p>
+                <p className="mt-0.5 text-xs text-[#A9B7CA] sm:text-sm">Tenant Isolated</p>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right Custom Vector Illustration + Floating Call Preview */}
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-4 lg:col-span-5"
+          >
+            <TelecallingHeroIllustration className="mx-auto max-w-[360px]" />
+            <div className="glass-card rounded-3xl p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#23C6B7]/20 text-[#23C6B7]">
+                    <PhoneCall className="h-5 w-5" />
                   </div>
+                  <div>
+                    <p className="text-sm font-bold text-[#F4F7FC]">Ms. Priya Sharma • Ext 1001</p>
+                    <p className="text-xs text-[#A9B7CA]">Coimbatore Central (Illustrative Preview)</p>
+                  </div>
+                </div>
+                <span className="font-mono text-sm font-bold text-[#38BDF8]">01:42</span>
+              </div>
+              <div className="mt-3">
+                <CallWaveform active color="cyan" bars={16} />
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Scroll-Driven 6-Scene Workflow Storytelling */}
+      <section id="workflow" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+        <ScrollReveal>
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#38BDF8]">
+              Animated Workflow Story
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#F4F7FC] sm:text-4xl lg:text-5xl">
+              From Lead Capture to Performance Insights.
+            </h2>
+            <p className="mt-4 text-base text-[#A9B7CA] sm:text-lg">
+              Follow how every customer interaction moves seamlessly through IntelliCall.
+            </p>
+          </div>
+        </ScrollReveal>
+
+        <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-4 lg:col-span-5">
+            {STORY_SCENES.map((scene) => {
+              const isActive = activeScene === scene.id;
+              return (
+                <motion.button
+                  key={scene.id}
+                  type="button"
+                  onClick={() => setActiveScene(scene.id)}
+                  onViewportEnter={() => setActiveScene(scene.id)}
+                  viewport={{ amount: 0.55 }}
+                  className={`w-full rounded-3xl border p-5 text-left transition-all ${
+                    isActive
+                      ? 'border-[#9275F5]/55 bg-[#111D30] shadow-[0_14px_36px_rgba(146,117,245,0.16)]'
+                      : 'border-[#A9B7CA]/12 bg-[#111D30]/45 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                      {scene.tag}
+                    </span>
+                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${scene.pill}`}>
+                      {scene.badge}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 font-display text-xl font-bold text-[#F4F7FC]">{scene.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#A9B7CA]">{scene.description}</p>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          <div className="lg:sticky lg:top-24 lg:col-span-7">
+            <div className="glass-card rounded-3xl p-6 sm:p-8">
+              <div className="flex items-center justify-between border-b border-[#A9B7CA]/15 pb-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#A9B7CA]">
+                  Scene {String(activeScene).padStart(2, '0')} / 06 • Illustrative Preview
+                </span>
+                <span className="rounded-full bg-[#9275F5]/20 px-3 py-1 text-xs font-bold text-[#C4B5FD]">
+                  {STORY_SCENES[activeScene - 1]?.badge}
+                </span>
+              </div>
+
+              {activeScene === 1 && (
+                <div className="mt-6 rounded-3xl border border-[#38BDF8]/30 bg-[#172840]/80 p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase text-[#38BDF8]">New Inbound Lead</p>
+                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F4F7FC]">
+                        Ms. Priya Sharma
+                      </h4>
+                      <p className="mt-1 text-sm text-[#A9B7CA]">+91 98422 10450 • Website Enquiry</p>
+                    </div>
+                    <GitBranch className="h-6 w-6 text-[#38BDF8]" />
+                  </div>
+                  <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="neu-elevated rounded-xl px-3.5 py-2 text-[#F4F7FC]">
+                      Branch: Coimbatore Central (BRANCH1)
+                    </span>
+                    <span className="neu-elevated rounded-xl px-3.5 py-2 text-[#23C6B7]">
+                      Enquiry: Business Software Enquiry
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {activeScene === 2 && (
+                <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                  <div className="neu-elevated rounded-2xl p-4">
+                    <Building2 className="h-5 w-5 text-[#38BDF8]" />
+                    <p className="mt-2 text-xs text-[#A9B7CA]">Branch</p>
+                    <p className="font-bold text-[#F4F7FC]">Coimbatore Central</p>
+                  </div>
+                  <div className="neu-elevated rounded-2xl p-4">
+                    <Users className="h-5 w-5 text-[#9275F5]" />
+                    <p className="mt-2 text-xs text-[#A9B7CA]">Team</p>
+                    <p className="font-bold text-[#F4F7FC]">Enterprise Desk</p>
+                  </div>
+                  <div className="neu-elevated rounded-2xl p-4">
+                    <PhoneIncoming className="h-5 w-5 text-[#23C6B7]" />
+                    <p className="mt-2 text-xs text-[#A9B7CA]">Telecaller</p>
+                    <p className="font-bold text-[#F4F7FC]">Mr. Arjun Raj • Ext 1001</p>
+                  </div>
+                </div>
+              )}
+
+              {activeScene === 3 && (
+                <div className="neu-inset mt-6 space-y-5 rounded-3xl p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold uppercase text-[#23C6B7]">Active Call Session</p>
+                      <h4 className="mt-1 font-display text-2xl font-extrabold text-[#F4F7FC]">
+                        Ms. Priya Sharma
+                      </h4>
+                      <p className="text-sm text-[#A9B7CA]">+91 98422 10450 • Handled by Mr. Arjun Raj</p>
+                    </div>
+                    <span className="font-mono text-2xl font-extrabold text-[#38BDF8]">01:42</span>
+                  </div>
+                  <CallWaveform active color="cyan" bars={16} className="h-14" />
+                  <div className="flex items-center justify-between text-xs text-[#A9B7CA]">
+                    <span>Status: Answered</span>
+                    <span>Recording policy: Active</span>
+                  </div>
+                </div>
+              )}
+
+              {activeScene === 4 && (
+                <div className="mt-6 space-y-4">
+                  <p className="text-sm font-semibold text-[#A9B7CA]">
+                    Call ended — select disposition to update lead & schedule callback:
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {['Interested', 'Not Interested', 'Callback Required', 'Converted'].map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setSelectedOutcome(opt)}
+                        className={`rounded-2xl border p-4 text-left text-sm font-bold transition ${
+                          selectedOutcome === opt
+                            ? 'border-[#9275F5] bg-[#9275F5]/20 text-[#F4F7FC]'
+                            : 'border-[#A9B7CA]/15 bg-[#111D30] text-[#A9B7CA]'
+                        }`}
+                      >
+                        <CheckCircle2 className="mb-1.5 h-4 w-4 text-[#23C6B7]" />
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeScene === 5 && (
+                <div className="neu-elevated mt-6 rounded-3xl p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CalendarClock className="h-5 w-5 text-[#F5B94C]" />
+                      <h4 className="font-display text-lg font-bold text-[#F4F7FC]">Follow-Up Calendar</h4>
+                    </div>
+                    <span className="rounded-full bg-[#F5B94C]/20 px-3 py-1 text-xs font-bold text-[#FCD37D]">
+                      Scheduled
+                    </span>
+                  </div>
+                  <div className="mt-4 grid grid-cols-7 gap-2 text-center text-xs">
+                    {['12', '13', '14', '15', '16', '17', '18'].map((d) => (
+                      <div
+                        key={d}
+                        className={`rounded-xl p-3 font-bold ${
+                          d === '15'
+                            ? 'bg-gradient-to-r from-[#9275F5] to-[#38BDF8] text-white'
+                            : 'neu-inset text-[#A9B7CA]'
+                        }`}
+                      >
+                        <p>{d}</p>
+                        {d === '15' && <p className="mt-1 text-[10px]">11:00 AM</p>}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-[#F4F7FC]">
+                    Ms. Priya Sharma — <span className="text-[#A9B7CA]">Product demo callback at 11:00 AM</span>
+                  </p>
+                </div>
+              )}
+
+              {activeScene === 6 && (
+                <div id="analytics-preview" className="mt-6 space-y-4">
+                  {[
+                    { name: 'Coimbatore Central (BRANCH1)', rate: 78, calls: '142 calls', bar: 'from-[#23C6B7] to-[#35C98A]' },
+                    { name: 'Bengaluru North (BRANCH2)', rate: 64, calls: '118 calls', bar: 'from-[#38BDF8] to-[#23C6B7]' },
+                    { name: 'Chennai South (BRANCH3)', rate: 71, calls: '129 calls', bar: 'from-[#9275F5] to-[#38BDF8]' },
+                  ].map((b) => (
+                    <div key={b.name} className="neu-elevated rounded-2xl p-4">
+                      <div className="flex justify-between text-sm font-bold">
+                        <span className="text-[#F4F7FC]">{b.name}</span>
+                        <span className="text-[#38BDF8]">
+                          {b.rate}% answered • {b.calls}
+                        </span>
+                      </div>
+                      <div className="neu-inset mt-2.5 h-3 overflow-hidden rounded-full">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${b.rate}%` }}
+                          transition={{ duration: 0.6 }}
+                          className={`h-full rounded-full bg-gradient-to-r ${b.bar}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Product Role Showcase */}
+      <section id="showcase" className="border-t border-[#A9B7CA]/15 bg-[#0D1627]/70 py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <ScrollReveal>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9275F5]">
+                  Role-Based Workspace Showcase
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-extrabold text-[#F4F7FC] sm:text-4xl">
+                  Dedicated Experience for Every Role.
+                </h2>
+              </div>
+              <div className="neu-inset flex flex-wrap gap-1.5 rounded-2xl p-1.5">
+                {PREVIEW_ROLES.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => setPreviewRole(r.key)}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                      previewRole === r.key
+                        ? 'bg-gradient-to-r from-[#9275F5] to-[#38BDF8] text-white'
+                        : 'text-[#A9B7CA] hover:text-[#F4F7FC]'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </ScrollReveal>
 
-      {/* Value Strip */}
-      <section className="border-b border-white/[0.06] bg-[#0B100E]">
-        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {[
-            { icon: Database, label: 'Unified Customer Management' },
-            { icon: Target, label: 'Intelligent Lead Distribution' },
-            { icon: Brain, label: 'Conversation Intelligence' },
-            { icon: Activity, label: 'Team Performance Analytics' },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#101714] px-4 py-3.5"
-            >
-              <item.icon className="h-5 w-5 shrink-0 text-[#20E58B]" />
-              <span className="text-sm font-medium text-[#F5F8F6]">{item.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Problem & Solution */}
-      <section id="solutions" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge variant="emerald">ENTERPRISE CLARITY</Badge>
-          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Everything your telecalling operation needs.{' '}
-            <span className="text-[#20E58B]">In one place.</span>
-          </h2>
-          <p className="mt-3 text-sm text-[#9BAAA2] sm:text-base">
-            Replace fragmented spreadsheets, disconnected dialers, and blind reporting with one
-            tenant-isolated platform.
-          </p>
-        </div>
-
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-rose-500/20 bg-[#101714] p-6">
-            <h3 className="font-display text-base font-semibold text-rose-300">
-              Operational Bottlenecks Today
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-[#9BAAA2]">
-              {[
-                'Disorganized customer information scattered across sheets and personal notes',
-                'Untracked follow-ups leading to missed callbacks and leaked pipeline revenue',
-                'Uneven lead distribution overloading active callers while others sit idle',
-                'Limited visibility across multi-branch teams and isolated pods',
-                'Difficult call performance analysis mixed with unverified status updates',
-              ].map((problem) => (
-                <li key={problem} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
-                  <span>{problem}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-[#00C878]/30 bg-gradient-to-br from-[#101714] to-[#0D1E17] p-6">
-            <h3 className="font-display text-base font-semibold text-[#20E58B]">
-              How IntelliCall AI Solves It
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-[#F5F8F6]">
-              {[
-                'Centralized CRM with duplicate phone detection and Smart Customer Memory',
-                'Automatic follow-up creation on callback outcomes with overdue escalations',
-                'Atomic, explainable lead assignment factoring workload, skills, and branch hours',
-                'Strict organization, branch, and team isolation enforced on every API call',
-                'Real operational BI metrics separated cleanly from simulated test calls',
-              ].map((solution) => (
-                <li key={solution} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#20E58B]" />
-                  <span>{solution}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Showcase */}
-      <section id="features" className="border-y border-white/[0.06] bg-[#0B100E] py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <Badge variant="emerald">PLATFORM CAPABILITIES</Badge>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Built for end-to-end telecalling governance
-            </h2>
-            <p className="mt-2 text-sm text-[#9BAAA2]">
-              Eleven integrated modules working over a single source of truth.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feat) => (
-              <div
-                key={feat.title}
-                className="group rounded-2xl border border-white/[0.08] bg-[#101714] p-6 transition-all hover:border-[#00C878]/40 hover:bg-[#151E19]"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#00C878]/25 bg-[#00C878]/10 text-[#20E58B] transition-transform group-hover:scale-105">
-                  <feat.icon className="h-5 w-5" />
+          <div className="glass-card mt-8 rounded-3xl p-6 sm:p-8">
+            <h3 className="font-display text-2xl font-bold text-[#F4F7FC]">{currentPreview.headline}</h3>
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {currentPreview.metrics.map((m) => (
+                <div key={m.label} className="neu-elevated rounded-2xl p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#A9B7CA]">{m.label}</p>
+                  <p className="mt-2 font-display text-2xl font-extrabold text-[#38BDF8]">{m.val}</p>
                 </div>
-                <h3 className="mt-4 font-display text-base font-semibold text-[#F5F8F6]">
-                  {feat.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#9BAAA2]">{feat.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <Badge variant="emerald">WORKFLOW</Badge>
-          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            From setup to measurable growth in four steps
-          </h2>
-        </div>
-
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((s) => (
-            <div
-              key={s.step}
-              className="rounded-2xl border border-white/[0.08] bg-[#101714] p-6"
-            >
-              <span className="font-mono text-xs font-semibold text-[#20E58B]">STEP {s.step}</span>
-              <h3 className="mt-3 font-display text-base font-semibold text-[#F5F8F6]">
-                {s.title}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#9BAAA2]">{s.description}</p>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Role-Based Value */}
-      <section className="border-t border-white/[0.06] bg-[#0B100E] py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <Badge variant="emerald">ROLE-BASED WORKSPACE</Badge>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Tailored views for every operational tier
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {roleCards.map((card) => (
-              <div
-                key={card.role}
-                className="rounded-2xl border border-white/[0.08] bg-[#101714] p-6"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-[#F5F8F6]">{card.role}</h3>
-                  <ShieldCheck className="h-4 w-4 text-[#20E58B]" />
-                </div>
-                <p className="mt-1 text-xs font-medium text-[#20E58B]">{card.focus}</p>
-                <ul className="mt-4 space-y-2 text-xs text-[#9BAAA2]">
-                  {card.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00C878]" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
           </div>
         </div>
       </section>
 
       {/* Final CTA */}
-      <section id="contact" className="relative overflow-hidden py-20 emerald-beam-bg">
-        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-          <Headphones className="mx-auto mb-4 h-10 w-10 text-[#20E58B]" />
-          <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Make every customer conversation count.
-          </h2>
-          <p className="mt-3 text-base text-[#9BAAA2]">
-            Bring your teams, customers, calls and intelligence together.
-          </p>
-          <div className="mt-8 flex justify-center gap-4">
-            <Link to="/register">
-              <Button size="lg" className="px-8">
-                Get Started
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/login">
-              <Button variant="secondary" size="lg">
-                Sign In to Workspace
-              </Button>
-            </Link>
-          </div>
+      <section className="border-t border-[#A9B7CA]/15 py-20 text-center">
+        <div className="mx-auto max-w-3xl px-5">
+          <ScrollReveal>
+            <div className="neu-banner rounded-3xl p-10 text-white">
+              <ShieldCheck className="mx-auto h-11 w-11 text-[#38BDF8]" />
+              <h2 className="mt-4 font-display text-3xl font-extrabold sm:text-4xl">
+                Bring Every Branch. Every Team. Every Conversation Together.
+              </h2>
+              <p className="mt-4 text-base text-[#A9B7CA] sm:text-lg">
+                Sign in with your organization account or initialize your root Super Admin workspace.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-4">
+                <Link to="/login">
+                  <Button size="pill" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                    Enter IntelliCall Workspace
+                  </Button>
+                </Link>
+                <Link to="/setup">
+                  <Button variant="secondary" size="pill" leftIcon={<BarChart3 className="h-4 w-4" />}>
+                    Initial Super Admin Setup
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-white/[0.08] bg-[#050807] py-12">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="lg:col-span-2">
-            <BrandLogo />
-            <p className="mt-3 max-w-md text-xs leading-relaxed text-[#9BAAA2]">
-              IntelliCall AI — Every Conversation. One Intelligent Workspace. Transform every
-              customer conversation into measurable business growth.
-            </p>
-          </div>
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F5F8F6]">
-              Platform
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-[#9BAAA2]">
-              <li><a href="#product" className="hover:text-[#20E58B]">Product</a></li>
-              <li><a href="#features" className="hover:text-[#20E58B]">Features</a></li>
-              <li><a href="#how-it-works" className="hover:text-[#20E58B]">How It Works</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F5F8F6]">
-              Access
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-[#9BAAA2]">
-              <li><Link to="/login" className="hover:text-[#20E58B]">Sign In</Link></li>
-              <li><Link to="/register" className="hover:text-[#20E58B]">Create Account</Link></li>
-              <li><Link to="/forgot-password" className="hover:text-[#20E58B]">Reset Password</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="mx-auto mt-10 max-w-7xl border-t border-white/[0.06] px-4 pt-6 text-xs text-[#9BAAA2] sm:px-6 lg:px-8">
-          © {new Date().getFullYear()} IntelliCall AI. Enterprise Telecalling ERP & CRM Platform.
-        </div>
+      <footer className="border-t border-[#A9B7CA]/15 py-8 text-center text-sm text-[#A9B7CA]">
+        © {new Date().getFullYear()} IntelliCall AI — Enterprise Multi-Branch CRM & Cloud Telephony
       </footer>
     </div>
   );

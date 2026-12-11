@@ -9,15 +9,47 @@ export interface LoginPayload {
   rememberMe?: boolean;
 }
 
-export interface RegisterPayload {
+export interface BootstrapSuperAdminPayload {
   fullName: string;
   email: string;
   password: string;
   phone?: string;
-  role?: 'EMPLOYEE' | 'TELECALLER';
+  organizationName?: string;
+  organizationCode?: string;
+  bootstrapKey: string;
 }
 
 export const authService = {
+  async getSetupStatus(): Promise<{ superAdminExists: boolean }> {
+    if (isMockDataMode()) {
+      return { superAdminExists: true };
+    }
+    const { data } = await apiClient.get<ApiEnvelope<{ superAdminExists: boolean }>>(
+      '/auth/setup-status'
+    );
+    return data.data;
+  },
+
+  async bootstrapSuperAdmin(payload: BootstrapSuperAdminPayload) {
+    const { data } = await apiClient.post<ApiEnvelope<{ user: AuthUser; accessToken: string }>>(
+      '/auth/bootstrap-super-admin',
+      {
+        fullName: payload.fullName,
+        email: payload.email,
+        password: payload.password,
+        ...(payload.phone ? { phone: payload.phone } : {}),
+        ...(payload.organizationName ? { organizationName: payload.organizationName } : {}),
+        ...(payload.organizationCode ? { organizationCode: payload.organizationCode } : {}),
+      },
+      {
+        headers: {
+          'x-bootstrap-key': payload.bootstrapKey,
+        },
+      }
+    );
+    tokenStorage.set(data.data.accessToken, true);
+    return data.data;
+  },
   async login({ email, password, rememberMe = true }: LoginPayload) {
     if (isMockDataMode()) {
       const found =
@@ -33,32 +65,6 @@ export const authService = {
       { email, password }
     );
     tokenStorage.set(data.data.accessToken, rememberMe);
-    return data.data;
-  },
-
-  async register(payload: RegisterPayload) {
-    if (isMockDataMode()) {
-      const created: AuthUser = {
-        id: `demo_${Date.now()}`,
-        fullName: payload.fullName,
-        email: payload.email,
-        phone: payload.phone || null,
-        role: payload.role || 'EMPLOYEE',
-        organizationId: mockState.organizations[0]._id,
-        branchId: mockState.branches[0]._id,
-        status: 'ACTIVE',
-      };
-      mockState.users.push(created);
-      const token = `demo_jwt_${created.role}`;
-      tokenStorage.set(token, true);
-      return { user: created, accessToken: token };
-    }
-
-    const { data } = await apiClient.post<ApiEnvelope<{ user: AuthUser; accessToken: string }>>(
-      '/auth/register',
-      payload
-    );
-    tokenStorage.set(data.data.accessToken, true);
     return data.data;
   },
 

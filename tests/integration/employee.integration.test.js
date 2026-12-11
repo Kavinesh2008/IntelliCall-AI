@@ -117,9 +117,31 @@ describe('Integration: Phase 5 Employee Management', () => {
     assert.equal(mgrRes.status, 201);
     assert.equal(mgrRes.body.data.employee.passwordHash, undefined);
 
-    const tcRes = await request('/employees', {
+    // Super Admin cannot directly create operational Telecaller accounts
+    const superAdminTcDenied = await request('/employees', {
       method: 'POST',
       token: adminToken,
+      body: {
+        fullName: 'Blocked Direct Telecaller',
+        email: 'blocked-tc@emptest.ai',
+        password: 'Password123',
+        role: ROLES.TELECALLER,
+        branchId: branch1._id.toString(),
+      },
+    });
+    assert.equal(superAdminTcDenied.status, 403);
+
+    const mgrToken = authService.signAccessToken({
+      _id: mgrRes.body.data.employee._id || mgrRes.body.data.employee.id,
+      role: ROLES.BRANCH_MANAGER,
+      organizationId: org._id,
+      branchId: branch1._id,
+      tokenVersion: 0,
+    });
+
+    const tcRes = await request('/employees', {
+      method: 'POST',
+      token: mgrToken,
       body: {
         fullName: 'Telecaller One',
         email: 'tc1@emptest.ai',
@@ -136,7 +158,7 @@ describe('Integration: Phase 5 Employee Management', () => {
     // Org limit (3: admin + mgr + tc) reached
     const overLimit = await request('/employees', {
       method: 'POST',
-      token: adminToken,
+      token: mgrToken,
       body: {
         fullName: 'Extra User',
         email: 'extra@emptest.ai',

@@ -1,0 +1,15 @@
+; ============================================================================
+; IntelliCall AI - Asterisk REST Interface (ARI) Template
+; Place under /etc/asterisk/ari.conf
+; ============================================================================
+
+[general]
+enabled = yes
+pretty = yes
+allowed_origins = http://localhost:5173,http://localhost:3000
+
+[intellicall_ari]
+type = user
+read_only = no
+password = REPLACE_WITH_STRONG_ARI_PASSWORD
+password_format = plain

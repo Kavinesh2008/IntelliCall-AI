@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
@@ -11,13 +12,19 @@ import {
   GitBranch,
   MapPin,
   PhoneCall,
+  ShieldCheck,
   TrendingUp,
   Users,
 } from 'lucide-react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,11 +35,13 @@ import { Button } from '../../components/common/Button';
 import { Card, CardHeader } from '../../components/common/Card';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { PageSkeleton } from '../../components/common/LoadingSkeleton';
+import { AnimatedCounter } from '../../components/common/MotionPrimitives';
 import { StatCard } from '../../components/common/StatCard';
 import { ROLES } from '../../constants/enums';
 import { useAuth } from '../../contexts/AuthContext';
 import { analyticsService, type AnalyticsDashboardResponse } from '../../services/analytics/analyticsService';
 import { normalizeApiError } from '../../services/api/error';
+import { auditService } from '../../services/audit/auditService';
 import { branchService } from '../../services/branches/branchService';
 import { callService } from '../../services/calls/callService';
 import { customerService } from '../../services/customers/customerService';
@@ -44,7 +53,16 @@ import { organizationService } from '../../services/organizations/organizationSe
 import { reportService } from '../../services/reports/reportService';
 import { taskService } from '../../services/tasks/taskService';
 import { teamService } from '../../services/teams/teamService';
-import type { CallRecord, FollowUpRecord, Lead, NotificationRecord, TaskRecord } from '../../types/api';
+import type {
+  AuditLogRecord,
+  AuthUser,
+  Branch,
+  CallRecord,
+  FollowUpRecord,
+  Lead,
+  NotificationRecord,
+  TaskRecord,
+} from '../../types/api';
 import { formatDateTime, formatDuration } from '../../utils/format';
 
 export const DashboardPage: React.FC = () => {
@@ -67,6 +85,10 @@ export const DashboardPage: React.FC = () => {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [branchChartData, setBranchChartData] = useState<Array<Record<string, unknown>>>([]);
+  const [branchesList, setBranchesList] = useState<Branch[]>([]);
+  const [branchAdminsList, setBranchAdminsList] = useState<AuthUser[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [datePreset, setDatePreset] = useState<'TODAY' | 'YESTERDAY' | '7D' | '30D'>('30D');
 
   const loadDashboard = useCallback(async () => {
     if (!user) return;
@@ -80,13 +102,58 @@ export const DashboardPage: React.FC = () => {
     }
 
     try {
-      const isMgmt = [ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER].includes(
-        user.role as typeof ROLES.SUPER_ADMIN
-      );
-      const isOps = user.role !== ROLES.EMPLOYEE;
+      if (user.role === ROLES.SUPER_ADMIN) {
+        const [orgRes, branchRes, empRes, auditRes] = await Promise.all([
+          organizationService.list({ limit: 1 }),
+          branchService.list({ limit: 100 }),
+          employeeService.list({ limit: 100 }),
+          auditService.list({ limit: 8 }).catch(() => ({ logs: [] as AuditLogRecord[], meta: { total: 0 } })),
+        ]);
+        const allBranches = branchRes.branches || [];
+        const allEmployees = empRes.employees || [];
+        const branchAdmins = allEmployees.filter(
+          (e) => e.role === ROLES.BRANCH_ADMIN || e.role === ROLES.BRANCH_MANAGER
+        );
+        setBranchesList(allBranches);
+        setBranchAdminsList(branchAdmins);
+        setAuditLogs(auditRes.logs || []);
+        setCounts((prev) => ({
+          ...prev,
+          organizations: orgRes.meta.total,
+          branches: branchRes.meta.total ?? allBranches.length,
+          employees: branchAdmins.length,
+        }));
+        return;
+      }
+
+      const isMgmt = [
+        ROLES.BRANCH_ADMIN,
+        ROLES.BRANCH_MANAGER,
+        ROLES.TEAM_LEADER,
+      ].includes(user.role as typeof ROLES.BRANCH_ADMIN);
+      const isOps = true;
+
+      const now = new Date();
+      let analyticsQuery: Record<string, unknown> = { period: 'MONTHLY', includeSimulated: 'true' };
+      if (datePreset === 'TODAY') {
+        analyticsQuery = { period: 'DAILY', includeSimulated: 'true' };
+      } else if (datePreset === 'YESTERDAY') {
+        const yStart = new Date(now);
+        yStart.setDate(yStart.getDate() - 1);
+        yStart.setHours(0, 0, 0, 0);
+        const yEnd = new Date(yStart);
+        yEnd.setHours(23, 59, 59, 999);
+        analyticsQuery = {
+          startDate: yStart.toISOString(),
+          endDate: yEnd.toISOString(),
+          includeSimulated: 'true',
+        };
+      } else if (datePreset === '7D') {
+        analyticsQuery = { period: 'WEEKLY', includeSimulated: 'true' };
+      }
 
       const [myRes, taskRes, notifRes] = await Promise.all([
-        analyticsService.getMyDashboard({ period: 'MONTHLY', includeSimulated: 'true' }),
+        analyticsService.getMyDashboard(analyticsQuery),
         taskService.list({ limit: 5 }),
         notificationService.list({ limit: 5 }),
       ]);
@@ -115,7 +182,7 @@ export const DashboardPage: React.FC = () => {
 
       if (isMgmt) {
         const [mgmtRes, empRes, branchRes, brReport] = await Promise.all([
-          analyticsService.getManagementOverview({ period: 'MONTHLY', includeSimulated: 'true' }),
+          analyticsService.getManagementOverview(analyticsQuery),
           employeeService.list({ limit: 1 }),
           branchService.list({ limit: 1 }),
           reportService.getBranchReport({ limit: 6, includeSimulated: 'true' }),
@@ -127,18 +194,13 @@ export const DashboardPage: React.FC = () => {
           employees: empRes.meta.total,
           branches: branchRes.meta.total,
         }));
-
-        if (user.role === ROLES.SUPER_ADMIN) {
-          const orgRes = await organizationService.list({ limit: 1 });
-          setCounts((prev) => ({ ...prev, organizations: orgRes.meta.total }));
-        }
       }
     } catch (err) {
       setError(normalizeApiError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, datePreset]);
 
   useEffect(() => {
     void loadDashboard();
@@ -195,93 +257,270 @@ export const DashboardPage: React.FC = () => {
           },
         ];
 
+  const hour = new Date().getHours();
+  const timeGreeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+
   return (
     <div className="space-y-6">
       {error && <ErrorBanner message={error} onRetry={loadDashboard} />}
 
-      {/* Role Context Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#20E58B]">
-            {user?.role.replace('_', ' ')} Workspace
-          </p>
-          <h2 className="mt-0.5 font-display text-xl font-bold text-[#F5F8F6]">
-            Welcome back, {user?.fullName}
-          </h2>
+      {/* 3D Slate-Blue Greeting Banner inspired by reference */}
+      <div className="neu-banner flex flex-wrap items-center justify-between gap-5 rounded-3xl p-6 sm:p-7 text-white">
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#249D9B] to-[#398CC5] font-display text-2xl font-extrabold text-white shadow-lg">
+            {user?.fullName?.slice(0, 2).toUpperCase() || 'IC'}
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#7CE7E5]">
+              {user?.role.replace('_', ' ')} Workspace {user?.branchName ? `• ${user.branchName}` : ''}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-white sm:text-[30px]">
+              {timeGreeting}, {user?.fullName}!
+            </h2>
+            <p className="mt-1 text-sm text-[#C7D7E4]">
+              {user?.role === ROLES.SUPER_ADMIN
+                ? 'Manage branches, administrators, central telephony lines, and governance activity.'
+                : 'Track live branch, team, lead, call, and follow-up performance from one 3D workspace.'}
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          {user?.role !== ROLES.EMPLOYEE && (
-            <Link to="/calls">
-              <Button size="sm" leftIcon={<PhoneCall className="h-3.5 w-3.5" />}>
-                Open Dialer
-              </Button>
-            </Link>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {user?.role === ROLES.SUPER_ADMIN ? (
+            <>
+              <Link to="/branches">
+                <Button size="md" leftIcon={<MapPin className="h-4 w-4" />}>
+                  Manage Branches
+                </Button>
+              </Link>
+              <Link to="/employees">
+                <Button variant="secondary" size="md" leftIcon={<ShieldCheck className="h-4 w-4" />}>
+                  Branch Admins
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="flex rounded-2xl border border-white/15 bg-[#203549]/90 p-1 text-xs">
+                {(
+                  [
+                    ['TODAY', 'Today'],
+                    ['YESTERDAY', 'Yesterday'],
+                    ['7D', 'Last 7d'],
+                    ['30D', 'Last 30d'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setDatePreset(key)}
+                    className={`rounded-xl px-3 py-1.5 font-semibold transition ${
+                      datePreset === key
+                        ? 'bg-gradient-to-r from-[#249D9B] to-[#398CC5] text-white shadow-sm'
+                        : 'text-[#C7D7E4] hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {(user?.role === ROLES.TELECALLER ||
+                (user?.role === ROLES.EMPLOYEE && user.canMakeCalls)) && (
+                <Link to="/calls">
+                  <Button size="md" leftIcon={<PhoneCall className="h-4 w-4" />}>
+                    Open Dialer
+                  </Button>
+                </Link>
+              )}
+              {user?.role === ROLES.EMPLOYEE && (
+                <Link to="/tasks">
+                  <Button variant="secondary" size="md" leftIcon={<CheckSquare className="h-4 w-4" />}>
+                    My Tasks ({tasks.length})
+                  </Button>
+                </Link>
+              )}
+            </>
           )}
-          <Link to="/tasks">
-            <Button variant="secondary" size="sm" leftIcon={<CheckSquare className="h-3.5 w-3.5" />}>
-              My Tasks ({tasks.length})
-            </Button>
-          </Link>
         </div>
       </div>
 
+      {/* Super Admin Organization & Branch Administration Dashboard */}
+      {user?.role === ROLES.SUPER_ADMIN ? (
+        (() => {
+          const activeBranches = branchesList.filter((b) => b.status === 'ACTIVE').length;
+          const inactiveBranches = branchesList.length - activeBranches;
+          const unassignedBranches = branchesList.filter((b) => !b.adminId && !b.managerId).length;
+          const activeAdmins = branchAdminsList.filter((a) => a.status === 'ACTIVE').length;
+          const inactiveAdmins = branchAdminsList.length - activeAdmins;
+
+          return (
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard
+                  accent="violet"
+                  title="Total Branches"
+                  value={<AnimatedCounter value={counts.branches} />}
+                  subtitle={`${activeBranches} active • ${inactiveBranches} inactive`}
+                  icon={<MapPin className="h-5 w-5" />}
+                />
+                <StatCard
+                  accent="cyan"
+                  title="Branch Admins"
+                  value={<AnimatedCounter value={branchAdminsList.length} />}
+                  subtitle={`${activeAdmins} active • ${inactiveAdmins} inactive`}
+                  icon={<ShieldCheck className="h-5 w-5" />}
+                />
+                <StatCard
+                  accent="amber"
+                  title="Unassigned Branches"
+                  value={<AnimatedCounter value={unassignedBranches} />}
+                  subtitle={unassignedBranches > 0 ? 'Needs Branch Admin assignment' : 'All branches covered'}
+                  icon={<AlertTriangle className="h-5 w-5" />}
+                />
+                <StatCard
+                  accent="emerald"
+                  title="Organizations"
+                  value={<AnimatedCounter value={counts.organizations} />}
+                  subtitle="Multi-tenant isolation active"
+                  icon={<Building2 className="h-5 w-5" />}
+                />
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <Card>
+                  <CardHeader
+                    title="Recently Created Branches"
+                    description="Branch directory and administrator assignment status"
+                    action={
+                      <Link to="/branches" className="text-sm font-semibold text-[#249D9B] hover:underline">
+                        View all <ArrowRight className="inline h-3.5 w-3.5" />
+                      </Link>
+                    }
+                  />
+                  {branchesList.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-[#A9B7CA]">No branches created yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {branchesList.slice(0, 6).map((b) => (
+                        <div
+                          key={b._id}
+                          className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-bold text-[#F4F7FC]">{b.name}</p>
+                            <p className="text-xs font-medium text-[#A9B7CA]">
+                              Code: {b.code} • {b.adminId || b.managerId ? 'Admin Assigned' : 'No Admin Assigned'}
+                            </p>
+                          </div>
+                          <Badge variant={getStatusVariant(b.status)}>{b.status}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+
+                <Card>
+                  <CardHeader
+                    title="Branch Admin Accounts"
+                    description="Authorized branch administrators across your organization"
+                    action={
+                      <Link to="/employees" className="text-sm font-semibold text-[#38BDF8] hover:underline">
+                        Manage <ArrowRight className="inline h-3.5 w-3.5" />
+                      </Link>
+                    }
+                  />
+                  {branchAdminsList.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-[#A9B7CA]">No Branch Admins created yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {branchAdminsList.slice(0, 6).map((admin) => (
+                        <div
+                          key={admin._id}
+                          className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-bold text-[#F4F7FC]">{admin.fullName}</p>
+                            <p className="truncate text-xs font-medium text-[#A9B7CA]">
+                              {admin.email} • {admin.role.replace('_', ' ')}
+                            </p>
+                          </div>
+                          <Badge variant={getStatusVariant(admin.status)}>{admin.status}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader
+                  title="Recent Administrative Activity"
+                  description="Latest organization, branch, and account governance events"
+                  action={
+                    <Link to="/audit-logs" className="text-sm font-semibold text-[#9275F5] hover:underline">
+                      Full audit trail <ArrowRight className="inline h-3.5 w-3.5" />
+                    </Link>
+                  }
+                />
+                {auditLogs.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-[#A9B7CA]">No administrative events recorded yet.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {auditLogs.slice(0, 8).map((log) => (
+                      <div
+                        key={log._id}
+                        className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#F4F7FC]">{log.action}</span>
+                          <span className="ml-2 text-[#A9B7CA]">{log.entityType || 'SYSTEM'}</span>
+                        </div>
+                        <span className="text-xs font-medium text-[#A9B7CA]">{formatDateTime(log.createdAt)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+          );
+        })()
+      ) : (
+        <>
       {/* KPI Grid Tailored to Role */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {user?.role === ROLES.SUPER_ADMIN && (
-          <>
-            <StatCard
-              highlight
-              title="Organizations"
-              value={counts.organizations}
-              subtitle="Tenant isolation active"
-              icon={<Building2 className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Branches"
-              value={counts.branches}
-              subtitle={`${counts.teams} active teams`}
-              icon={<MapPin className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Employees"
-              value={counts.employees}
-              subtitle={`${counts.customers} customers managed`}
-              icon={<Users className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Org Conversion Rate"
-              value={`${m?.conversionRatePercent ?? 0}%`}
-              subtitle={`${m?.convertedLeads ?? 0} converted / ${m?.totalAssignedLeads ?? 0} leads`}
-              icon={<TrendingUp className="h-5 w-5" />}
-            />
-          </>
-        )}
 
-        {(user?.role === ROLES.BRANCH_MANAGER || user?.role === ROLES.TEAM_LEADER) && (
+        {(user?.role === ROLES.BRANCH_ADMIN || user?.role === ROLES.BRANCH_MANAGER || user?.role === ROLES.TEAM_LEADER) && (
           <>
             <StatCard
-              highlight
+              accent="violet"
               title={user.role === ROLES.TEAM_LEADER ? 'Team Members' : 'Branch Employees'}
-              value={counts.employees}
+              value={<AnimatedCounter value={counts.employees} />}
               subtitle={`${counts.teams} active teams`}
+              sparkline={[4, 6, 5, 8, 9, Math.max(counts.employees, 1)]}
               icon={<Users className="h-5 w-5" />}
             />
             <StatCard
+              accent="cyan"
               title="Scoped Leads"
-              value={counts.leads}
+              value={<AnimatedCounter value={counts.leads} />}
               subtitle={`${m?.convertedLeads ?? 0} converted (${m?.conversionRatePercent ?? 0}%)`}
+              sparkline={[10, 14, 12, 18, 22, Math.max(counts.leads, 1)]}
               icon={<GitBranch className="h-5 w-5" />}
             />
             <StatCard
+              accent="emerald"
               title="Completed Calls"
-              value={m?.completedCalls ?? 0}
+              value={<AnimatedCounter value={m?.completedCalls ?? 0} />}
               subtitle={`Avg duration ${formatDuration(m?.avgCallDurationSeconds)}`}
+              sparkline={[3, 7, 6, 11, 9, Math.max(m?.completedCalls ?? 0, 1)]}
               icon={<PhoneCall className="h-5 w-5" />}
             />
             <StatCard
+              accent="amber"
               title="Follow-up SLA"
               value={`${m?.followUpCompletionRatePercent ?? 0}%`}
               subtitle={`${m?.overdueFollowUps ?? 0} overdue`}
+              sparkline={[65, 72, 70, 82, 88, Math.max(m?.followUpCompletionRatePercent ?? 0, 10)]}
               icon={<CalendarClock className="h-5 w-5" />}
             />
           </>
@@ -290,25 +529,28 @@ export const DashboardPage: React.FC = () => {
         {user?.role === ROLES.TELECALLER && (
           <>
             <StatCard
-              highlight
+              accent="violet"
               title="My Assigned Leads"
-              value={m?.totalAssignedLeads ?? 0}
+              value={<AnimatedCounter value={m?.totalAssignedLeads ?? 0} />}
               subtitle={`${m?.interestedLeads ?? 0} interested`}
               icon={<GitBranch className="h-5 w-5" />}
             />
             <StatCard
+              accent="cyan"
               title="Completed Calls"
-              value={m?.completedCalls ?? 0}
+              value={<AnimatedCounter value={m?.completedCalls ?? 0} />}
               subtitle={`${m?.answeredCalls ?? 0} answered total`}
               icon={<PhoneCall className="h-5 w-5" />}
             />
             <StatCard
+              accent="amber"
               title="Pending Follow-ups"
-              value={followUps.filter((f) => f.status !== 'COMPLETED').length}
+              value={<AnimatedCounter value={followUps.filter((f) => f.status !== 'COMPLETED').length} />}
               subtitle={`${m?.overdueFollowUps ?? 0} overdue alerts`}
               icon={<CalendarClock className="h-5 w-5" />}
             />
             <StatCard
+              accent="emerald"
               title="Personal Conversion"
               value={`${m?.conversionRatePercent ?? 0}%`}
               subtitle={`Talk time ${formatDuration(m?.totalTalkTimeSeconds)}`}
@@ -320,25 +562,28 @@ export const DashboardPage: React.FC = () => {
         {user?.role === ROLES.EMPLOYEE && (
           <>
             <StatCard
-              highlight
+              accent="violet"
               title="Assigned Tasks"
-              value={tasks.length}
+              value={<AnimatedCounter value={tasks.length} />}
               subtitle="Personal queue"
               icon={<CheckSquare className="h-5 w-5" />}
             />
             <StatCard
+              accent="cyan"
               title="Unread Notifications"
-              value={notifications.filter((n) => !n.isRead).length}
+              value={<AnimatedCounter value={notifications.filter((n) => !n.isRead).length} />}
               subtitle="Workspace updates"
               icon={<Bell className="h-5 w-5" />}
             />
             <StatCard
+              accent="emerald"
               title="Completed Tasks"
-              value={tasks.filter((t) => t.status === 'COMPLETED').length}
+              value={<AnimatedCounter value={tasks.filter((t) => t.status === 'COMPLETED').length} />}
               subtitle="Current view"
               icon={<Activity className="h-5 w-5" />}
             />
             <StatCard
+              accent="pink"
               title="Availability"
               value={user.workStatus || 'AVAILABLE'}
               subtitle={user.designation || 'Employee Account'}
@@ -359,65 +604,157 @@ export const DashboardPage: React.FC = () => {
             }
             description="Calculated directly from MongoDB leads, calls, and follow-ups (30-day window)"
             action={
-              <Link to="/analytics" className="text-xs font-medium text-[#20E58B] hover:underline">
-                Full analytics →
+              <Link to="/reports" className="text-sm font-semibold text-[#249D9B] hover:underline">
+                Full reports →
               </Link>
             }
           />
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartSource}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                <XAxis dataKey="name" stroke="#9BAAA2" fontSize={12} />
-                <YAxis stroke="#9BAAA2" fontSize={12} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#101714',
-                    borderColor: 'rgba(255,255,255,0.1)',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="Leads" fill="#1E6B4B" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Calls" fill="#00C878" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Converted" fill="#20E58B" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {(() => {
+            const hasChartData = chartSource.some(
+              (row) =>
+                Number(row.Leads || 0) > 0 ||
+                Number(row.Calls || 0) > 0 ||
+                Number(row.Converted || 0) > 0
+            );
+            if (!hasChartData) {
+              return (
+                <div className="neu-inset flex h-64 flex-col items-center justify-center rounded-2xl px-4 text-center">
+                  <TrendingUp className="mb-2.5 h-8 w-8 text-[#38BDF8]" />
+                  <p className="text-base font-bold text-[#F4F7FC]">No call activity available for this period.</p>
+                  <p className="mt-1 text-sm text-[#A9B7CA]">Charts populate automatically as leads and calls are logged.</p>
+                </div>
+              );
+            }
+            return (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="space-y-4"
+              >
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartSource}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(169,183,202,0.14)" />
+                      <XAxis dataKey="name" stroke="#A9B7CA" fontSize={13} />
+                      <YAxis stroke="#A9B7CA" fontSize={13} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#111D30',
+                          borderColor: 'rgba(169,183,202,0.2)',
+                          borderRadius: '14px',
+                          fontSize: '13px',
+                          color: '#F4F7FC',
+                        }}
+                      />
+                      <Bar dataKey="Leads" fill="#9275F5" radius={[8, 8, 8, 8]} />
+                      <Bar dataKey="Calls" fill="#38BDF8" radius={[8, 8, 8, 8]} />
+                      <Bar dataKey="Converted" fill="#23C6B7" radius={[8, 8, 8, 8]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="h-28 w-full border-t border-[#A9B7CA]/12 pt-3">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartSource}>
+                      <defs>
+                        <linearGradient id="icAreaCalls" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.38} />
+                          <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="name" hide />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#111D30',
+                          borderColor: 'rgba(169,183,202,0.2)',
+                          borderRadius: '12px',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Calls"
+                        stroke="#38BDF8"
+                        strokeWidth={2.5}
+                        fill="url(#icAreaCalls)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </motion.div>
+            );
+          })()}
         </Card>
 
         <Card className="lg:col-span-5">
           <CardHeader
-            title="Notifications & Due Items"
-            description="Latest operational updates"
+            title="Pipeline & Call Distribution"
+            description="Live mix from scoped MongoDB records"
             action={
-              <Link to="/notifications" className="text-xs font-medium text-[#20E58B] hover:underline">
-                View all
+              <Link to="/notifications" className="text-sm font-semibold text-[#9275F5] hover:underline">
+                Alerts ({notifications.filter((n) => !n.isRead).length})
               </Link>
             }
           />
-          {notifications.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#9BAAA2]">No notifications yet.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {notifications.map((n) => (
-                <div
-                  key={n._id}
-                  className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-[#0B100E] p-3"
-                >
-                  <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      n.isRead ? 'bg-white/20' : 'bg-[#20E58B]'
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#F5F8F6]">{n.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[#9BAAA2]">{n.message}</p>
-                  </div>
+          {(() => {
+            const mixData = [
+              { name: 'Leads', value: counts.leads || 0, color: '#9275F5' },
+              { name: 'Calls', value: m?.totalCalls ?? recentCalls.length ?? 0, color: '#38BDF8' },
+              { name: 'Converted', value: m?.convertedLeads ?? 0, color: '#23C6B7' },
+              { name: 'Follow-ups', value: followUps.length, color: '#F5B94C' },
+            ].filter((d) => d.value > 0);
+
+            if (mixData.length === 0) {
+              return (
+                <div className="neu-inset flex h-64 flex-col items-center justify-center rounded-2xl px-4 text-center">
+                  <Activity className="mb-2.5 h-8 w-8 text-[#9275F5]" />
+                  <p className="text-base font-bold text-[#F4F7FC]">No activity mix yet</p>
+                  <p className="mt-1 text-sm text-[#A9B7CA]">Distribution appears once leads, calls, or follow-ups exist.</p>
                 </div>
-              ))}
-            </div>
-          )}
+              );
+            }
+
+            return (
+              <div className="flex h-64 flex-col items-center justify-between">
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={mixData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={52}
+                        outerRadius={78}
+                        paddingAngle={4}
+                      >
+                        {mixData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#111D30',
+                          borderColor: 'rgba(169,183,202,0.2)',
+                          borderRadius: '14px',
+                          fontSize: '13px',
+                          color: '#F4F7FC',
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 text-xs font-medium">
+                  {mixData.map((d) => (
+                    <span key={d.name} className="inline-flex items-center gap-1.5 text-[#A9B7CA]">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />
+                      {d.name}: <strong className="text-[#F4F7FC]">{d.value}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </Card>
       </div>
 
@@ -429,25 +766,25 @@ export const DashboardPage: React.FC = () => {
               title="Recent Calls"
               description="Simulated mock calls are clearly tagged"
               action={
-                <Link to="/call-history" className="text-xs text-[#20E58B] hover:underline">
+                <Link to="/call-history" className="text-sm font-semibold text-[#38BDF8] hover:underline">
                   Call history
                 </Link>
               }
             />
             {recentCalls.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#9BAAA2]">No calls recorded yet.</p>
+              <p className="py-6 text-center text-sm text-[#A9B7CA]">No calls recorded yet.</p>
             ) : (
               <div className="space-y-2.5">
                 {recentCalls.map((c) => (
                   <div
                     key={c._id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0B100E] px-3.5 py-2.5 text-xs"
+                    className="neu-elevated flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-[#F5F8F6]">
+                      <p className="truncate font-bold text-[#F4F7FC]">
                         {typeof c.customerId === 'object' && c.customerId ? c.customerId.name : c.customerNumber}
                       </p>
-                      <p className="text-[11px] text-[#9BAAA2]">
+                      <p className="text-xs font-medium text-[#A9B7CA]">
                         {c.callCode} • {formatDateTime(c.createdAt)}
                       </p>
                     </div>
@@ -466,23 +803,23 @@ export const DashboardPage: React.FC = () => {
               title="Active Leads"
               description="Most recent leads in your authorized scope"
               action={
-                <Link to="/leads" className="text-xs text-[#20E58B] hover:underline">
+                <Link to="/leads" className="text-sm font-semibold text-[#9275F5] hover:underline">
                   All leads
                 </Link>
               }
             />
             {recentLeads.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#9BAAA2]">No leads available yet.</p>
+              <p className="py-6 text-center text-sm text-[#A9B7CA]">No leads available yet.</p>
             ) : (
               <div className="space-y-2.5">
                 {recentLeads.map((l) => (
                   <div
                     key={l._id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0B100E] px-3.5 py-2.5 text-xs"
+                    className="neu-elevated flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-[#F5F8F6]">{l.title}</p>
-                      <p className="text-[11px] text-[#9BAAA2]">
+                      <p className="truncate font-bold text-[#F4F7FC]">{l.title}</p>
+                      <p className="text-xs font-medium text-[#A9B7CA]">
                         {l.leadCode} • Priority: {l.priority}
                       </p>
                     </div>
@@ -497,17 +834,17 @@ export const DashboardPage: React.FC = () => {
         <Card>
           <CardHeader title="My Tasks" description="Tasks assigned to you" />
           {tasks.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#9BAAA2]">No assigned tasks.</p>
+            <p className="py-6 text-center text-sm text-[#A9B7CA]">No assigned tasks.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {tasks.map((t) => (
                 <div
                   key={t._id}
-                  className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#0B100E] px-4 py-3 text-xs"
+                  className="neu-elevated flex items-center justify-between rounded-2xl px-4 py-3 text-sm"
                 >
                   <div>
-                    <p className="font-semibold text-[#F5F8F6]">{t.title}</p>
-                    <p className="text-[#9BAAA2]">Due {formatDateTime(t.dueDate)}</p>
+                    <p className="font-bold text-[#F4F7FC]">{t.title}</p>
+                    <p className="text-xs font-medium text-[#A9B7CA]">Due {formatDateTime(t.dueDate)}</p>
                   </div>
                   <Badge variant={getStatusVariant(t.status)}>{t.status}</Badge>
                 </div>
@@ -515,6 +852,8 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </Card>
+      )}
+        </>
       )}
     </div>
   );

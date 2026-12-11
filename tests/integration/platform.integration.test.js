@@ -226,9 +226,14 @@ describe('Integration: Phases 8-22 End-to-End Platform Flows', () => {
     });
     assert.equal(simRes.status, 200);
 
-    // Recording access grant & audit log
-    const recRes = await request(`/calls/${callId}/recording`, {
+    // Recording access restricted from agents by default org policy -> 403; SUPER_ADMIN succeeds -> 200
+    const agentRecRes = await request(`/calls/${callId}/recording`, {
       token: tcLightToken,
+    });
+    assert.equal(agentRecRes.status, 403);
+
+    const recRes = await request(`/calls/${callId}/recording`, {
+      token: adminToken,
     });
     assert.equal(recRes.status, 200);
     assert.ok(recRes.body.data.accessToken);
@@ -322,7 +327,7 @@ describe('Integration: Phases 8-22 End-to-End Platform Flows', () => {
 
     const notifRes = await request('/notifications', { token: tcLightToken });
     assert.equal(notifRes.status, 200);
-    assert.equal(notifRes.body.data.unreadCount, 1);
+    assert.equal(notifRes.body.data.unreadCount, 2);
 
     // 9. BI Reports & Audit Logs
     const overview = await request('/reports/overview?includeSimulated=true', {

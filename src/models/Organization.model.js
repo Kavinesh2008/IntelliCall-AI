@@ -59,6 +59,14 @@ const settingsSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    allowTeamLeaderRecordingAccess: {
+      type: Boolean,
+      default: false,
+    },
+    allowAgentRecordingPlayback: {
+      type: Boolean,
+      default: false,
+    },
     recordingRetentionDays: {
       type: Number,
       default: 90,

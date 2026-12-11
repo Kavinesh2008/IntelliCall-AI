@@ -41,14 +41,20 @@ export interface AuthUser {
   phone?: string | null;
   role: UserRole;
   organizationId: string | null;
+  organizationName?: string | null;
   branchId: string | null;
+  branchName?: string | null;
+  branchCode?: string | null;
   teamId?: string | null;
   designation?: string | null;
   joiningDate?: string | null;
   workStatus?: WorkStatus | null;
   isAvailableForLeads?: boolean;
+  canMakeCalls?: boolean;
   maxLeadCapacity?: number;
   activeLeadCount?: number;
+  extensionNumber?: string | null;
+  extensionId?: string | null;
   skills?: string[];
   languages?: string[];
   status: AccountStatus;
@@ -105,6 +111,7 @@ export interface Branch {
   email?: string | null;
   phone: string;
   status: BranchStatus;
+  adminId?: { _id: string; fullName: string; email: string; employeeId?: string } | string | null;
   managerId?: { _id: string; fullName: string; email: string; employeeId?: string } | string | null;
   timezone?: string;
   workingDays?: string[];
@@ -215,8 +222,12 @@ export interface CallRecord {
   leadId?: { _id: string; leadCode: string; title: string; status: string } | string | null;
   customerId?: { _id: string; customerCode: string; name: string; primaryPhone: string } | string | null;
   callerId?: { _id: string; fullName: string; email: string; employeeId?: string } | string | null;
-  direction: 'OUTBOUND' | 'INBOUND';
-  provider: 'MOCK' | 'EXOTEL';
+  calleeUserId?: { _id: string; fullName: string; email: string; employeeId?: string } | string | null;
+  callerExtension?: string | null;
+  calleeExtension?: string | null;
+  callCategory?: 'MOCK' | 'INTERNAL_WEBRTC' | 'PSTN_EXTERNAL';
+  direction: 'OUTBOUND' | 'INBOUND' | 'INTERNAL';
+  provider: 'MOCK' | 'ASTERISK' | 'EXOTEL';
   isSimulated: boolean;
   providerCallSid: string;
   callerNumber: string;
@@ -232,6 +243,97 @@ export interface CallRecord {
   startedAt?: string | null;
   endedAt?: string | null;
   createdAt: string;
+}
+
+export interface ExtensionRecord {
+  _id: string;
+  organizationId: string;
+  branchId: { _id: string; code: string; name: string } | string;
+  userId?: { _id: string; employeeId?: string; fullName: string; email: string; role: string } | string | null;
+  extensionNumber: string;
+  sipUsername: string;
+  displayName?: string | null;
+  webrtcEnabled: boolean;
+  status: 'ACTIVE' | 'INACTIVE';
+  createdAt: string;
+}
+
+export interface MyExtensionCredentials {
+  assigned: boolean;
+  extension: {
+    id: string;
+    extensionNumber: string;
+    sipUsername: string;
+    sipSecret: string;
+    displayName: string;
+    webrtcEnabled: boolean;
+    status: string;
+  } | null;
+  webrtc: {
+    activeProvider: string;
+    wssUrl: string | null;
+    sipDomain: string | null;
+    stunServers: string[];
+    dtlsSrtpEnabled: boolean;
+    centralOutboundNumber: string | null;
+  };
+}
+
+export interface TelephonyConfigRecord {
+  _id: string;
+  organizationId: string;
+  activeProvider: 'MOCK' | 'ASTERISK' | 'EXOTEL';
+  asterisk: {
+    host: string;
+    ariBaseUrl: string;
+    ariUsername: string;
+    hasAriPassword?: boolean;
+    ariAppName: string;
+    amiPort: number;
+    amiUsername: string;
+    hasAmiPassword?: boolean;
+    wssUrl: string;
+    sipDomain: string;
+    stunServers: string[];
+    contextInternal: string;
+    contextInbound: string;
+    contextOutbound: string;
+    dtlsSrtpEnabled: boolean;
+    hasWebhookSecret?: boolean;
+    connectionStatus: string;
+    lastTestedAt?: string | null;
+    lastTestMessage?: string | null;
+  };
+  sipTrunk: {
+    configured: boolean;
+    providerName: string;
+    sipHost: string;
+    sipUsername: string;
+    hasSipPassword?: boolean;
+    status: string;
+  };
+  centralInboundNumber: {
+    number: string;
+    label: string;
+    isActive: boolean;
+    routingMode: string;
+    defaultBranchId?: string | null;
+    callerIdName?: string;
+  };
+  centralOutboundNumber: {
+    number: string;
+    label: string;
+    isActive: boolean;
+    routingMode: string;
+    defaultBranchId?: string | null;
+    callerIdName?: string;
+  };
+  recording: {
+    enabledForInternal: boolean;
+    enabledForExternal: boolean;
+    storageAdapter: string;
+    retentionDays: number;
+  };
 }
 
 export interface FollowUpRecord {

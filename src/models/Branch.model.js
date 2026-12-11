@@ -101,6 +101,11 @@ const branchSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    adminId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     timezone: {
       type: String,
       trim: true,

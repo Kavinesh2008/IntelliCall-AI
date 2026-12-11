@@ -14,7 +14,12 @@ const router = Router();
 router.use(
   authenticate,
   enforceOrganizationScope({ requireAssigned: true }),
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER)
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  )
 );
 
 router.get(
@@ -45,6 +50,18 @@ router.get(
   '/export',
   validate(reportQueryValidator),
   governanceController.exportReportCsv
+);
+
+router.get(
+  '/export/excel',
+  validate(reportQueryValidator),
+  governanceController.exportReportExcel
+);
+
+router.get(
+  '/export/pdf',
+  validate(reportQueryValidator),
+  governanceController.exportReportPdf
 );
 
 export default router;
