@@ -16,6 +16,9 @@ export const appEnv = {
   apiBaseUrl: rawApiBase,
   wsUrl: deriveWsUrl(),
   dataMode: rawMode,
+  enableDemoCredentials:
+    Boolean(import.meta.env.DEV) &&
+    import.meta.env.VITE_ENABLE_DEMO_CREDENTIALS === 'true',
   demoPassword:
     import.meta.env.VITE_DEMO_PASSWORD ||
     (rawMode === 'mock' ? 'Demo@IntelliCall2026' : ''),

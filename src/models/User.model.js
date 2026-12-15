@@ -239,10 +239,13 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index(
-  { role: 1 },
+  { organizationId: 1, role: 1 },
   {
     unique: true,
-    partialFilterExpression: { role: ROLES.SUPER_ADMIN },
+    partialFilterExpression: {
+      role: ROLES.SUPER_ADMIN,
+      organizationId: { $type: 'objectId' },
+    },
   }
 );
 userSchema.index(
