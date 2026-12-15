@@ -35,7 +35,10 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-const DEV_DEMO_ACCOUNTS = appEnv.enableDemoCredentials
+const SHOW_DEMO_PANEL =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_CREDENTIALS === 'true';
+
+const DEV_DEMO_ACCOUNTS = SHOW_DEMO_PANEL
   ? [
       {
         role: 'Super Admin',
@@ -288,7 +291,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {appEnv.enableDemoCredentials && DEV_DEMO_ACCOUNTS.length > 0 && (
+        {SHOW_DEMO_PANEL && DEV_DEMO_ACCOUNTS.length > 0 && (
           <section className="neu-surface mt-10 rounded-3xl p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
