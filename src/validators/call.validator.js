@@ -168,10 +168,14 @@ export const incomingWebhookValidator = {
       providerCallSid: z.string().trim().min(1).max(150).optional(),
       CallSid: z.string().trim().min(1).max(150).optional(),
       From: z.string().trim().min(5).max(30).optional(),
+      CallFrom: z.string().trim().min(5).max(30).optional(),
       customerNumber: z.string().trim().min(5).max(30).optional(),
       To: z.string().trim().min(5).max(30).optional(),
       CallTo: z.string().trim().min(5).max(30).optional(),
       callerNumber: z.string().trim().min(5).max(30).optional(),
+      Direction: z.string().trim().max(30).optional(),
+      DialWhomNumber: z.string().trim().max(30).optional(),
+      StartTime: z.string().trim().max(80).optional(),
       organizationCode: z.string().trim().min(1).max(50).optional(),
       branchCode: z.string().trim().min(1).max(50).optional(),
     })
@@ -180,8 +184,8 @@ export const incomingWebhookValidator = {
       message: 'CallSid or providerCallSid is required',
       path: ['CallSid'],
     })
-    .refine((body) => Boolean(body.From || body.customerNumber), {
-      message: 'From or customerNumber is required',
+    .refine((body) => Boolean(body.From || body.CallFrom || body.customerNumber), {
+      message: 'From, CallFrom, or customerNumber is required',
       path: ['From'],
     })
     .refine((body) => Boolean(body.To || body.CallTo || body.callerNumber), {

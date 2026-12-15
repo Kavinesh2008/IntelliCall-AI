@@ -649,7 +649,7 @@ export const handleIncomingCallWebhook = async ({
     return { call: existing, duplicate: true };
   }
 
-  const rawFrom = payload.From || payload.customerNumber;
+  const rawFrom = payload.From || payload.CallFrom || payload.customerNumber;
   const rawTo = payload.To || payload.CallTo || payload.callerNumber;
   if (!rawFrom || !rawTo) {
     throw new ApiError(
@@ -697,9 +697,14 @@ export const handleIncomingCallWebhook = async ({
     }
     branch = matchedBranches[0] || null;
     if (!branch) {
+      const normalizedToDigits = normalizePhone(rawTo)?.replace(/\D/g, '').slice(-10) || '';
       const configMatch = await TelephonyConfig.findOne({
-        'centralInboundNumber.number': rawTo,
-        'centralInboundNumber.isActive': true,
+        $or: [
+          { 'centralInboundNumber.number': rawTo, 'centralInboundNumber.isActive': true },
+          ...(normalizedToDigits
+            ? [{ 'centralInboundNumber.number': new RegExp(`${normalizedToDigits}$`), 'centralInboundNumber.isActive': true }]
+            : []),
+        ],
       });
       if (configMatch?.centralInboundNumber?.defaultBranchId) {
         branch = await Branch.findById(configMatch.centralInboundNumber.defaultBranchId);
@@ -708,6 +713,15 @@ export const handleIncomingCallWebhook = async ({
           organizationId: configMatch.organizationId,
           status: 'ACTIVE',
         });
+      }
+      if (!branch && normalizedToDigits) {
+        const allActiveBranches = await Branch.find({ status: 'ACTIVE' }).limit(50);
+        const digitMatches = allActiveBranches.filter(
+          (b) => (normalizePhone(b.phone || '')?.replace(/\D/g, '').slice(-10) || '') === normalizedToDigits
+        );
+        if (digitMatches.length === 1) {
+          branch = digitMatches[0];
+        }
       }
     }
     if (!branch) {
@@ -726,12 +740,20 @@ export const handleIncomingCallWebhook = async ({
       })
     : null;
 
+  const matchedLead = customer
+    ? await Lead.findOne({
+        organizationId: branch.organizationId,
+        customerId: customer._id,
+      }).sort({ updatedAt: -1 })
+    : null;
+
   const call = await Call.create({
     callCode: generateCallCode(),
     organizationId: branch.organizationId,
     branchId: branch._id,
+    leadId: matchedLead?._id || null,
     customerId: customer?._id || null,
-    callerId: customer?.assignedTo || branch.managerId || null,
+    callerId: matchedLead?.assignedTo || customer?.assignedTo || branch.managerId || null,
     direction: CALL_DIRECTION.INBOUND,
     callCategory: provider.isSimulated
       ? CALL_CATEGORY.MOCK
@@ -747,17 +769,28 @@ export const handleIncomingCallWebhook = async ({
     ],
   });
 
-  const routedRecipientId = customer?.assignedTo || branch.managerId || branch.adminId;
+  const incomingPayload = {
+    callId: call._id.toString(),
+    callCode: call.callCode,
+    providerCallSid: call.providerCallSid || null,
+    direction: CALL_DIRECTION.INBOUND,
+    status: call.status,
+    callCategory: call.callCategory,
+    customerNumber: rawFrom,
+    customerId: customer?._id?.toString() || null,
+    customerName: customer?.name || 'Unknown Caller',
+    leadId: matchedLead?._id?.toString() || null,
+    leadCode: matchedLead?.leadCode || null,
+    leadTitle: matchedLead?.title || null,
+    leadStatus: matchedLead?.status || null,
+    createdAt: call.createdAt,
+    isSimulated: call.isSimulated,
+  };
+
+  const routedRecipientId =
+    matchedLead?.assignedTo || customer?.assignedTo || branch.managerId || branch.adminId;
   if (routedRecipientId) {
-    emitToUser(routedRecipientId, 'call:incoming', {
-      callId: call._id.toString(),
-      callCode: call.callCode,
-      direction: CALL_DIRECTION.INBOUND,
-      callCategory: call.callCategory,
-      customerNumber: rawFrom,
-      customerName: customer?.name || 'Unknown Caller',
-      isSimulated: call.isSimulated,
-    });
+    emitToUser(routedRecipientId, 'call:incoming', incomingPayload);
     await createNotification({
       organizationId: branch.organizationId,
       branchId: branch._id,
@@ -770,13 +803,7 @@ export const handleIncomingCallWebhook = async ({
       dedupeKey: `incoming-call:${call._id.toString()}`,
     });
   } else {
-    emitToBranch(branch._id, 'call:incoming', {
-      callId: call._id.toString(),
-      callCode: call.callCode,
-      direction: CALL_DIRECTION.INBOUND,
-      customerNumber: rawFrom,
-      customerName: customer?.name || 'Unknown Caller',
-    });
+    emitToBranch(branch._id, 'call:incoming', incomingPayload);
   }
 
   return { call, duplicate: false };

@@ -9,6 +9,7 @@ import {
   PauseCircle,
   Phone,
   PhoneCall,
+  PhoneIncoming,
   PhoneOff,
   PlayCircle,
   Radio,
@@ -104,6 +105,22 @@ export const CallsWorkspacePage: React.FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(requestedLeadId);
   const [recentCustomerCalls, setRecentCustomerCalls] = useState<CallRecord[]>([]);
+  const [liveIncomingCalls, setLiveIncomingCalls] = useState<
+    Array<{
+      callId: string;
+      callCode: string;
+      providerCallSid?: string | null;
+      customerNumber: string;
+      customerName: string;
+      leadId?: string | null;
+      leadCode?: string | null;
+      leadTitle?: string | null;
+      leadStatus?: string | null;
+      direction: string;
+      status: string;
+      createdAt: string;
+    }>
+  >([]);
   const [activeCall, setActiveCall] = useState<CallRecord | null>(null);
   const [callSeconds, setCallSeconds] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -150,7 +167,32 @@ export const CallsWorkspacePage: React.FC = () => {
       ]);
       setProviderStatus(statusRes);
       setLeads(leadsRes.leads || []);
-      setRecentCustomerCalls(callsRes.calls || []);
+      const loadedCalls = callsRes.calls || [];
+      setRecentCustomerCalls(loadedCalls);
+      setLiveIncomingCalls((prev) => {
+        const inboundFromDb = loadedCalls
+          .filter((c) => c.direction === 'INBOUND')
+          .slice(0, 6)
+          .map((c) => ({
+            callId: c._id,
+            callCode: c.callCode,
+            providerCallSid: c.providerCallSid || null,
+            customerNumber: c.customerNumber,
+            customerName:
+              typeof c.customerId === 'object' && c.customerId
+                ? c.customerId.name
+                : 'Unknown Caller',
+            leadId: typeof c.leadId === 'object' && c.leadId ? c.leadId._id : (c.leadId as string) || null,
+            leadCode: typeof c.leadId === 'object' && c.leadId ? c.leadId.leadCode : null,
+            leadTitle: typeof c.leadId === 'object' && c.leadId ? c.leadId.title : null,
+            leadStatus: typeof c.leadId === 'object' && c.leadId ? c.leadId.status : null,
+            direction: c.direction,
+            status: c.status,
+            createdAt: c.createdAt,
+          }));
+        const seen = new Set(prev.map((p) => p.callId));
+        return [...prev, ...inboundFromDb.filter((i) => !seen.has(i.callId))].slice(0, 8);
+      });
       if (extCredRes) setMyExt(extCredRes);
 
       const initialLead =
@@ -190,9 +232,9 @@ export const CallsWorkspacePage: React.FC = () => {
     if (custPhone) setPhoneInput(custPhone);
   };
 
-  // Real-time Socket.IO call state updates
+  // Real-time WebSocket call state & incoming call updates
   useEffect(() => {
-    return subscribe('call:status', (payload) => {
+    const unsubStatus = subscribe('call:status', (payload) => {
       const status = String(payload.status || '');
       if (activeCall && payload.callId === activeCall._id) {
         setActiveCall((prev) =>
@@ -207,7 +249,41 @@ export const CallsWorkspacePage: React.FC = () => {
             : prev
         );
       }
+      if (payload.callId) {
+        setLiveIncomingCalls((prev) =>
+          prev.map((item) =>
+            item.callId === payload.callId ? { ...item, status } : item
+          )
+        );
+      }
     });
+
+    const unsubIncoming = subscribe('call:incoming', (payload) => {
+      const callId = String(payload.callId || '');
+      if (!callId) return;
+      setLiveIncomingCalls((prev) => {
+        const nextItem = {
+          callId,
+          callCode: String(payload.callCode || 'INBOUND'),
+          providerCallSid: payload.providerCallSid ? String(payload.providerCallSid) : null,
+          customerNumber: String(payload.customerNumber || 'Unknown'),
+          customerName: String(payload.customerName || 'Unknown Caller'),
+          leadId: payload.leadId ? String(payload.leadId) : null,
+          leadCode: payload.leadCode ? String(payload.leadCode) : null,
+          leadTitle: payload.leadTitle ? String(payload.leadTitle) : null,
+          leadStatus: payload.leadStatus ? String(payload.leadStatus) : null,
+          direction: String(payload.direction || 'INBOUND'),
+          status: String(payload.status || 'RINGING'),
+          createdAt: String(payload.createdAt || new Date().toISOString()),
+        };
+        return [nextItem, ...prev.filter((i) => i.callId !== callId)].slice(0, 8);
+      });
+    });
+
+    return () => {
+      unsubStatus();
+      unsubIncoming();
+    };
   }, [subscribe, activeCall]);
 
   // Live call duration timer
@@ -931,6 +1007,80 @@ export const CallsWorkspacePage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Real-time Incoming Calls Panel */}
+      <Card>
+        <CardHeader
+          title="Incoming Calls"
+          description="Live inbound Exotel / telephony call events matched against CRM customers & leads"
+          action={
+            <Link to="/call-history" className="text-xs font-bold text-[#2563EB] hover:underline">
+              View Call History →
+            </Link>
+          }
+        />
+        {liveIncomingCalls.length === 0 ? (
+          <EmptyState
+            icon={<PhoneIncoming className="h-6 w-6" />}
+            title="No incoming calls recorded yet"
+            description="When a customer calls your ExoPhone number, incoming call details and matched lead context appear here in real time."
+          />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {liveIncomingCalls.map((inc) => (
+              <div
+                key={inc.callId}
+                className="neu-inset flex flex-col justify-between gap-3 rounded-2xl p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <PhoneIncoming className="h-4 w-4 shrink-0 text-[#0891B2]" />
+                      <p className="truncate font-bold text-[#0F172A]">{inc.customerName}</p>
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[#334155]">
+                      {inc.customerNumber} • {inc.direction}
+                    </p>
+                  </div>
+                  <Badge variant={getStatusVariant(inc.status)}>{inc.status}</Badge>
+                </div>
+
+                <div className="space-y-1 text-xs text-[#334155]">
+                  {inc.leadTitle ? (
+                    <p>
+                      Lead: <strong className="text-[#0F172A]">{inc.leadTitle}</strong>{' '}
+                      {inc.leadCode ? `(${inc.leadCode})` : ''}
+                    </p>
+                  ) : (
+                    <p>No matching CRM lead linked yet</p>
+                  )}
+                  <p>
+                    Time: {formatDateTime(inc.createdAt)}
+                    {inc.providerCallSid ? ` • CallSid: ${inc.providerCallSid}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {inc.leadId && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleSelectLead(inc.leadId!)}
+                    >
+                      Open Matching Lead
+                    </Button>
+                  )}
+                  <Link to="/call-history">
+                    <Button size="sm" variant="outline">
+                      Call History
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 };

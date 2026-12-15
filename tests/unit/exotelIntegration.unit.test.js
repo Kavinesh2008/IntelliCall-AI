@@ -4,6 +4,7 @@ import { afterEach, describe, it } from 'node:test';
 import { env } from '../../src/config/env.js';
 import { CALL_STATUS } from '../../src/constants/call.js';
 import { ExotelProvider } from '../../src/integrations/telephony/ExotelProvider.js';
+import { incomingWebhookValidator } from '../../src/validators/call.validator.js';
 
 describe('Unit: Exotel Provider & Webhook Security', () => {
   const originalBaseUrl = env.exotel.baseUrl;
@@ -78,5 +79,15 @@ describe('Unit: Exotel Provider & Webhook Security', () => {
     assert.equal(parsed.status, CALL_STATUS.COMPLETED);
     assert.equal(parsed.durationSeconds, 42);
     assert.equal(parsed.eventKey, 'exotel:EXO_SID_999:completed:2026-12-15 19:00:00');
+  });
+
+  it('validates Exotel incoming PassThru webhook payload (CallSid, CallFrom, CallTo, Direction)', () => {
+    const valid = incomingWebhookValidator.body.safeParse({
+      CallSid: 'EXO_INBOUND_001',
+      CallFrom: '+919845099001',
+      CallTo: '04447615010',
+      Direction: 'incoming',
+    });
+    assert.equal(valid.success, true);
   });
 });
