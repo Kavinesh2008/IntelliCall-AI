@@ -60,7 +60,7 @@ export const BranchAdminsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<AuthUser | null>(null);
   const [createdAdmin, setCreatedAdmin] = useState<{
     admin: AuthUser;
     branchName: string;
@@ -75,8 +75,6 @@ export const BranchAdminsPage: React.FC = () => {
     email: '',
     phone: '',
     branchId: '',
-    password: '',
-    confirmPassword: '',
     status: ACCOUNT_STATUS.ACTIVE as string,
   });
 
@@ -122,8 +120,6 @@ export const BranchAdminsPage: React.FC = () => {
     void loadData();
   }, [loadData]);
 
-  const strength = useMemo(() => getPasswordStrength(form.password), [form.password]);
-
   const openCreateModal = () => {
     setCreatedAdmin(null);
     setFormError(null);
@@ -133,8 +129,6 @@ export const BranchAdminsPage: React.FC = () => {
       email: '',
       phone: '',
       branchId: activeBranches[0]?._id || '',
-      password: '',
-      confirmPassword: '',
       status: ACCOUNT_STATUS.ACTIVE,
     });
     setModalOpen(true);
@@ -148,20 +142,15 @@ export const BranchAdminsPage: React.FC = () => {
       setFormError('Please select an active branch to assign this Branch Admin.');
       return;
     }
-    if (form.password !== form.confirmPassword) {
-      setFormError('Password and Confirm Password do not match.');
-      return;
-    }
 
     setSubmitting(true);
     try {
       const created = await employeeService.create({
         fullName: form.fullName.trim(),
-        username: form.username.trim().toLowerCase(),
+        ...(form.username.trim() ? { username: form.username.trim().toLowerCase() } : {}),
         email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim(),
+        ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
         branchId: form.branchId,
-        password: form.password,
         status: form.status,
         role: ROLES.BRANCH_ADMIN,
       });
@@ -171,7 +160,7 @@ export const BranchAdminsPage: React.FC = () => {
 
       setCreatedAdmin({ admin: created, branchName: assignedBranchName });
       showToast({
-        title: 'Branch Admin Created',
+        title: 'Branch Admin Invited',
         description: `${created.fullName} assigned to ${assignedBranchName}`,
         variant: 'success',
       });
@@ -350,6 +339,13 @@ export const BranchAdminsPage: React.FC = () => {
                   <Button
                     size="sm"
                     variant="secondary"
+                    onClick={() => setDetailTarget(a)}
+                  >
+                    Details
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     onClick={() => {
                       setPwTarget(a);
                       setPwInput('');
@@ -382,11 +378,26 @@ export const BranchAdminsPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-600/30 bg-emerald-500/15 p-4">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-800" />
-              <p className="text-sm font-semibold text-emerald-900">
-                Branch Admin account is ready. Share the login identifier with the administrator
-                securely.
-              </p>
+              <div className="text-sm font-semibold text-emerald-900">
+                <p>
+                  Branch Admin invitation created ({createdAdmin.admin.invitationStatus || 'PENDING'}).
+                </p>
+                {createdAdmin.admin.invitationDelivery && (
+                  <p className="mt-1 text-xs font-medium">
+                    Email Delivery: {createdAdmin.admin.invitationDelivery.sent ? 'Sent' : `Not sent (${createdAdmin.admin.invitationDelivery.reason || 'SMTP unconfigured'})`}
+                  </p>
+                )}
+              </div>
             </div>
+
+            {createdAdmin.admin.invitationDelivery?.inviteUrl && (
+              <div className="neu-inset rounded-2xl p-3.5 text-xs">
+                <p className="font-bold text-[#0F172A]">Development Invitation Link</p>
+                <p className="mt-1 break-all font-mono text-[#2563EB]">
+                  {createdAdmin.admin.invitationDelivery.inviteUrl}
+                </p>
+              </div>
+            )}
 
             <div className="neu-inset space-y-2.5 rounded-2xl p-4 text-sm">
               <div className="flex justify-between">
@@ -496,69 +507,71 @@ export const BranchAdminsPage: React.FC = () => {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Input
-                  label="Password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="12+ chars, upper, lower, digit, symbol"
-                  value={form.password}
-                  onChange={(e) => setForm((s) => ({ ...s, password: e.target.value }))}
-                  rightSlot={
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      className="rounded-md p-1 text-[#334155] hover:text-[#0F172A]"
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  }
-                />
-                {form.password.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {[1, 2, 3, 4].map((lvl) => (
-                        <div
-                          key={lvl}
-                          className={`h-1.5 rounded-full transition ${
-                            lvl <= strength.score ? strength.color : 'bg-[#334155]/20'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <p className="text-xs font-semibold text-[#334155]">
-                      Strength: <span className="text-[#0F172A]">{strength.label}</span>
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <Input
-                label="Confirm Password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="Re-enter password"
-                value={form.confirmPassword}
-                onChange={(e) => setForm((s) => ({ ...s, confirmPassword: e.target.value }))}
-              />
-            </div>
-
             <div className="flex items-center justify-between border-t border-white/60/20 pt-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#334155]">
-                <ShieldCheck className="h-4 w-4 text-[#2563EB]" /> Role assigned: BRANCH_ADMIN
+                <ShieldCheck className="h-4 w-4 text-[#2563EB]" /> Invitation sent for BRANCH_ADMIN (user sets their own password)
               </span>
               <div className="flex gap-2">
                 <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" loading={submitting} disabled={activeBranches.length === 0}>
-                  Create Branch Admin
+                  Create & Invite Branch Admin
                 </Button>
               </div>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* Branch Admin Details Modal */}
+      <Modal
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title="Branch Admin Details"
+        description={detailTarget ? detailTarget.email : ''}
+      >
+        {detailTarget && (
+          <div className="space-y-3 text-sm">
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Name</span>
+              <span className="font-bold text-[#0F172A]">{detailTarget.fullName}</span>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Email</span>
+              <span className="font-semibold text-[#0F172A]">{detailTarget.email}</span>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Assigned Branch</span>
+              <span className="font-semibold text-[#0F172A]">
+                {detailTarget.branchName || (detailTarget.branchId ? branchNameMap.get(String(detailTarget.branchId)) : null) || 'Unassigned'}
+              </span>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Created Date</span>
+              <span className="text-[#0F172A]">
+                {detailTarget.createdAt ? formatDateTime(detailTarget.createdAt) : '—'}
+              </span>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Created By</span>
+              <span className="text-[#0F172A]">
+                {typeof detailTarget.createdBy === 'object' && detailTarget.createdBy
+                  ? detailTarget.createdBy.fullName
+                  : detailTarget.createdBy || 'Super Admin'}
+              </span>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Invitation Status</span>
+              <Badge variant={detailTarget.invitationStatus === 'PENDING' ? 'amber' : 'emerald'}>
+                {detailTarget.invitationStatus || 'ACCEPTED'}
+              </Badge>
+            </div>
+            <div className="neu-inset flex justify-between rounded-2xl p-3">
+              <span className="text-[#334155]">Account Status</span>
+              <Badge variant={getStatusVariant(detailTarget.status)}>{detailTarget.status}</Badge>
+            </div>
+          </div>
         )}
       </Modal>
 

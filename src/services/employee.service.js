@@ -4,7 +4,9 @@ import { ACCOUNT_STATUS } from '../constants/accountStatus.js';
 import { BRANCH_STATUS } from '../constants/branch.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { ORGANIZATION_STATUS } from '../constants/organization.js';
-import { ROLES } from '../constants/roles.js';
+import { ACCOUNT_CREATION_MATRIX, canCreateRole, ROLES } from '../constants/roles.js';
+import { env } from '../config/env.js';
+import { emailProvider } from '../integrations/email/EmailProvider.js';
 import { Branch } from '../models/Branch.model.js';
 import { Organization } from '../models/Organization.model.js';
 import { User } from '../models/User.model.js';
@@ -14,11 +16,7 @@ import {
   escapeRegex,
   parsePagination,
 } from '../utils/pagination.js';
-import { sanitizeUser } from './auth.service.js';
-
-const SUPER_ADMIN_CREATABLE_ROLES = new Set([
-  ROLES.BRANCH_ADMIN,
-]);
+import { hashOpaqueToken, sanitizeUser } from './auth.service.js';
 
 const ensureActorOrg = (actor) => {
   if (!actor || !actor.organizationId) {
@@ -151,10 +149,18 @@ const validateTeamIfRegistered = async (teamId, organizationId, branchId) => {
 };
 
 export const createEmployee = async ({ actor, payload }) => {
-  if (actor.role !== ROLES.SUPER_ADMIN) {
+  const allowedTargets = ACCOUNT_CREATION_MATRIX[actor.role] || [];
+  if (allowedTargets.length === 0) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Only Super Admin can create Branch Admin accounts'
+      `Role ${actor.role} is not permitted to create user accounts`
+    );
+  }
+
+  if (!canCreateRole(actor.role, payload.role)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      `Role ${actor.role} can only create [${allowedTargets.join(', ')}] accounts, not ${payload.role}`
     );
   }
 
@@ -167,49 +173,60 @@ export const createEmployee = async ({ actor, payload }) => {
   if (organization.status !== ORGANIZATION_STATUS.ACTIVE) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Cannot create employees in an inactive or suspended organization'
+      'Cannot create accounts in an inactive or suspended organization'
     );
   }
 
-  if (!SUPER_ADMIN_CREATABLE_ROLES.has(payload.role)) {
-    throw new ApiError(
-      HTTP_STATUS.FORBIDDEN,
-      'Only BRANCH_ADMIN accounts can be created under the two-role policy'
-    );
-  }
-
-  // Determine & validate branchId
+  // Derive & strictly validate branchId
   let resolvedBranchId = payload.branchId || null;
-  if (actor.role === ROLES.BRANCH_ADMIN || actor.role === ROLES.BRANCH_MANAGER) {
+  if (actor.role === ROLES.BRANCH_ADMIN || actor.role === ROLES.TEAM_LEADER) {
+    if (!actor.branchId) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        `${actor.role} must be assigned to a branch before creating accounts`
+      );
+    }
     if (
       resolvedBranchId &&
       String(resolvedBranchId) !== String(actor.branchId)
     ) {
       throw new ApiError(
         HTTP_STATUS.FORBIDDEN,
-        'Branch supervisors can only create employees in their own assigned branch'
+        'Access denied: cannot create accounts outside your assigned branch'
       );
     }
     resolvedBranchId = actor.branchId;
   }
 
-  if (resolvedBranchId) {
-    await validateActiveBranchInOrg(resolvedBranchId, organizationId);
-  } else if (
-    payload.role === ROLES.BRANCH_ADMIN ||
-    payload.role === ROLES.BRANCH_MANAGER ||
-    payload.role === ROLES.TEAM_LEADER ||
-    payload.role === ROLES.TELECALLER
-  ) {
+  if (!resolvedBranchId) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       `branchId is required when creating a ${payload.role} account`
     );
   }
+  await validateActiveBranchInOrg(resolvedBranchId, organizationId);
 
-  if (payload.teamId) {
+  // Derive & strictly validate teamId
+  let resolvedTeamId = payload.teamId || null;
+  if (actor.role === ROLES.TEAM_LEADER) {
+    if (!actor.teamId) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Team Leader must be assigned to a team before creating Telecaller or Employee accounts'
+      );
+    }
+    if (resolvedTeamId && String(resolvedTeamId) !== String(actor.teamId)) {
+      throw new ApiError(
+        HTTP_STATUS.FORBIDDEN,
+        'Access denied: Team Leaders can only create accounts in their own assigned team'
+      );
+    }
+    resolvedTeamId = actor.teamId;
+  }
+
+  if (resolvedTeamId) {
     await validateTeamIfRegistered(
-      payload.teamId,
+      resolvedTeamId,
       organizationId,
       resolvedBranchId
     );
@@ -269,7 +286,21 @@ export const createEmployee = async ({ actor, payload }) => {
     }
   }
 
-  const passwordHash = await User.hashPassword(payload.password);
+  const isInviteFlow = !payload.password;
+  let passwordHash = null;
+  let rawInviteToken = null;
+  let invitationTokenHash = null;
+  let invitationExpiresAt = null;
+
+  if (isInviteFlow) {
+    rawInviteToken = crypto.randomBytes(32).toString('hex');
+    invitationTokenHash = hashOpaqueToken(rawInviteToken);
+    invitationExpiresAt = new Date(
+      Date.now() + (env.invitationExpiresHours || 48) * 60 * 60 * 1000
+    );
+  } else {
+    passwordHash = await User.hashPassword(payload.password);
+  }
 
   const employee = await User.create({
     employeeId: employeeCode,
@@ -277,11 +308,15 @@ export const createEmployee = async ({ actor, payload }) => {
     ...(payload.username ? { username: payload.username.toLowerCase() } : {}),
     email: payload.email,
     passwordHash,
+    emailVerified: !isInviteFlow,
+    invitationStatus: isInviteFlow ? 'PENDING' : 'ACCEPTED',
+    invitationTokenHash,
+    invitationExpiresAt,
     phone: payload.phone || null,
     role: payload.role,
     organizationId,
     branchId: resolvedBranchId,
-    teamId: payload.teamId || null,
+    teamId: resolvedTeamId,
     extensionNumber: payload.extensionNumber || null,
     designation: payload.designation || null,
     joiningDate: payload.joiningDate || new Date(),
@@ -295,7 +330,38 @@ export const createEmployee = async ({ actor, payload }) => {
     updatedBy: actor._id,
   });
 
-  return sanitizeUser(employee);
+  if (payload.role === ROLES.BRANCH_ADMIN && resolvedBranchId) {
+    await Branch.findByIdAndUpdate(resolvedBranchId, {
+      $set: { adminId: employee._id, updatedBy: actor._id },
+    }).catch(() => {});
+  }
+
+  if (payload.role === ROLES.TEAM_LEADER && resolvedTeamId && mongoose.models.Team) {
+    await mongoose.models.Team.findByIdAndUpdate(resolvedTeamId, {
+      $set: { teamLeaderId: employee._id, updatedBy: actor._id },
+    }).catch(() => {});
+  }
+
+  let invitationDelivery = null;
+  if (isInviteFlow && rawInviteToken) {
+    const inviteUrl = `${env.frontendUrl.replace(/\/$/, '')}/accept-invitation?token=${rawInviteToken}`;
+    const emailResult = await emailProvider.sendEmail({
+      to: payload.email,
+      subject: `You are invited to IntelliCall AI (${organization.name})`,
+      text: `Hello ${payload.fullName}, accept your invitation and set your password: ${inviteUrl}`,
+    });
+    invitationDelivery = {
+      sent: Boolean(emailResult?.sent),
+      provider: emailResult?.provider || 'DISABLED',
+      reason: emailResult?.reason || null,
+      ...(env.isProduction ? {} : { inviteUrl }),
+    };
+  }
+
+  const sanitized = sanitizeUser(employee);
+  return invitationDelivery
+    ? { ...sanitized, invitationDelivery }
+    : sanitized;
 };
 
 export const listEmployees = async ({ actor, query }) => {
@@ -445,6 +511,22 @@ export const updateEmployeeProfile = async ({ actor, employeeId, payload }) => {
       HTTP_STATUS.FORBIDDEN,
       'Branch Managers cannot modify Super Admin, Branch Admin, or peer Branch Manager profiles'
     );
+  }
+
+  if (
+    actor.role === ROLES.TEAM_LEADER &&
+    employee.role !== ROLES.TELECALLER &&
+    employee.role !== ROLES.EMPLOYEE &&
+    String(employee._id) !== String(actor._id)
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Team Leaders can only modify Telecaller or Employee profiles in their own team'
+    );
+  }
+
+  if (payload.canMakeCalls !== undefined && actor.role !== ROLES.TELECALLER && actor.role !== ROLES.EMPLOYEE) {
+    employee.canMakeCalls = payload.canMakeCalls;
   }
 
   if (payload.employeeId && payload.employeeId !== employee.employeeId) {
@@ -631,7 +713,8 @@ export const updateEmployeeStatus = async ({ actor, employeeId, status }) => {
   if (
     actor.role !== ROLES.SUPER_ADMIN &&
     actor.role !== ROLES.BRANCH_ADMIN &&
-    actor.role !== ROLES.BRANCH_MANAGER
+    actor.role !== ROLES.BRANCH_MANAGER &&
+    actor.role !== ROLES.TEAM_LEADER
   ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
@@ -666,6 +749,17 @@ export const updateEmployeeStatus = async ({ actor, employeeId, status }) => {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
       'Branch Managers cannot deactivate or suspend Super Admin, Branch Admin, or Branch Manager accounts'
+    );
+  }
+
+  if (
+    actor.role === ROLES.TEAM_LEADER &&
+    employee.role !== ROLES.TELECALLER &&
+    employee.role !== ROLES.EMPLOYEE
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Team Leaders can only activate or suspend Telecaller and Employee accounts in their own team'
     );
   }
 

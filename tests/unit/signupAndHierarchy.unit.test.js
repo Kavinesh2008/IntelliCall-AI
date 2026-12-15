@@ -198,7 +198,7 @@ describe('Initial Super Admin Sign-Up & Validation', () => {
   });
 });
 
-describe('Strict Two-Role Policy & Login Security', () => {
+describe('4-Level Hierarchy Policy & Login Security', () => {
   const orgId = '65f000000000000000000010';
   const branchA = '65f000000000000000000020';
 
@@ -240,29 +240,51 @@ describe('Strict Two-Role Policy & Login Security', () => {
     }
   });
 
-  it('prevents Branch Admin and all non-Super-Admin roles from creating any accounts', async () => {
-    for (const nonSuperAdmin of [
-      ROLES.BRANCH_ADMIN,
-      ROLES.BRANCH_MANAGER,
-      ROLES.TEAM_LEADER,
-      ROLES.TELECALLER,
-      ROLES.EMPLOYEE,
-    ]) {
+  it('prevents creating peer/higher roles and blocks TELECALLER/EMPLOYEE/BRANCH_MANAGER from creating accounts', async () => {
+    for (const nonCreator of [ROLES.BRANCH_MANAGER, ROLES.TELECALLER, ROLES.EMPLOYEE]) {
       await assert.rejects(
         () =>
           employeeService.createEmployee({
-            actor: { _id: '2', role: nonSuperAdmin, organizationId: orgId, branchId: branchA },
+            actor: { _id: '2', role: nonCreator, organizationId: orgId, branchId: branchA },
             payload: {
               fullName: 'Unauthorized',
               email: 'unauth@acme.local',
               password: 'StrongPass@2026!',
-              role: ROLES.BRANCH_ADMIN,
+              role: ROLES.TELECALLER,
               branchId: branchA,
             },
           }),
         (err) => err.statusCode === 403
       );
     }
+
+    await assert.rejects(
+      () =>
+        employeeService.createEmployee({
+          actor: { _id: '3', role: ROLES.BRANCH_ADMIN, organizationId: orgId, branchId: branchA },
+          payload: {
+            fullName: 'Peer Branch Admin',
+            email: 'peer@acme.local',
+            role: ROLES.BRANCH_ADMIN,
+            branchId: branchA,
+          },
+        }),
+      (err) => err.statusCode === 403
+    );
+
+    await assert.rejects(
+      () =>
+        employeeService.createEmployee({
+          actor: { _id: '4', role: ROLES.TEAM_LEADER, organizationId: orgId, branchId: branchA, teamId: '65f000000000000000000030' },
+          payload: {
+            fullName: 'Peer Team Leader',
+            email: 'peertl@acme.local',
+            role: ROLES.TEAM_LEADER,
+            branchId: branchA,
+          },
+        }),
+      (err) => err.statusCode === 403
+    );
   });
 
   it('supports email or username login and rejects inactive accounts and invalid passwords', async () => {
@@ -278,6 +300,8 @@ describe('Strict Two-Role Policy & Login Security', () => {
         username: 'inactive.user',
         email: 'inactive@acme.local',
         status: ACCOUNT_STATUS.INACTIVE,
+        passwordHash: 'hashed',
+        invitationStatus: 'ACCEPTED',
         comparePassword: async (pw) => pw === 'Correct123',
       }),
     }));

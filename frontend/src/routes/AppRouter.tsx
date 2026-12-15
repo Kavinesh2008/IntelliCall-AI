@@ -4,6 +4,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { ROLES } from '../constants/enums';
 import { AnalyticsPage } from '../pages/analytics/AnalyticsPage';
 import { AuditLogsPage } from '../pages/audit/AuditLogsPage';
+import { AcceptInvitationPage } from '../pages/auth/AcceptInvitationPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
@@ -42,6 +43,7 @@ export const AppRouter: React.FC = () => {
         <Route path="/register" element={<Navigate to="/signup" replace />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
 
         {/* Authenticated Application Routes */}
         <Route element={<ProtectedRoute />}>
@@ -62,11 +64,11 @@ export const AppRouter: React.FC = () => {
               <Route path="/users/create" element={<CreateUserPage />} />
             </Route>
 
-            {/* Staff Management (Super Admin, Branch Admin, Branch Manager) */}
+            {/* Staff Management (Branch Admin, Branch Manager, Team Leader) */}
             <Route
               element={
                 <RoleRoute
-                  allowedRoles={[ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER]}
+                  allowedRoles={[ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER, ROLES.TEAM_LEADER]}
                   label="Employee Management"
                 />
               }

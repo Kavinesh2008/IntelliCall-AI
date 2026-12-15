@@ -13,8 +13,6 @@ import {
   MapPin,
   PhoneCall,
   Plus,
-  Radio,
-  ShieldAlert,
   Sparkles,
   UserCheck,
   UserCircle,
@@ -33,7 +31,6 @@ import { ROLES } from '../../constants/enums';
 import { canEmployeeMakeCalls } from '../../constants/permissions';
 import { useAuth } from '../../contexts/AuthContext';
 import { normalizeApiError } from '../../services/api/error';
-import { auditService } from '../../services/audit/auditService';
 import { branchService } from '../../services/branches/branchService';
 import { callService } from '../../services/calls/callService';
 import { employeeService } from '../../services/employees/employeeService';
@@ -43,7 +40,6 @@ import { notificationService } from '../../services/notifications/notificationSe
 import { taskService } from '../../services/tasks/taskService';
 import { teamService } from '../../services/teams/teamService';
 import type {
-  AuditLogRecord,
   AuthUser,
   Branch,
   CallRecord,
@@ -68,7 +64,6 @@ export const DashboardPage: React.FC = () => {
   const [followUps, setFollowUps] = useState<FollowUpRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
 
   const loadDashboard = useCallback(async () => {
     if (!user) return;
@@ -77,20 +72,14 @@ export const DashboardPage: React.FC = () => {
 
     try {
       if (user.role === ROLES.SUPER_ADMIN) {
-        const [brRes, empRes, teamRes, leadRes, callRes, auditRes] = await Promise.all([
-          branchService.list({ limit: 50 }).catch(() => ({ branches: [] as Branch[] })),
-          employeeService.list({ limit: 100 }).catch(() => ({ employees: [] as AuthUser[] })),
-          teamService.list({ limit: 50 }).catch(() => ({ teams: [] as Team[] })),
-          leadService.list({ limit: 100 }).catch(() => ({ leads: [] as Lead[] })),
-          callService.list({ limit: 100 }).catch(() => ({ calls: [] as CallRecord[] })),
-          auditService.list({ limit: 8 }).catch(() => ({ logs: [] as AuditLogRecord[] })),
+        const [brRes, adminRes] = await Promise.all([
+          branchService.list({ limit: 100 }).catch(() => ({ branches: [] as Branch[] })),
+          employeeService
+            .list({ limit: 100, role: ROLES.BRANCH_ADMIN })
+            .catch(() => ({ employees: [] as AuthUser[] })),
         ]);
         setBranches(brRes.branches || []);
-        setEmployees(empRes.employees || []);
-        setTeams(teamRes.teams || []);
-        setLeads(leadRes.leads || []);
-        setCalls(callRes.calls || []);
-        setAuditLogs(auditRes.logs || []);
+        setEmployees(adminRes.employees || []);
       } else if (user.role === ROLES.BRANCH_ADMIN || user.role === ROLES.BRANCH_MANAGER) {
         const [empRes, teamRes, leadRes, callRes, fuRes] = await Promise.all([
           employeeService.list({ limit: 100 }).catch(() => ({ employees: [] as AuthUser[] })),
@@ -150,13 +139,17 @@ export const DashboardPage: React.FC = () => {
   }
 
   // ============================================================================
-  // 1. SUPER ADMIN DASHBOARD — Organization Governance
+  // 1. SUPER ADMIN DASHBOARD — Simplified Organizational Account Governance
   // ============================================================================
   if (user?.role === ROLES.SUPER_ADMIN) {
-    const convertedLeads = leads.filter((l) => l.status === 'CONVERTED').length;
-    const conversionRate = leads.length > 0 ? Math.round((convertedLeads / leads.length) * 100) : 0;
-    const activeBranches = branches.filter((b) => b.status === 'ACTIVE').length;
-    const branchAdminsCount = employees.filter((e) => e.role === ROLES.BRANCH_ADMIN).length;
+    const branchAdmins = employees.filter((e) => e.role === ROLES.BRANCH_ADMIN);
+    const activeAccounts = branchAdmins.filter(
+      (a) => a.status === 'ACTIVE' && a.invitationStatus !== 'PENDING'
+    ).length;
+    const pendingInvitations = branchAdmins.filter(
+      (a) => a.invitationStatus === 'PENDING'
+    ).length;
+    const branchMap = new Map(branches.map((b) => [String(b._id), b.name]));
 
     return (
       <div className="space-y-6">
@@ -169,138 +162,125 @@ export const DashboardPage: React.FC = () => {
                 Organization Governance • {user.organizationName || 'Enterprise Workspace'}
               </p>
               <h2 className="mt-1 font-display text-2xl font-extrabold text-white">
-                Organization Overview
+                Super Admin Overview
               </h2>
               <p className="mt-1 text-sm text-[#CBD5E1]">
-                Monitor multi-branch performance, appoint Branch Admins, configure central telephony, and review audit trails.
+                Create and govern Branch Admin accounts and branch assignments across your organization.
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              <Link to="/branches">
-                <Button size="pill">
-                  <Plus className="h-4 w-4" /> Manage Branches
-                </Button>
-              </Link>
               <Link to="/branch-admins">
-                <Button variant="secondary" size="pill">
-                  <UserCheck className="h-4 w-4" /> Branch Admins ({branchAdminsCount})
+                <Button size="pill">
+                  <Plus className="h-4 w-4" /> Create Branch Admin
                 </Button>
               </Link>
-              <Link to="/telephony-config">
+              <Link to="/branches">
                 <Button variant="secondary" size="pill">
-                  <Radio className="h-4 w-4" /> Telephony Config
+                  <MapPin className="h-4 w-4" /> Manage Branches
                 </Button>
               </Link>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <StatCard title="Total Branches" value={<AnimatedCounter value={branches.length} />} subtitle={`${activeBranches} active`} icon={<MapPin className="h-5 w-5" />} accent="blue" />
-          <StatCard title="Total Employees" value={<AnimatedCounter value={employees.length} />} subtitle={`${branchAdminsCount} branch admins`} icon={<Users className="h-5 w-5" />} accent="cyan" />
-          <StatCard title="Total Teams" value={<AnimatedCounter value={teams.length} />} subtitle="Across organization" icon={<UsersRound className="h-5 w-5" />} accent="violet" />
-          <StatCard title="Total Leads" value={<AnimatedCounter value={leads.length} />} subtitle={`${convertedLeads} converted`} icon={<GitBranch className="h-5 w-5" />} accent="amber" />
-          <StatCard title="Total Calls" value={<AnimatedCounter value={calls.length} />} subtitle="Org-wide log" icon={<PhoneCall className="h-5 w-5" />} accent="cyan" />
-          <StatCard title="Conversion Rate" value={`${conversionRate}%`} subtitle="Lead to converted" icon={<BarChart3 className="h-5 w-5" />} accent="emerald" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Total Branches"
+            value={<AnimatedCounter value={branches.length} />}
+            subtitle={`${branches.filter((b) => b.status === 'ACTIVE').length} active`}
+            icon={<MapPin className="h-5 w-5" />}
+            accent="blue"
+          />
+          <StatCard
+            title="Total Branch Admins"
+            value={<AnimatedCounter value={branchAdmins.length} />}
+            subtitle="Organization-wide"
+            icon={<UserCheck className="h-5 w-5" />}
+            accent="cyan"
+          />
+          <StatCard
+            title="Active Accounts"
+            value={<AnimatedCounter value={activeAccounts} />}
+            subtitle="Verified & active"
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            accent="emerald"
+          />
+          <StatCard
+            title="Pending Invitations"
+            value={<AnimatedCounter value={pendingInvitations} />}
+            subtitle="Awaiting password setup"
+            icon={<CalendarClock className="h-5 w-5" />}
+            accent="amber"
+          />
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          <Card className="lg:col-span-7">
-            <CardHeader
-              title="Branch Comparison"
-              description="Operational footprint across all registered branches"
+        <Card>
+          <CardHeader
+            title="Branch Administrators"
+            description="All Branch Admin accounts created in your organization"
+            action={
+              <Link to="/branch-admins" className="text-xs font-bold text-[#2563EB] hover:underline">
+                Open Branch Admin Management →
+              </Link>
+            }
+          />
+          {branchAdmins.length === 0 ? (
+            <EmptyState
+              icon={<UserCheck className="h-6 w-6" />}
+              title="No Branch Admins yet"
+              description="Invite a Branch Admin and assign them to an active branch."
               action={
-                <Link to="/branches" className="text-xs font-bold text-[#2563EB] hover:underline">
-                  Manage all →
+                <Link to="/branch-admins">
+                  <Button size="sm">Create Branch Admin</Button>
                 </Link>
               }
             />
-            {branches.length === 0 ? (
-              <EmptyState
-                icon={<MapPin className="h-6 w-6" />}
-                title="No branches created yet"
-                description="Create your first branch to organize employees and assign Branch Admins."
-                action={<Link to="/branches"><Button size="sm">Create Branch</Button></Link>}
-              />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-white/60 text-xs uppercase text-[#334155]">
-                      <th className="py-2.5 pr-3">Branch</th>
-                      <th className="py-2.5 pr-3">Code</th>
-                      <th className="py-2.5 pr-3">City</th>
-                      <th className="py-2.5 pr-3">Leads</th>
-                      <th className="py-2.5">Status</th>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-white/60 text-xs uppercase text-[#334155]">
+                    <th className="py-2.5 pr-3">Name</th>
+                    <th className="py-2.5 pr-3">Email</th>
+                    <th className="py-2.5 pr-3">Assigned Branch</th>
+                    <th className="py-2.5 pr-3">Created Date</th>
+                    <th className="py-2.5 pr-3">Account Status</th>
+                    <th className="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/40">
+                  {branchAdmins.map((admin) => (
+                    <tr key={admin.id}>
+                      <td className="py-3 pr-3 font-semibold text-[#0F172A]">{admin.fullName}</td>
+                      <td className="py-3 pr-3 text-[#334155]">{admin.email}</td>
+                      <td className="py-3 pr-3 font-medium text-[#0F172A]">
+                        {admin.branchName || (admin.branchId ? branchMap.get(String(admin.branchId)) : null) || 'Unassigned'}
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-[#334155]">
+                        {admin.createdAt ? formatDateTime(admin.createdAt) : '—'}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={getStatusVariant(admin.status)}>{admin.status}</Badge>
+                          {admin.invitationStatus === 'PENDING' && (
+                            <Badge variant="amber">Pending Invite</Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Link to="/branch-admins">
+                          <Button size="sm" variant="secondary">
+                            Manage
+                          </Button>
+                        </Link>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/40">
-                    {branches.map((branch) => {
-                      const branchLeadCount = leads.filter(
-                        (l) => String(l.branchId) === String(branch._id)
-                      ).length;
-                      return (
-                        <tr key={branch._id}>
-                          <td className="py-3 pr-3 font-semibold text-[#0F172A]">{branch.name}</td>
-                          <td className="py-3 pr-3 font-mono text-xs text-[#334155]">{branch.code}</td>
-                          <td className="py-3 pr-3 text-[#334155]">{branch.address?.city || '—'}</td>
-                          <td className="py-3 pr-3 font-semibold text-[#0F172A]">{branchLeadCount}</td>
-                          <td className="py-3">
-                            <Badge variant={getStatusVariant(branch.status)}>{branch.status}</Badge>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-
-          <Card className="lg:col-span-5">
-            <CardHeader
-              title="Recent Organization Activity"
-              description="Latest governance and security events"
-              action={
-                <Link to="/audit-logs" className="text-xs font-bold text-[#2563EB] hover:underline">
-                  Audit logs →
-                </Link>
-              }
-            />
-            {auditLogs.length === 0 ? (
-              <EmptyState
-                icon={<ShieldAlert className="h-6 w-6" />}
-                title="No audit events recorded"
-                description="Security events, branch updates, and role changes appear here."
-              />
-            ) : (
-              <div className="space-y-3">
-                {auditLogs.slice(0, 6).map((log) => {
-                  const actorName =
-                    typeof log.actorId === 'object' && log.actorId
-                      ? log.actorId.email || log.actorId.fullName
-                      : log.actorRole || 'System';
-                  return (
-                    <div
-                      key={log._id}
-                      className="neu-inset flex items-center justify-between gap-3 rounded-2xl p-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#0F172A]">
-                          {log.action.replace(/_/g, ' ')}
-                        </p>
-                        <p className="truncate text-xs text-[#334155]">
-                          {actorName} • {formatDateTime(log.createdAt)}
-                        </p>
-                      </div>
-                      <Badge variant="sky">{log.entityType}</Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-        </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       </div>
     );
   }

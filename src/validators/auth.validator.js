@@ -161,3 +161,18 @@ export const updateAccountStatusValidator = {
     status: z.enum(ACCOUNT_STATUS_LIST),
   }),
 };
+
+export const acceptInvitationValidator = {
+  body: z.object({
+    token: z.string().trim().min(16, 'Invalid invitation token'),
+    password: strongPasswordSchema,
+  }),
+};
+
+export const refreshTokenValidator = {
+  body: z
+    .object({
+      refreshToken: z.string().trim().min(10).optional(),
+    })
+    .optional(),
+};

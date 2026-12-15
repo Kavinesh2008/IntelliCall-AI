@@ -47,7 +47,7 @@ export const createEmployeeValidator = {
         .regex(/^[a-z0-9_.]+$/, 'Username may only contain letters, numbers, underscore, and period')
         .optional(),
       email: z.string().trim().toLowerCase().email(),
-      password: strongPasswordSchema,
+      password: strongPasswordSchema.optional(),
       phone: z.string().trim().min(7).max(20).optional(),
       role: z.enum(ROLE_LIST),
       branchId: objectIdSchema.nullable().optional(),

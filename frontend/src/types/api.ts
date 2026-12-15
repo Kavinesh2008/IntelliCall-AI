@@ -53,6 +53,15 @@ export interface AuthUser {
   isAvailableForLeads?: boolean;
   canMakeCalls?: boolean;
   isDemoAccount?: boolean;
+  emailVerified?: boolean;
+  invitationStatus?: 'PENDING' | 'ACCEPTED' | 'EXPIRED';
+  createdBy?: string | { _id: string; fullName: string; email: string } | null;
+  invitationDelivery?: {
+    sent: boolean;
+    provider: string;
+    reason?: string | null;
+    inviteUrl?: string;
+  };
   maxLeadCapacity?: number;
   activeLeadCount?: number;
   extensionNumber?: string | null;

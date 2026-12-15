@@ -397,15 +397,7 @@ export const SignUpPage: React.FC = () => {
                 </Button>
               </form>
 
-              <div className="neu-inset mt-5 rounded-2xl p-3.5 text-center text-xs font-medium text-[#334155]">
-                Evaluating IntelliCall AI?{' '}
-                <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
-                  Use our isolated Demo Accounts on the Log In page
-                </Link>{' '}
-                to explore all 6 enterprise roles without creating an organization.
-              </div>
-
-              <p className="mt-4 text-center text-sm font-medium text-[#334155]">
+              <p className="mt-6 text-center text-sm font-medium text-[#334155]">
                 Already have an account?{' '}
                 <Link to="/login" className="font-bold text-[#2563EB] hover:underline">
                   Log In

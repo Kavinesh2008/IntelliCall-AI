@@ -24,12 +24,11 @@ export const EmployeesPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const canCreate = [
-    ROLES.SUPER_ADMIN,
     ROLES.BRANCH_ADMIN,
-    ROLES.BRANCH_MANAGER,
-  ].includes(user?.role as typeof ROLES.SUPER_ADMIN);
+    ROLES.TEAM_LEADER,
+  ].includes(user?.role as typeof ROLES.BRANCH_ADMIN);
   const canManageExtensions =
-    user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.BRANCH_ADMIN;
+    user?.role === ROLES.BRANCH_ADMIN || user?.role === ROLES.TEAM_LEADER;
 
   const [employees, setEmployees] = useState<AuthUser[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -48,12 +47,12 @@ export const EmployeesPage: React.FC = () => {
   const [extInput, setExtInput] = useState('');
   const [pwTarget, setPwTarget] = useState<AuthUser | null>(null);
   const [pwInput, setPwInput] = useState('');
+  const [invitedResult, setInvitedResult] = useState<AuthUser | null>(null);
   const [formState, setFormState] = useState({
     fullName: '',
     email: '',
-    password: '',
     phone: '',
-    role: user?.role === ROLES.SUPER_ADMIN ? (ROLES.BRANCH_ADMIN as string) : (ROLES.TELECALLER as string),
+    role: user?.role === ROLES.BRANCH_ADMIN ? (ROLES.TEAM_LEADER as string) : (ROLES.TELECALLER as string),
     branchId: '',
     designation: '',
     maxLeadCapacity: 50,
@@ -92,20 +91,24 @@ export const EmployeesPage: React.FC = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await employeeService.create({
-        fullName: formState.fullName,
-        email: formState.email,
-        password: formState.password,
+      const created = await employeeService.create({
+        fullName: formState.fullName.trim(),
+        email: formState.email.trim().toLowerCase(),
         role: formState.role,
         maxLeadCapacity: Number(formState.maxLeadCapacity || 50),
-        ...(formState.phone ? { phone: formState.phone } : {}),
+        ...(formState.phone.trim() ? { phone: formState.phone.trim() } : {}),
         ...(formState.branchId || user?.branchId
           ? { branchId: formState.branchId || user?.branchId }
           : {}),
-        ...(formState.designation ? { designation: formState.designation } : {}),
+        ...(user?.role === ROLES.TEAM_LEADER && user.teamId ? { teamId: user.teamId } : {}),
+        ...(formState.designation.trim() ? { designation: formState.designation.trim() } : {}),
       });
-      showToast({ title: 'Employee account created', variant: 'success' });
-      setModalOpen(false);
+      setInvitedResult(created);
+      showToast({
+        title: 'Account Invitation Created',
+        description: `${created.fullName} invited as ${formatRoleDisplayName(created.role)}`,
+        variant: 'success',
+      });
       await loadData();
     } catch (err) {
       showToast({ title: 'Creation failed', description: normalizeApiError(err).message, variant: 'error' });
@@ -165,9 +168,11 @@ export const EmployeesPage: React.FC = () => {
   };
 
   const creatableRoles =
-    user?.role === ROLES.SUPER_ADMIN
-      ? [ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER]
-      : [ROLES.TEAM_LEADER, ROLES.TELECALLER, ROLES.EMPLOYEE];
+    user?.role === ROLES.BRANCH_ADMIN
+      ? [ROLES.TEAM_LEADER]
+      : user?.role === ROLES.TEAM_LEADER
+      ? [ROLES.TELECALLER, ROLES.EMPLOYEE]
+      : [];
 
   return (
     <div className="space-y-5">
@@ -349,10 +354,45 @@ export const EmployeesPage: React.FC = () => {
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Employee Account"
-        description="Creates an organization-scoped account with bcrypt password hashing."
+        onClose={() => {
+          setModalOpen(false);
+          setInvitedResult(null);
+        }}
+        title={invitedResult ? 'Account Invitation Sent' : 'Invite Team Member'}
+        description={
+          invitedResult
+            ? 'The invited user will set their own password via the invitation link.'
+            : 'Creates a pending invitation scoped strictly to your branch/team.'
+        }
       >
+        {invitedResult ? (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-2xl border border-emerald-600/30 bg-emerald-500/15 p-4 font-semibold text-emerald-900">
+              Invitation created for {invitedResult.fullName} ({formatRoleDisplayName(invitedResult.role)}).
+            </div>
+            {invitedResult.invitationDelivery?.inviteUrl && (
+              <div className="neu-inset rounded-2xl p-3.5 text-xs">
+                <p className="font-bold text-[#0F172A]">Development Invitation Link</p>
+                <p className="mt-1 break-all font-mono text-[#2563EB]">
+                  {invitedResult.invitationDelivery.inviteUrl}
+                </p>
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setInvitedResult(null)}>
+                Invite Another
+              </Button>
+              <Button
+                onClick={() => {
+                  setModalOpen(false);
+                  setInvitedResult(null);
+                }}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -371,26 +411,18 @@ export const EmployeesPage: React.FC = () => {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Initial Password"
-              type="password"
-              required
-              placeholder="Min 8 chars, upper, lower, digit"
-              value={formState.password}
-              onChange={(e) => setFormState((s) => ({ ...s, password: e.target.value }))}
-            />
-            <Input
               label="Phone (Optional)"
               value={formState.phone}
               onChange={(e) => setFormState((s) => ({ ...s, phone: e.target.value }))}
             />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
             <Select
               label="Role"
               value={formState.role}
               onChange={(e) => setFormState((s) => ({ ...s, role: e.target.value }))}
               options={creatableRoles.map((r) => ({ label: r.replace('_', ' '), value: r }))}
             />
+          </div>
+          <div>
             <Select
               label="Assign Branch"
               value={formState.branchId || user?.branchId || ''}
@@ -421,10 +453,11 @@ export const EmployeesPage: React.FC = () => {
               Cancel
             </Button>
             <Button type="submit" loading={submitting}>
-              Create Employee
+              Send Invitation
             </Button>
           </div>
         </form>
+        )}
       </Modal>
 
       <Modal

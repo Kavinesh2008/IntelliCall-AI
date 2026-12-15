@@ -13,6 +13,10 @@ const sanitizeTransform = (_doc, ret) => {
   delete ret.passwordHash;
   delete ret.resetPasswordTokenHash;
   delete ret.resetPasswordExpiresAt;
+  delete ret.invitationTokenHash;
+  delete ret.invitationExpiresAt;
+  delete ret.refreshTokenHash;
+  delete ret.refreshTokenExpiresAt;
   delete ret.__v;
   return ret;
 };
@@ -51,7 +55,8 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: [true, 'Password hash is required'],
+      required: false,
+      default: null,
       select: false,
     },
     phone: {
@@ -175,6 +180,36 @@ const userSchema = new mongoose.Schema(
     },
     passwordChangedAt: {
       type: Date,
+      default: null,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    invitationStatus: {
+      type: String,
+      enum: ['PENDING', 'ACCEPTED', 'EXPIRED'],
+      default: 'ACCEPTED',
+      index: true,
+    },
+    invitationTokenHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    invitationExpiresAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    refreshTokenHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    refreshTokenExpiresAt: {
+      type: Date,
+      select: false,
       default: null,
     },
     resetPasswordTokenHash: {

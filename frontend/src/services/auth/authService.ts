@@ -158,4 +158,19 @@ export const authService = {
     const { data } = await apiClient.post<ApiEnvelope<unknown>>('/auth/reset-password', payload);
     return data;
   },
+
+  async verifyInvitation(token: string): Promise<{ valid: boolean; user: AuthUser }> {
+    const { data } = await apiClient.get<ApiEnvelope<{ valid: boolean; user: AuthUser }>>(
+      `/auth/invitation/${encodeURIComponent(token)}`
+    );
+    return data.data;
+  },
+
+  async acceptInvitation(payload: { token: string; password: string }) {
+    const { data } = await apiClient.post<
+      ApiEnvelope<{ user: AuthUser; accessToken: string; refreshToken?: string }>
+    >('/auth/accept-invitation', payload);
+    tokenStorage.set(data.data.accessToken, true);
+    return data.data;
+  },
 };

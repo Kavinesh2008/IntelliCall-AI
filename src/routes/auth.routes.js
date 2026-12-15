@@ -11,11 +11,12 @@ import {
 } from '../middlewares/rateLimit.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
+  acceptInvitationValidator,
   bootstrapSuperAdminValidator,
   changePasswordValidator,
   forgotPasswordValidator,
   loginValidator,
-  registerValidator,
+  refreshTokenValidator,
   resetPasswordValidator,
   signupSuperAdminValidator,
   updateAccountStatusValidator,
@@ -27,6 +28,13 @@ router.get('/setup-status', authController.getSetupStatus);
 
 router.post(
   '/signup-super-admin',
+  loginRateLimiter,
+  validate(signupSuperAdminValidator),
+  authController.signupSuperAdmin
+);
+
+router.post(
+  '/register-organization',
   loginRateLimiter,
   validate(signupSuperAdminValidator),
   authController.signupSuperAdmin
@@ -50,6 +58,21 @@ router.post(
   loginRateLimiter,
   validate(loginValidator),
   authController.login
+);
+
+router.post(
+  '/refresh',
+  validate(refreshTokenValidator),
+  authController.refresh
+);
+
+router.get('/invitation/:token', authController.verifyInvitation);
+
+router.post(
+  '/accept-invitation',
+  passwordResetRateLimiter,
+  validate(acceptInvitationValidator),
+  authController.acceptInvitation
 );
 
 router.post('/logout', authenticate, authController.logout);

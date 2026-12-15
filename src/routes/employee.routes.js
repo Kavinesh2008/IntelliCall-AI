@@ -27,7 +27,7 @@ router.use(authenticate, enforceOrganizationScope({ requireAssigned: true }));
 
 router.post(
   '/',
-  authorizeRoles(ROLES.SUPER_ADMIN),
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.TEAM_LEADER),
   validate(createEmployeeValidator),
   employeeController.createEmployee
 );
@@ -52,7 +52,12 @@ router.get(
 
 router.patch(
   '/:employeeId',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   validate(updateEmployeeValidator),
   employeeController.updateEmployeeProfile
 );
@@ -82,7 +87,12 @@ router.patch(
 
 router.patch(
   '/:employeeId/status',
-  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.BRANCH_MANAGER),
+  authorizeRoles(
+    ROLES.SUPER_ADMIN,
+    ROLES.BRANCH_ADMIN,
+    ROLES.BRANCH_MANAGER,
+    ROLES.TEAM_LEADER
+  ),
   restrictDemoAccount('Demo accounts cannot deactivate or alter user account status.'),
   validate(updateEmployeeStatusValidator),
   employeeController.updateEmployeeStatus

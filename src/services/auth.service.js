@@ -52,6 +52,9 @@ export const sanitizeUser = (userDoc, scopeMeta = {}) => {
         : true,
     canMakeCalls: Boolean(userDoc.canMakeCalls),
     isDemoAccount: Boolean(userDoc.isDemoAccount),
+    emailVerified: Boolean(userDoc.emailVerified),
+    invitationStatus: userDoc.invitationStatus || 'ACCEPTED',
+    createdBy: userDoc.createdBy ? userDoc.createdBy.toString() : null,
     maxLeadCapacity: userDoc.maxLeadCapacity ?? 50,
     activeLeadCount: userDoc.activeLeadCount ?? 0,
     skills: Array.isArray(userDoc.skills) ? userDoc.skills : [],
@@ -91,6 +94,29 @@ const timingSafeEquals = (left, right) => {
 
 const hashResetToken = (rawToken) =>
   crypto.createHash('sha256').update(rawToken).digest('hex');
+
+export const hashOpaqueToken = hashResetToken;
+
+export const signRefreshToken = (user) =>
+  jwt.sign(
+    {
+      sub: user._id.toString(),
+      tokenVersion: user.tokenVersion,
+      type: 'refresh',
+      jti: crypto.randomUUID(),
+    },
+    env.jwtRefreshSecret || env.jwtSecret,
+    { expiresIn: env.jwtRefreshExpiresIn || '7d' }
+  );
+
+export const issueSessionTokens = async (user) => {
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  user.refreshTokenHash = hashOpaqueToken(refreshToken);
+  user.refreshTokenExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await user.save();
+  return { accessToken, refreshToken };
+};
 
 export const getInitialSetupStatus = async () => {
   const superAdminExists = Boolean(
@@ -294,6 +320,20 @@ export const loginUser = async ({ email, identifier, password }) => {
     throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email/username or password');
   }
 
+  if (env.isProduction && user.isDemoAccount) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Demo accounts are disabled in production environments.'
+    );
+  }
+
+  if (user.invitationStatus === 'PENDING' || !user.passwordHash) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'Your account invitation is pending. Please use your invitation link to set your password.'
+    );
+  }
+
   const isPasswordValid = await user.comparePassword(password);
   if (!isPasswordValid) {
     throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid email/username or password');
@@ -307,13 +347,12 @@ export const loginUser = async ({ email, identifier, password }) => {
   }
 
   user.lastLoginAt = new Date();
-  await user.save();
-
-  const accessToken = signAccessToken(user);
+  const { accessToken, refreshToken } = await issueSessionTokens(user);
 
   return {
     user: await sanitizeUserWithScope(user),
     accessToken,
+    refreshToken,
   };
 };
 
@@ -335,7 +374,109 @@ export const sanitizeUserWithScope = async (userDoc) => {
 };
 
 export const logoutUser = async (userId) => {
-  await User.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } });
+  await User.findByIdAndUpdate(userId, {
+    $inc: { tokenVersion: 1 },
+    $set: { refreshTokenHash: null, refreshTokenExpiresAt: null },
+  });
+};
+
+export const refreshSessionToken = async (rawRefreshToken) => {
+  if (!rawRefreshToken) {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Refresh token is required');
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(rawRefreshToken, env.jwtRefreshSecret || env.jwtSecret);
+  } catch {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid or expired refresh token');
+  }
+
+  if (!decoded?.sub || decoded.type !== 'refresh') {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Invalid refresh token payload');
+  }
+
+  const user = await User.findById(decoded.sub).select('+refreshTokenHash +refreshTokenExpiresAt');
+  if (!user || user.status !== ACCOUNT_STATUS.ACTIVE) {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Refresh token is no longer valid');
+  }
+
+  if (decoded.tokenVersion !== user.tokenVersion || !user.refreshTokenHash) {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Session has been revoked');
+  }
+
+  const incomingHash = hashOpaqueToken(rawRefreshToken);
+  if (!timingSafeEquals(incomingHash, user.refreshTokenHash)) {
+    // Possible token reuse: revoke all active sessions
+    user.tokenVersion += 1;
+    user.refreshTokenHash = null;
+    user.refreshTokenExpiresAt = null;
+    await user.save();
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Refresh token reuse detected; session revoked');
+  }
+
+  const { accessToken, refreshToken } = await issueSessionTokens(user);
+  return {
+    user: await sanitizeUserWithScope(user),
+    accessToken,
+    refreshToken,
+  };
+};
+
+export const verifyInvitationToken = async (rawToken) => {
+  if (!rawToken || String(rawToken).trim().length < 16) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Invalid invitation token');
+  }
+  const tokenHash = hashOpaqueToken(String(rawToken).trim());
+  const user = await User.findOne({
+    invitationTokenHash: tokenHash,
+    invitationStatus: 'PENDING',
+    invitationExpiresAt: { $gt: new Date() },
+  }).select('+invitationTokenHash +invitationExpiresAt');
+
+  if (!user) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Invitation link is invalid or has expired'
+    );
+  }
+
+  return {
+    valid: true,
+    user: await sanitizeUserWithScope(user),
+  };
+};
+
+export const acceptInvitation = async ({ token, password }) => {
+  const tokenHash = hashOpaqueToken(String(token || '').trim());
+  const user = await User.findOne({
+    invitationTokenHash: tokenHash,
+    invitationStatus: 'PENDING',
+    invitationExpiresAt: { $gt: new Date() },
+  }).select('+passwordHash +invitationTokenHash +invitationExpiresAt');
+
+  if (!user) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Invitation link is invalid, expired, or has already been used'
+    );
+  }
+
+  user.passwordHash = await User.hashPassword(password);
+  user.passwordChangedAt = new Date();
+  user.emailVerified = true;
+  user.invitationStatus = 'ACCEPTED';
+  user.status = ACCOUNT_STATUS.ACTIVE;
+  user.invitationTokenHash = null;
+  user.invitationExpiresAt = null;
+  user.lastLoginAt = new Date();
+
+  const { accessToken, refreshToken } = await issueSessionTokens(user);
+  return {
+    user: await sanitizeUserWithScope(user),
+    accessToken,
+    refreshToken,
+  };
 };
 
 export const changeUserPassword = async (
