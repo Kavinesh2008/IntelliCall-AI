@@ -54,6 +54,9 @@ export const sanitizeUser = (userDoc, scopeMeta = {}) => {
     isDemoAccount: Boolean(userDoc.isDemoAccount),
     emailVerified: Boolean(userDoc.emailVerified),
     invitationStatus: userDoc.invitationStatus || 'ACCEPTED',
+    invitationSentAt: userDoc.invitationSentAt || null,
+    invitationAcceptedAt: userDoc.invitationAcceptedAt || null,
+    invitationExpiresAt: userDoc.invitationExpiresAt || null,
     createdBy: userDoc.createdBy ? userDoc.createdBy.toString() : null,
     maxLeadCapacity: userDoc.maxLeadCapacity ?? 50,
     activeLeadCount: userDoc.activeLeadCount ?? 0,
@@ -327,10 +330,14 @@ export const loginUser = async ({ email, identifier, password }) => {
     );
   }
 
-  if (user.invitationStatus === 'PENDING' || !user.passwordHash) {
+  if (
+    user.status === ACCOUNT_STATUS.PENDING_INVITATION ||
+    user.invitationStatus === 'PENDING' ||
+    !user.passwordHash
+  ) {
     throw new ApiError(
       HTTP_STATUS.FORBIDDEN,
-      'Your account invitation is pending. Please use your invitation link to set your password.'
+      'Your account invitation is pending. Please check your email and complete account setup.'
     );
   }
 
@@ -466,6 +473,7 @@ export const acceptInvitation = async ({ token, password }) => {
   user.passwordChangedAt = new Date();
   user.emailVerified = true;
   user.invitationStatus = 'ACCEPTED';
+  user.invitationAcceptedAt = new Date();
   user.status = ACCOUNT_STATUS.ACTIVE;
   user.invitationTokenHash = null;
   user.invitationExpiresAt = null;

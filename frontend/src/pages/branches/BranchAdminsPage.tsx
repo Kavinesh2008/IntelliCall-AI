@@ -172,6 +172,37 @@ export const BranchAdminsPage: React.FC = () => {
     }
   };
 
+  const handleResendInvitation = async (target: AuthUser) => {
+    try {
+      const res = await employeeService.resendInvitation(getId(target));
+      const assignedBranchName =
+        (target.branchId && branchNameMap.get(target.branchId)) ||
+        target.branchName ||
+        'Assigned Branch';
+      setCreatedAdmin({
+        admin: { ...res.user, invitationDelivery: res.invitationDelivery },
+        branchName: assignedBranchName,
+      });
+      setModalOpen(true);
+      showToast({
+        title: res.invitationDelivery?.sent
+          ? 'Invitation resent to email'
+          : 'Invitation link refreshed',
+        description: res.invitationDelivery?.sent
+          ? `Sent to ${target.email}`
+          : res.invitationDelivery?.reason || 'Email provider not configured',
+        variant: res.invitationDelivery?.sent ? 'success' : 'info',
+      });
+      await loadData();
+    } catch (err) {
+      showToast({
+        title: 'Resend failed',
+        description: normalizeApiError(err).message,
+        variant: 'error',
+      });
+    }
+  };
+
   const handleStatusToggle = async (target: AuthUser) => {
     const nextStatus =
       target.status === ACCOUNT_STATUS.ACTIVE ? ACCOUNT_STATUS.INACTIVE : ACCOUNT_STATUS.ACTIVE;
@@ -313,12 +344,23 @@ export const BranchAdminsPage: React.FC = () => {
             },
             {
               key: 'status',
-              header: 'Account Status',
+              header: 'Status & Invitation',
               render: (a) => (
-                <div>
-                  <Badge variant={getStatusVariant(a.status)}>{a.status}</Badge>
-                  {a.createdAt && (
-                    <p className="mt-1 text-xs text-[#334155]">{formatDateTime(a.createdAt)}</p>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant={getStatusVariant(a.status)}>{a.status}</Badge>
+                    <Badge variant={a.invitationStatus === 'PENDING' ? 'amber' : 'emerald'}>
+                      {a.invitationStatus === 'PENDING' ? 'Invite Pending' : 'Accepted'}
+                    </Badge>
+                  </div>
+                  {a.invitationStatus === 'PENDING' && a.invitationExpiresAt ? (
+                    <p className="text-xs text-[#334155]">
+                      Expires: {formatDateTime(a.invitationExpiresAt)}
+                    </p>
+                  ) : (
+                    a.createdAt && (
+                      <p className="text-xs text-[#334155]">Created: {formatDateTime(a.createdAt)}</p>
+                    )
                   )}
                 </div>
               ),
@@ -328,7 +370,16 @@ export const BranchAdminsPage: React.FC = () => {
               header: 'Actions',
               className: 'text-right',
               render: (a) => (
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
+                  {(a.invitationStatus === 'PENDING' || a.status === ACCOUNT_STATUS.PENDING_INVITATION) && (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleResendInvitation(a)}
+                    >
+                      Resend Invite
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="secondary"
@@ -380,11 +431,13 @@ export const BranchAdminsPage: React.FC = () => {
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-800" />
               <div className="text-sm font-semibold text-emerald-900">
                 <p>
-                  Branch Admin invitation created ({createdAdmin.admin.invitationStatus || 'PENDING'}).
+                  {createdAdmin.admin.invitationDelivery?.sent
+                    ? "Account created successfully. An invitation has been sent to the user's registered email."
+                    : 'Account created, but invitation delivery failed. Please resend the invitation or use the development link below.'}
                 </p>
-                {createdAdmin.admin.invitationDelivery && (
-                  <p className="mt-1 text-xs font-medium">
-                    Email Delivery: {createdAdmin.admin.invitationDelivery.sent ? 'Sent' : `Not sent (${createdAdmin.admin.invitationDelivery.reason || 'SMTP unconfigured'})`}
+                {createdAdmin.admin.invitationDelivery && !createdAdmin.admin.invitationDelivery.sent && (
+                  <p className="mt-1 text-xs font-medium text-amber-900">
+                    Reason: {createdAdmin.admin.invitationDelivery.reason || 'Email provider not configured'}
                   </p>
                 )}
               </div>

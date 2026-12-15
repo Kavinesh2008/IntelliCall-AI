@@ -269,11 +269,23 @@ export const initiateCall = async ({ actor, payload }) => {
     branchId: branch._id.toString(),
   });
 
+  let statusCallbackUrl = null;
+  if (env.backendPublicUrl && !provider.isSimulated) {
+    const base = env.backendPublicUrl.replace(/\/$/, '');
+    const providerSlug = provider.name.toLowerCase();
+    const secretParam =
+      provider.name === 'EXOTEL' && env.exotel.webhookSecret
+        ? `?secret=${encodeURIComponent(env.exotel.webhookSecret)}`
+        : '';
+    statusCallbackUrl = `${base}/api/v1/telephony/webhooks/${providerSlug}/status${secretParam}`;
+  }
+
   try {
     const providerResult = await provider.initiateCall({
       callerNumber,
       customerNumber: targetCustomerNumber,
       callerExtension: actor.extensionNumber || null,
+      statusCallbackUrl,
       record: recordingEnabled,
       asteriskConfig: telephonyConfig?.asterisk,
     });

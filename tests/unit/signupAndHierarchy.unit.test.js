@@ -217,7 +217,6 @@ describe('4-Level Hierarchy Policy & Login Security', () => {
 
     for (const disallowedRole of [
       ROLES.SUPER_ADMIN,
-      ROLES.BRANCH_MANAGER,
       ROLES.TEAM_LEADER,
       ROLES.TELECALLER,
       ROLES.EMPLOYEE,

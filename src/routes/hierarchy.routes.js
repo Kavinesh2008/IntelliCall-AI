@@ -145,6 +145,20 @@ superAdminRouter.patch(
   })
 );
 
+superAdminRouter.post(
+  '/branch-admins/:employeeId/resend-invitation',
+  validate(employeeIdParamValidator),
+  asyncHandler(async (req, res) => {
+    const result = await employeeService.resendEmployeeInvitation({
+      actor: req.user,
+      employeeId: req.params.employeeId,
+    });
+    res
+      .status(HTTP_STATUS.OK)
+      .json(new ApiResponse(HTTP_STATUS.OK, 'Branch Admin invitation resent', result));
+  })
+);
+
 export const branchAdminRouter = Router();
 branchAdminRouter.use(
   authenticate,

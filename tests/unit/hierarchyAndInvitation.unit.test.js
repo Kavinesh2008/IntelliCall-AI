@@ -76,11 +76,60 @@ describe('Enterprise 4-Level Hierarchy, Invitations & Session Rotation', () => {
     });
 
     assert.equal(result.role, ROLES.BRANCH_ADMIN);
+    assert.equal(result.status, ACCOUNT_STATUS.PENDING_INVITATION);
     assert.equal(result.invitationStatus, 'PENDING');
     assert.equal(result.emailVerified, false);
     assert.equal(createdDoc.passwordHash, null);
     assert.ok(createdDoc.invitationTokenHash);
     assert.ok(result.invitationDelivery);
+  });
+
+  it('allows resendEmployeeInvitation to rotate token and blocks resending to already active users', async () => {
+    setupOrgBranchTeamStubs();
+    const pendingUser = {
+      _id: '65f000000000000000000188',
+      fullName: 'Pending Admin',
+      email: 'pending.admin@acme.local',
+      role: ROLES.BRANCH_ADMIN,
+      organizationId: orgId,
+      branchId: branchA,
+      status: ACCOUNT_STATUS.PENDING_INVITATION,
+      invitationStatus: 'PENDING',
+      invitationTokenHash: 'old_hash_123',
+      passwordHash: null,
+      async save() {
+        return this;
+      },
+    };
+
+    stubMethod(Organization, 'findById', () => ({
+      select: () => ({ lean: async () => ({ name: 'Acme Enterprise' }) }),
+    }));
+    stubMethod(User, 'findById', () => ({
+      select: async () => pendingUser,
+    }));
+
+    const resent = await employeeService.resendEmployeeInvitation({
+      actor: { _id: '65f000000000000000000001', role: ROLES.SUPER_ADMIN, organizationId: orgId },
+      employeeId: pendingUser._id,
+    });
+
+    assert.equal(resent.user.status, ACCOUNT_STATUS.PENDING_INVITATION);
+    assert.notEqual(pendingUser.invitationTokenHash, 'old_hash_123');
+    assert.ok(resent.invitationDelivery);
+
+    pendingUser.invitationStatus = 'ACCEPTED';
+    pendingUser.status = ACCOUNT_STATUS.ACTIVE;
+    pendingUser.passwordHash = 'hashed';
+
+    await assert.rejects(
+      () =>
+        employeeService.resendEmployeeInvitation({
+          actor: { _id: '65f000000000000000000001', role: ROLES.SUPER_ADMIN, organizationId: orgId },
+          employeeId: pendingUser._id,
+        }),
+      (err) => err.statusCode === 400
+    );
   });
 
   it('allows BRANCH_ADMIN -> TEAM_LEADER in assigned branch and rejects other branches (403)', async () => {

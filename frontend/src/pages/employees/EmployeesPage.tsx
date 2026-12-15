@@ -117,6 +117,24 @@ export const EmployeesPage: React.FC = () => {
     }
   };
 
+  const handleResendInvitation = async (emp: AuthUser) => {
+    try {
+      const res = await employeeService.resendInvitation(getId(emp));
+      setInvitedResult({ ...res.user, invitationDelivery: res.invitationDelivery });
+      setModalOpen(true);
+      showToast({
+        title: res.invitationDelivery?.sent ? 'Invitation resent' : 'Invitation link refreshed',
+        description: res.invitationDelivery?.sent
+          ? `Invitation sent to ${emp.email}`
+          : res.invitationDelivery?.reason || 'Email provider not configured',
+        variant: res.invitationDelivery?.sent ? 'success' : 'info',
+      });
+      await loadData();
+    } catch (err) {
+      showToast({ title: 'Resend failed', description: normalizeApiError(err).message, variant: 'error' });
+    }
+  };
+
   const handleToggleStatus = async (emp: AuthUser) => {
     const id = getId(emp);
     const next = emp.status === ACCOUNT_STATUS.ACTIVE ? ACCOUNT_STATUS.INACTIVE : ACCOUNT_STATUS.ACTIVE;
@@ -317,6 +335,15 @@ export const EmployeesPage: React.FC = () => {
               render: (e) =>
                 canCreate && getId(e) !== getId(user) && e.role !== ROLES.SUPER_ADMIN ? (
                   <div className="flex flex-wrap justify-end gap-1.5">
+                    {(e.invitationStatus === 'PENDING' || e.status === ACCOUNT_STATUS.PENDING_INVITATION) && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => handleResendInvitation(e)}
+                      >
+                        Resend Invite
+                      </Button>
+                    )}
                     {canManageExtensions && (
                       <Button
                         size="sm"
@@ -368,7 +395,9 @@ export const EmployeesPage: React.FC = () => {
         {invitedResult ? (
           <div className="space-y-4 text-sm">
             <div className="rounded-2xl border border-emerald-600/30 bg-emerald-500/15 p-4 font-semibold text-emerald-900">
-              Invitation created for {invitedResult.fullName} ({formatRoleDisplayName(invitedResult.role)}).
+              {invitedResult.invitationDelivery?.sent
+                ? "Account created successfully. An invitation has been sent to the user's registered email."
+                : 'Account created, but invitation delivery failed. Please resend the invitation or use the development link below.'}
             </div>
             {invitedResult.invitationDelivery?.inviteUrl && (
               <div className="neu-inset rounded-2xl p-3.5 text-xs">

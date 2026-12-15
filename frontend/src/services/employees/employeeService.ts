@@ -112,4 +112,19 @@ export const employeeService = {
     );
     return data.data;
   },
+
+  async resendInvitation(
+    employeeId: string
+  ): Promise<{ user: AuthUser; invitationDelivery?: AuthUser['invitationDelivery'] }> {
+    if (isMockDataMode()) {
+      return {
+        user: mockState.users.find((u) => u.id === employeeId) || mockState.users[0],
+        invitationDelivery: { sent: false, provider: 'DISABLED', reason: 'Mock mode' },
+      };
+    }
+    const { data } = await apiClient.post<
+      ApiEnvelope<{ user: AuthUser; invitationDelivery?: AuthUser['invitationDelivery'] }>
+    >(`/employees/${employeeId}/resend-invitation`);
+    return data.data;
+  },
 };

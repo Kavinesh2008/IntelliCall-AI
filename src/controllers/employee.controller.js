@@ -226,3 +226,34 @@ export const resetEmployeePassword = asyncHandler(async (req, res) => {
       )
     );
 });
+
+export const resendInvitation = asyncHandler(async (req, res) => {
+  const result = await employeeService.resendEmployeeInvitation({
+    actor: req.user,
+    employeeId: req.params.employeeId,
+  });
+
+  await auditLogService.recordAuditLog({
+    organizationId: req.user.organizationId,
+    branchId: result.user.branchId || null,
+    actorId: req.user._id,
+    actorRole: req.user.role,
+    action: 'EMPLOYEE_INVITATION_RESENT',
+    entityType: 'User',
+    entityId: result.user.id,
+    ipAddress: req.ip,
+    userAgent: req.headers['user-agent'],
+  });
+
+  res
+    .status(HTTP_STATUS.OK)
+    .json(
+      new ApiResponse(
+        HTTP_STATUS.OK,
+        result.invitationDelivery?.sent
+          ? 'Invitation resent successfully.'
+          : 'Invitation token refreshed, but email delivery is not configured.',
+        result
+      )
+    );
+});

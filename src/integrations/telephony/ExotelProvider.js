@@ -57,6 +57,15 @@ export class ExotelProvider extends TelephonyProvider {
     return `Basic ${token}`;
   }
 
+  getOriginUrl() {
+    const raw = (env.exotel.baseUrl || 'https://api.exotel.com').trim();
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return raw.replace(/\/$/, '');
+    }
+  }
+
   async initiateCall({
     callerNumber,
     customerNumber,
@@ -65,7 +74,7 @@ export class ExotelProvider extends TelephonyProvider {
   }) {
     this.ensureConfigured();
 
-    const url = `${env.exotel.baseUrl.replace(/\/$/, '')}/v1/Accounts/${env.exotel.accountSid}/Calls/connect.json`;
+    const url = `${this.getOriginUrl()}/v1/Accounts/${env.exotel.accountSid}/Calls/connect.json`;
     const form = new URLSearchParams({
       From: callerNumber,
       To: customerNumber,
@@ -135,7 +144,7 @@ export class ExotelProvider extends TelephonyProvider {
   async getCallDetails(providerCallSid) {
     this.ensureConfigured();
 
-    const url = `${env.exotel.baseUrl.replace(/\/$/, '')}/v1/Accounts/${env.exotel.accountSid}/Calls/${encodeURIComponent(providerCallSid)}.json`;
+    const url = `${this.getOriginUrl()}/v1/Accounts/${env.exotel.accountSid}/Calls/${encodeURIComponent(providerCallSid)}.json`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
@@ -223,9 +232,10 @@ export class ExotelProvider extends TelephonyProvider {
       return false;
     }
 
-    const headerSecret = req.headers?.['x-exotel-webhook-secret'];
-    if (headerSecret) {
-      const a = Buffer.from(String(headerSecret), 'utf8');
+    const headerOrQuerySecret =
+      req.headers?.['x-exotel-webhook-secret'] || req.query?.secret;
+    if (headerOrQuerySecret) {
+      const a = Buffer.from(String(headerOrQuerySecret), 'utf8');
       const b = Buffer.from(String(secret), 'utf8');
       return a.length === b.length && crypto.timingSafeEqual(a, b);
     }

@@ -312,6 +312,8 @@ export const createEmployee = async ({ actor, payload }) => {
     invitationStatus: isInviteFlow ? 'PENDING' : 'ACCEPTED',
     invitationTokenHash,
     invitationExpiresAt,
+    invitationSentAt: isInviteFlow ? new Date() : null,
+    invitationAcceptedAt: isInviteFlow ? null : new Date(),
     phone: payload.phone || null,
     role: payload.role,
     organizationId,
@@ -325,7 +327,9 @@ export const createEmployee = async ({ actor, payload }) => {
     isAvailableForLeads: payload.isAvailableForLeads ?? true,
     skills: payload.skills || [],
     languages: payload.languages || [],
-    status: payload.status || ACCOUNT_STATUS.ACTIVE,
+    status: isInviteFlow
+      ? ACCOUNT_STATUS.PENDING_INVITATION
+      : payload.status || ACCOUNT_STATUS.ACTIVE,
     createdBy: actor._id,
     updatedBy: actor._id,
   });
@@ -345,15 +349,19 @@ export const createEmployee = async ({ actor, payload }) => {
   let invitationDelivery = null;
   if (isInviteFlow && rawInviteToken) {
     const inviteUrl = `${env.frontendUrl.replace(/\/$/, '')}/accept-invitation?token=${rawInviteToken}`;
-    const emailResult = await emailProvider.sendEmail({
+    const emailResult = await emailProvider.sendInvitationEmail({
       to: payload.email,
-      subject: `You are invited to IntelliCall AI (${organization.name})`,
-      text: `Hello ${payload.fullName}, accept your invitation and set your password: ${inviteUrl}`,
+      fullName: payload.fullName,
+      organizationName: organization.name,
+      role: payload.role,
+      inviteUrl,
+      expiresAt: invitationExpiresAt,
     });
     invitationDelivery = {
       sent: Boolean(emailResult?.sent),
       provider: emailResult?.provider || 'DISABLED',
       reason: emailResult?.reason || null,
+      expiresAt: invitationExpiresAt,
       ...(env.isProduction ? {} : { inviteUrl }),
     };
   }
@@ -362,6 +370,76 @@ export const createEmployee = async ({ actor, payload }) => {
   return invitationDelivery
     ? { ...sanitized, invitationDelivery }
     : sanitized;
+};
+
+export const resendEmployeeInvitation = async ({ actor, employeeId }) => {
+  const employee = await User.findById(employeeId).select(
+    '+invitationTokenHash +invitationExpiresAt +passwordHash'
+  );
+  if (!employee) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'User account not found');
+  }
+
+  ensureTargetAccess(actor, employee);
+
+  if (!canCreateRole(actor.role, employee.role)) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      `Role ${actor.role} is not permitted to resend invitations for ${employee.role} accounts`
+    );
+  }
+
+  if (
+    employee.invitationStatus === 'ACCEPTED' &&
+    employee.status === ACCOUNT_STATUS.ACTIVE &&
+    employee.passwordHash
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'This account is already active. Use password reset instead.'
+    );
+  }
+
+  const organization = await Organization.findById(employee.organizationId)
+    .select('name')
+    .lean();
+
+  const rawInviteToken = crypto.randomBytes(32).toString('hex');
+  const invitationTokenHash = hashOpaqueToken(rawInviteToken);
+  const invitationExpiresAt = new Date(
+    Date.now() + (env.invitationExpiresHours || 48) * 60 * 60 * 1000
+  );
+
+  employee.invitationTokenHash = invitationTokenHash;
+  employee.invitationExpiresAt = invitationExpiresAt;
+  employee.invitationSentAt = new Date();
+  employee.invitationStatus = 'PENDING';
+  employee.status = ACCOUNT_STATUS.PENDING_INVITATION;
+  employee.updatedBy = actor._id;
+  await employee.save();
+
+  const inviteUrl = `${env.frontendUrl.replace(/\/$/, '')}/accept-invitation?token=${rawInviteToken}`;
+  const emailResult = await emailProvider.sendInvitationEmail({
+    to: employee.email,
+    fullName: employee.fullName,
+    organizationName: organization?.name || 'IntelliCall AI',
+    role: employee.role,
+    inviteUrl,
+    expiresAt: invitationExpiresAt,
+  });
+
+  const invitationDelivery = {
+    sent: Boolean(emailResult?.sent),
+    provider: emailResult?.provider || 'DISABLED',
+    reason: emailResult?.reason || null,
+    expiresAt: invitationExpiresAt,
+    ...(env.isProduction ? {} : { inviteUrl }),
+  };
+
+  return {
+    user: sanitizeUser(employee),
+    invitationDelivery,
+  };
 };
 
 export const listEmployees = async ({ actor, query }) => {
@@ -447,6 +525,7 @@ export const listEmployees = async ({ actor, query }) => {
 
   const [employees, total] = await Promise.all([
     User.find(filter)
+      .select('+invitationExpiresAt')
       .sort({ [sortField]: sortDirection })
       .skip(skip)
       .limit(limit),

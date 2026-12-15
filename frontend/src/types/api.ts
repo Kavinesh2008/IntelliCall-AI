@@ -55,6 +55,9 @@ export interface AuthUser {
   isDemoAccount?: boolean;
   emailVerified?: boolean;
   invitationStatus?: 'PENDING' | 'ACCEPTED' | 'EXPIRED';
+  invitationSentAt?: string | null;
+  invitationAcceptedAt?: string | null;
+  invitationExpiresAt?: string | null;
   createdBy?: string | { _id: string; fullName: string; email: string } | null;
   invitationDelivery?: {
     sent: boolean;

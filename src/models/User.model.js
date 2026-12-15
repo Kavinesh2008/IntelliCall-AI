@@ -202,6 +202,14 @@ const userSchema = new mongoose.Schema(
       select: false,
       default: null,
     },
+    invitationSentAt: {
+      type: Date,
+      default: null,
+    },
+    invitationAcceptedAt: {
+      type: Date,
+      default: null,
+    },
     refreshTokenHash: {
       type: String,
       select: false,

@@ -106,6 +106,13 @@ router.post(
   employeeController.resetEmployeePassword
 );
 
+router.post(
+  '/:employeeId/resend-invitation',
+  authorizeRoles(ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN, ROLES.TEAM_LEADER),
+  validate(employeeIdParamValidator),
+  employeeController.resendInvitation
+);
+
 router.patch(
   '/:employeeId/work-status',
   validate(updateEmployeeWorkStatusValidator),
